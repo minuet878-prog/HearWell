@@ -1,0 +1,175 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>結果頁改版比較</title><style>
+:root{--p:#1f4e8c;--ph:#173b6a;--h:#212529;--b:#343a40;--m:#4a5460;--surface:#f4f6f8;--soft:#eef3fa;--soft-deep:#d6e2f2;--line:#e3e7ec;
+--normal:#14573c;--normal-bg:#e3f4ec;--mild:#704800;--mild-bg:#fff4d6;--severe:#8f2a12;--severe-bg:#feece7}
+*{box-sizing:border-box}
+body{margin:0;background:#e9ecef;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:var(--b);font-size:18px;line-height:1.55}
+.intro{max-width:1240px;margin:0 auto;padding:32px 16px 8px}
+.intro h1{font-size:28px;margin:0 0 8px;color:var(--h)}
+.intro p{margin:4px 0}
+.intro ul{margin:8px 0 0;padding-left:1.2em}
+.grid{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;max-width:1300px;margin:0 auto;padding:16px}
+.col{width:390px}
+.col h2{font-size:24px;margin:8px 0 4px;color:var(--h)}
+.col .what{margin:0 0 12px}
+.phone{background:#fff;width:390px;border-radius:28px;padding:0 16px 32px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.notes{margin:12px 0 0;padding-left:1.1em}
+.notes li{margin-bottom:4px}
+.cost{margin-top:8px;color:var(--severe)}
+.top{display:flex;align-items:center;gap:10px;height:64px}
+.back{width:40px;height:40px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--p);font-size:28px;line-height:1}
+.word{font-size:26px;font-weight:700;color:var(--p)}.word b{color:#1d6f99}
+.avatar{margin-left:auto;width:40px;height:40px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--p);font-weight:700}
+.bird{display:flex;gap:10px;align-items:flex-start;margin:8px 0 16px}
+.bird-avatar{flex:none;width:52px;height:52px;border-radius:42% 58% 55% 45%/48% 42% 58% 52%;background:linear-gradient(135deg,var(--p),var(--ph))}
+.bubble{background:var(--soft);border-radius:18px;padding:10px 16px;flex:1}
+.bubble-lead{margin:0;color:var(--m)}
+.bubble-title{margin:0;font-size:26px;font-weight:700;color:var(--h);line-height:1.3}
+.say{margin:-6px 0 16px 62px;background:var(--soft);border-radius:18px;padding:10px 16px}
+.say p{margin:0;color:var(--h)}
+.banner{border-radius:24px;padding:18px 18px 16px}
+.banner.mild{background:var(--mild-bg);color:var(--mild)}
+.banner.center{text-align:center}
+.date{margin:0;font-weight:700}
+.score-line{margin:4px 0 6px;display:flex;align-items:baseline;gap:6px}
+.num{font-size:64px;font-weight:700;line-height:1}
+.unit{font-size:24px;font-weight:700}
+.level{margin-left:auto;font-size:30px;font-weight:700}
+.of{margin-left:6px;font-weight:700}
+.level-big{margin:0;font-size:30px;font-weight:700}
+.change{margin:10px 0 0;font-weight:700;color:var(--h)}
+.ruler{position:relative;margin-top:6px}
+.ruler-labels-top,.ruler-labels-bottom{position:relative;height:28px}
+.dot-label,.last-label{position:absolute;transform:translateX(-50%);white-space:nowrap;font-weight:700;color:var(--h)}
+.last-label{transform:none;color:var(--m);font-weight:400}
+.track{position:relative;display:flex;height:16px}
+.band{height:100%;opacity:.35}.band.current{opacity:1}
+.band.normal{background:var(--normal);border-radius:999px 0 0 999px}.band.mild{background:var(--mild);border-left:2px solid #fff;border-right:2px solid #fff}.band.severe{background:var(--severe);border-radius:0 999px 999px 0}
+.mark-now{position:absolute;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#fff;border:6px solid var(--h)}
+.mark-last{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -2px;border-radius:50%;background:#fff;border:4px solid var(--m)}
+.ruler-names{display:flex;margin-top:6px;color:var(--h)}
+.ruler-names span{text-align:center}
+.key{display:flex;gap:20px;margin:10px 0 0;color:var(--h)}
+.key span{display:flex;align-items:center;gap:6px}
+.key i{display:inline-block;width:18px;height:18px;border-radius:50%;background:#fff}
+.k-last{border:4px solid var(--m)}.k-now{border:5px solid var(--h)}
+.gauge{width:240px;display:block;margin:6px auto 0}
+.arc{fill:none;stroke-width:16}.arc.normal{stroke:var(--normal);opacity:.35}.arc.mild{stroke:var(--mild)}.arc.severe{stroke:var(--severe);opacity:.35}
+.gauge-dot{fill:#fff;stroke:var(--h);stroke-width:5}
+.g-num{font-size:52px;font-weight:700;fill:var(--mild);text-anchor:middle}.g-unit{font-size:20px;font-weight:700;fill:var(--mild)}
+.g-end{font-size:16px;fill:var(--h);text-anchor:middle}
+.last-line{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:10px;color:var(--h)}
+.chip{border-radius:16px;padding:0 10px;font-weight:700}.chip.normal{background:var(--normal-bg);color:var(--normal)}
+.meaning{margin:16px 0 20px;color:var(--h)}
+.banner + .hero{margin-top:20px}
+.hero{border-radius:24px;padding:18px;background:linear-gradient(160deg,var(--p),var(--ph));color:#fff;box-shadow:0 10px 24px rgba(23,59,106,.28)}
+.hero-label{margin:0;font-weight:700}.hero-title{margin:2px 0 12px;font-size:28px;font-weight:700}
+.btn-hero{display:block;text-align:center;background:#fff;color:var(--p);font-weight:700;font-size:20px;border-radius:14px;padding:12px}
+.sec{font-size:22px;color:var(--h);margin:40px 0 4px}
+.rows{border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.row-open{border-bottom:0}
+.row-icon{flex:none;width:44px;height:44px;border-radius:50%;background:var(--soft);display:grid;place-items:center}
+.row-icon svg,.reminder-title svg{width:24px;height:24px;fill:none;stroke:var(--p);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.row-body{flex:1;display:flex;flex-direction:column}
+.row-title{font-weight:700;color:var(--h)}
+.row-sub{color:var(--m)}
+.row-arrow{color:var(--p);font-size:30px;font-weight:700;line-height:1}
+.chev{font-size:26px;transform:translateY(-6px)}.chev.up{transform:rotate(180deg) translateY(-6px)}
+.fold-body{padding:0 0 14px 56px;border-bottom:1px solid var(--line)}
+.part{display:flex;align-items:center;gap:10px;margin:6px 0}
+.part-name{font-weight:700;color:var(--h);width:2.4em}
+.part-bar{flex:1;height:10px;border-radius:999px;background:var(--soft-deep);overflow:hidden}.part-bar span{display:block;height:100%;background:var(--p)}
+.part-pts{color:var(--h);white-space:nowrap}
+.muted{color:var(--m);margin:8px 0 0}
+.reminder{margin-top:28px;border:2px solid var(--soft-deep);border-radius:20px;padding:14px 16px}
+.reminder p{margin:0 0 4px}
+.reminder-title{font-weight:700;color:var(--h);display:flex;gap:8px;align-items:center}
+.inline-link{color:var(--p);text-decoration:underline}
+.source{margin:20px 0 0;color:var(--m);font-size:15.75px}
+.current-col .phone{opacity:1}
+</style></head><body>
+<div class="intro"><h1>結果頁改版：三種做法（手機 390px）</h1>
+<p>範例：HHIE-S 12 分「輕到中度」，上一次 0 分「極輕微」，沒戴助聽器。「建議您下一步」的內容是示意。</p>
+<p>新寫的字只有兩個段落標題「想知道更多」「還可以做的事」，和 C 泡泡裡的「這一次的結果是」，要你看過；其他字都沿用現在頁面上的。</p>
+<p>三種都照 DESIGN.md：一張深藍大卡、一顆主按鈕、分級色只用在分級。現在的結果頁有四個問題，三種做法都會處理：</p>
+<ul><li>同一個分數畫了三次：半圓儀表、上一次／這一次長條、「您 12 分」分數尺。</li>
+<li>「這代表什麼」的那句話排在情緒／社交細節下面，看完細節才看到意思。</li>
+<li>同一頁有三種摺疊樣式（灰底長條、藍字、清單列）。</li>
+<li>「上一次」長條塗成這一次的分級色。</li></ul></div>
+<div class="grid"><div class="col"><h2>A　一把尺</h2><p class="what">拿掉半圓儀表和兩條長條，分數、這一次、上一次都畫在同一把分級尺上。</p><div class="phone"><div class="top"><span class="back">‹</span><span class="word">聽<b>伴</b></span><span class="avatar">S</span></div><div class="bird"><span class="bird-avatar"></span><div class="bubble"><p class="bubble-title">這是您這一次的結果</p></div></div><div class="banner mild">
+  <p class="date">2026/09/11・沒戴助聽器</p>
+  <p class="score-line"><span class="num">12</span><span class="unit">分</span><span class="level">輕到中度</span></p>
+  
+<div class="ruler">
+  <div class="ruler-labels-top"><span class="dot-label" style="left:30%">這一次 12</span></div>
+  <div class="track">
+    <span class="band normal" style="width:22.5%"></span><span class="band mild current" style="width:40%"></span><span class="band severe" style="width:37.5%"></span>
+    <span class="mark-last" style="left:0%"></span><span class="mark-now" style="left:30%"></span>
+  </div>
+  <div class="ruler-names"><span style="width:22.5%">極輕微</span><span style="width:40%">輕到中度</span><span style="width:37.5%">顯著</span></div>
+  <p class="key"><span><i class="k-last"></i>上一次 0 分</span><span><i class="k-now"></i>這一次 12 分</span></p>
+</div>
+  <p class="change">比上次多 12 分，從「極輕微」變成「輕到中度」。</p>
+</div>
+<p class="meaning">聽力問題已經慢慢影響您的社交活動與情緒，例如與家人因聽不清楚而起爭執、在吵雜場合感到窘迫而退縮。</p><div class="hero"><p class="hero-label">建議您下一步</p><p class="hero-title">做一次聽力檢查</p><span class="btn-hero">看哪裡可以做檢查</span></div><h2 class="sec">想知道更多</h2><div class="rows"><div class="row"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18M6 17v-3M10 17v-5M14 17v-3M18 17v-5"/></svg></span><span class="row-body"><span class="row-title">看各級的分數</span></span><span class="row-arrow chev">⌄</span></div>
+<div class="row row-open"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 4"/></svg></span><span class="row-body"><span class="row-title">聽力問題影響在哪裡</span></span><span class="row-arrow chev up">⌄</span></div>
+<div class="fold-body">
+  <div class="part"><span class="part-name">情緒</span><span class="part-bar"><span style="width:30%"></span></span><span class="part-pts">6 / 20 分</span></div>
+  <div class="part"><span class="part-name">社交</span><span class="part-bar"><span style="width:30%"></span></span><span class="part-pts">6 / 20 分</span></div>
+  <p class="muted">情緒與社交分項僅供參考，目前沒有正式的解讀標準，請以總分分級為主。</p>
+</div><div class="row"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></span><span class="row-body"><span class="row-title">看每一題的回答</span><span class='row-sub'>10 題</span></span><span class="row-arrow chev">⌄</span></div></div><h2 class="sec">還可以做的事</h2><div class="rows"><div class="row"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v6H7z"/></svg></span><span class="row-body"><span class="row-title">印聽力報告</span></span><span class="row-arrow">›</span></div><div class="row"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="17" cy="6" r="2.5"/><circle cx="17" cy="18" r="2.5"/><path d="M8.2 10.8l6.6-3.6M8.2 13.2l6.6 3.6"/></svg></span><span class="row-body"><span class="row-title">分享給家人</span></span><span class="row-arrow">›</span></div><div class="row"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16v-5M12 16V8M16 16v-3"/></svg></span><span class="row-body"><span class="row-title">看紀錄與趨勢</span></span><span class="row-arrow">›</span></div><div class="row"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"/><path d="M4 8l7 8h9M4 12l5 4"/></svg></span><span class="row-body"><span class="row-title">比較戴與不戴助聽器</span></span><span class="row-arrow">›</span></div><div class="row"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h4"/></svg></span><span class="row-body"><span class="row-title">了解日常聆聽能力（SSQ12-TW）</span><span class='row-sub'>選填，12 題，不做也可以</span></span><span class="row-arrow">›</span></div></div>
+<section class="reminder"><p class="reminder-title"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>半年後再做一次</p>
+<p>想在到期時收到 email 提醒，要先在帳號設定補上 email。</p><span class="inline-link">到帳號設定補上 email</span></section>
+<p class="source">這份問卷反映您感受到的生活影響，不能判定聽損程度，也不能單憑分數決定是否需要助聽器。</p>
+</div><ul class="notes"><li>分數只畫一次：大字 12 分＋級別，下面一把尺。</li><li>上一次是空心圈、這一次是實心點；上一次不再塗這一次的顏色（修 B4）。</li><li>「這代表什麼」緊接在分數框下面，再接建議下一步。</li><li>三種摺疊收成一種清單列，放在「想知道更多」標題下（修 B9）。</li></ul><p class="cost">代價：推翻畫布 ProResult 的半圓儀表（頁面 grill P11）和 ADR 0077 的儀表動畫。</p></div><div class="col"><h2>B　保留儀表</h2><p class="what">保留半圓儀表，拿掉重複的分數尺和長條；上一次改成一行字加它自己的分級標籤。</p><div class="phone"><div class="top"><span class="back">‹</span><span class="word">聽<b>伴</b></span><span class="avatar">S</span></div><div class="bird"><span class="bird-avatar"></span><div class="bubble"><p class="bubble-title">這是您這一次的結果</p></div></div><div class="banner mild center">
+  <p class="date">2026/09/11・沒戴助聽器</p>
+  
+<svg class="gauge" viewBox="0 0 200 118" aria-hidden="true">
+  <path d="M20 100 A80 80 0 0 1 39.17 48.05" class="arc normal"/>
+  <path d="M39.17 48.05 A80 80 0 0 1 130.6 26.1" class="arc mild current"/>
+  <path d="M130.6 26.1 A80 80 0 0 1 180 100" class="arc severe"/>
+  <circle cx="52.98" cy="35.28" r="9" class="gauge-dot"/>
+  <text x="100" y="92" class="g-num">12</text><text x="128" y="92" class="g-unit">分</text>
+  <text x="22" y="117" class="g-end">0</text><text x="172" y="117" class="g-end">40</text>
+</svg>
+  <p class="level-big">輕到中度</p>
+  <div class="last-line"><span>上一次 0 分</span><span class="chip normal">極輕微</span></div>
+  <p class="change">比上次多 12 分</p>
+</div>
+<p class="meaning">聽力問題已經慢慢影響您的社交活動與情緒，例如與家人因聽不清楚而起爭執、在吵雜場合感到窘迫而退縮。</p><div class="hero"><p class="hero-label">建議您下一步</p><p class="hero-title">做一次聽力檢查</p><span class="btn-hero">看哪裡可以做檢查</span></div><h2 class="sec">想知道更多</h2><div class="rows"><div class="row"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18M6 17v-3M10 17v-5M14 17v-3M18 17v-5"/></svg></span><span class="row-body"><span class="row-title">看各級的分數</span></span><span class="row-arrow chev">⌄</span></div>
+<div class="row row-open"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 4"/></svg></span><span class="row-body"><span class="row-title">聽力問題影響在哪裡</span></span><span class="row-arrow chev up">⌄</span></div>
+<div class="fold-body">
+  <div class="part"><span class="part-name">情緒</span><span class="part-bar"><span style="width:30%"></span></span><span class="part-pts">6 / 20 分</span></div>
+  <div class="part"><span class="part-name">社交</span><span class="part-bar"><span style="width:30%"></span></span><span class="part-pts">6 / 20 分</span></div>
+  <p class="muted">情緒與社交分項僅供參考，目前沒有正式的解讀標準，請以總分分級為主。</p>
+</div><div class="row"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></span><span class="row-body"><span class="row-title">看每一題的回答</span><span class='row-sub'>10 題</span></span><span class="row-arrow chev">⌄</span></div></div><h2 class="sec">還可以做的事</h2><div class="rows"><div class="row"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v6H7z"/></svg></span><span class="row-body"><span class="row-title">印聽力報告</span></span><span class="row-arrow">›</span></div><div class="row"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="17" cy="6" r="2.5"/><circle cx="17" cy="18" r="2.5"/><path d="M8.2 10.8l6.6-3.6M8.2 13.2l6.6 3.6"/></svg></span><span class="row-body"><span class="row-title">分享給家人</span></span><span class="row-arrow">›</span></div><div class="row"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16v-5M12 16V8M16 16v-3"/></svg></span><span class="row-body"><span class="row-title">看紀錄與趨勢</span></span><span class="row-arrow">›</span></div><div class="row"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"/><path d="M4 8l7 8h9M4 12l5 4"/></svg></span><span class="row-body"><span class="row-title">比較戴與不戴助聽器</span></span><span class="row-arrow">›</span></div><div class="row"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h4"/></svg></span><span class="row-body"><span class="row-title">了解日常聆聽能力（SSQ12-TW）</span><span class='row-sub'>選填，12 題，不做也可以</span></span><span class="row-arrow">›</span></div></div>
+<section class="reminder"><p class="reminder-title"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>半年後再做一次</p>
+<p>想在到期時收到 email 提醒，要先在帳號設定補上 email。</p><span class="inline-link">到帳號設定補上 email</span></section>
+<p class="source">這份問卷反映您感受到的生活影響，不能判定聽損程度，也不能單憑分數決定是否需要助聽器。</p>
+</div><ul class="notes"><li>改動最小：儀表、級別大字都照舊。</li><li>分數尺、上一次／這一次長條拿掉，上一次用一行字＋自己的分級標籤（修 B4）。</li><li>「這代表什麼」、摺疊列、清單列跟 A 一樣。</li></ul><p class="cost">代價：分數框比 A 高；儀表看不出上一次落在哪裡，要讀那一行字。</p></div><div class="col"><h2>C　先講意思</h2><p class="what">小鳥先說級別和它代表的意思，再給分數和尺，最後是下一步。</p><div class="phone"><div class="top"><span class="back">‹</span><span class="word">聽<b>伴</b></span><span class="avatar">S</span></div><div class="bird"><span class="bird-avatar"></span><div class="bubble"><p class="bubble-lead">這一次的結果是</p><p class="bubble-title">輕到中度影響</p></div></div><div class="say"><p>聽力問題已經慢慢影響您的社交活動與情緒，例如與家人因聽不清楚而起爭執、在吵雜場合感到窘迫而退縮。</p></div>
+<div class="banner mild">
+  <p class="date">2026/09/11・沒戴助聽器</p>
+  <p class="score-line"><span class="num">12</span><span class="unit">分</span><span class="of">滿分 40</span></p>
+  
+<div class="ruler">
+  <div class="ruler-labels-top"><span class="dot-label" style="left:30%">這一次 12</span></div>
+  <div class="track">
+    <span class="band normal" style="width:22.5%"></span><span class="band mild current" style="width:40%"></span><span class="band severe" style="width:37.5%"></span>
+    <span class="mark-last" style="left:0%"></span><span class="mark-now" style="left:30%"></span>
+  </div>
+  <div class="ruler-names"><span style="width:22.5%">極輕微</span><span style="width:40%">輕到中度</span><span style="width:37.5%">顯著</span></div>
+  <p class="key"><span><i class="k-last"></i>上一次 0 分</span><span><i class="k-now"></i>這一次 12 分</span></p>
+</div>
+  <p class="change">比上次多 12 分，從「極輕微」變成「輕到中度」。</p>
+</div><div class="hero"><p class="hero-label">建議您下一步</p><p class="hero-title">做一次聽力檢查</p><span class="btn-hero">看哪裡可以做檢查</span></div><h2 class="sec">想知道更多</h2><div class="rows"><div class="row"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18M6 17v-3M10 17v-5M14 17v-3M18 17v-5"/></svg></span><span class="row-body"><span class="row-title">看各級的分數</span></span><span class="row-arrow chev">⌄</span></div>
+<div class="row row-open"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 4"/></svg></span><span class="row-body"><span class="row-title">聽力問題影響在哪裡</span></span><span class="row-arrow chev up">⌄</span></div>
+<div class="fold-body">
+  <div class="part"><span class="part-name">情緒</span><span class="part-bar"><span style="width:30%"></span></span><span class="part-pts">6 / 20 分</span></div>
+  <div class="part"><span class="part-name">社交</span><span class="part-bar"><span style="width:30%"></span></span><span class="part-pts">6 / 20 分</span></div>
+  <p class="muted">情緒與社交分項僅供參考，目前沒有正式的解讀標準，請以總分分級為主。</p>
+</div><div class="row"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></span><span class="row-body"><span class="row-title">看每一題的回答</span><span class='row-sub'>10 題</span></span><span class="row-arrow chev">⌄</span></div></div><h2 class="sec">還可以做的事</h2><div class="rows"><div class="row"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v6H7z"/></svg></span><span class="row-body"><span class="row-title">印聽力報告</span></span><span class="row-arrow">›</span></div><div class="row"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="17" cy="6" r="2.5"/><circle cx="17" cy="18" r="2.5"/><path d="M8.2 10.8l6.6-3.6M8.2 13.2l6.6 3.6"/></svg></span><span class="row-body"><span class="row-title">分享給家人</span></span><span class="row-arrow">›</span></div><div class="row"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16v-5M12 16V8M16 16v-3"/></svg></span><span class="row-body"><span class="row-title">看紀錄與趨勢</span></span><span class="row-arrow">›</span></div><div class="row"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"/><path d="M4 8l7 8h9M4 12l5 4"/></svg></span><span class="row-body"><span class="row-title">比較戴與不戴助聽器</span></span><span class="row-arrow">›</span></div><div class="row"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h4"/></svg></span><span class="row-body"><span class="row-title">了解日常聆聽能力（SSQ12-TW）</span><span class='row-sub'>選填，12 題，不做也可以</span></span><span class="row-arrow">›</span></div></div>
+<section class="reminder"><p class="reminder-title"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>半年後再做一次</p>
+<p>想在到期時收到 email 提醒，要先在帳號設定補上 email。</p><span class="inline-link">到帳號設定補上 email</span></section>
+<p class="source">這份問卷反映您感受到的生活影響，不能判定聽損程度，也不能單憑分數決定是否需要助聽器。</p>
+</div><ul class="notes"><li>小鳥泡泡的標題直接是級別「輕到中度影響」，第二個泡泡說這代表什麼。</li><li>分數框只放分數、尺和跟上次比。</li><li>最像聽力師當面講結果：先講結論，再給數字。</li></ul><p class="cost">代價：小鳥泡泡跟其他頁不一樣，要改 ADR 0087 的寫法；說明文字來自分級建議，要你重新審過放在泡泡裡的語氣。</p></div></div></body></html>
