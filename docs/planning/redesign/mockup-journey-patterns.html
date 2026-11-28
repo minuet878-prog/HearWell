@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>照顧旅程 7 步驟 — 五大網站設計模式比較｜聽伴</title>
+<style>
+  :root {
+    --font: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    --bg: #f5f5f7;
+    --card: #ffffff;
+    --ink: #1d1d1f;
+    --body: #333333;
+    --muted: #4a5460;
+    --line: #d2d2d7;
+    --line-soft: #e5e5ea;
+    --blue: #0066cc;
+    --blue-hover: #0052a3;
+    --blue-soft: #eef5fc;
+    --green: #146c43;
+    --green-bg: #e7f6ee;
+    --radius-lg: 1.125rem;
+    --radius-md: 0.75rem;
+    --radius-pill: 9999px;
+    --shadow-hover: 0 0.625rem 1.5rem rgba(29, 29, 31, 0.1);
+  }
+
+  * { box-sizing: border-box; }
+  html { font-size: 112.5%; }
+  body {
+    margin: 0;
+    font-family: var(--font);
+    background: #eceef2;
+    color: var(--ink);
+    line-height: 1.55;
+  }
+
+  /* Top control bar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: saturate(180%) blur(18px);
+    -webkit-backdrop-filter: saturate(180%) blur(18px);
+    border-bottom: 1px solid var(--line-soft);
+    padding: 0.75rem 1.25rem;
+  }
+  .topbar-in {
+    max-width: 72rem;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .topbar-title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .topbar-sub {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .seg {
+    display: inline-flex;
+    background: #e5e5ea;
+    padding: 0.2rem;
+    border-radius: var(--radius-pill);
+    gap: 0.2rem;
+  }
+  .seg button {
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    padding: 0.35rem 0.9rem;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    min-height: 2.2rem;
+  }
+  .seg button.active {
+    background: #fff;
+    color: var(--ink);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+
+  /* Pattern jump nav */
+  .pattern-tabs {
+    max-width: 72rem;
+    margin: 1rem auto 0;
+    padding: 0 1.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .pattern-tab {
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    cursor: pointer;
+    min-height: 2.5rem;
+    transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+  }
+  .pattern-tab:hover { border-color: var(--blue); }
+  .pattern-tab.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+  }
+
+  /* Stage wrapper */
+  .stage-wrap {
+    max-width: 72rem;
+    margin: 1.25rem auto 3rem;
+    padding: 0 1.25rem;
+  }
+  .pattern-section {
+    display: none;
+  }
+  .pattern-section.active {
+    display: block;
+  }
+  .show-all .pattern-section {
+    display: block;
+    margin-bottom: 3rem;
+  }
+
+  /* Meta banner for each pattern */
+  .meta-card {
+    background: #fff;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.25rem;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.75rem 1.5rem;
+    align-items: start;
+  }
+  .meta-badge {
+    display: inline-block;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--blue);
+    background: var(--blue-soft);
+    padding: 0.2rem 0.7rem;
+    border-radius: var(--radius-pill);
+    margin-bottom: 0.4rem;
+  }
+  .meta-card h2 {
+    margin: 0 0 0.35rem;
+    font-size: 1.35rem;
+    letter-spacing: -0.02em;
+  }
+  .meta-card p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+  .meta-pros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    margin-top: 0.65rem;
+    font-size: 0.92rem;
+  }
+  .meta-pros span strong { color: var(--ink); }
+
+  /* Viewport preview frame */
+  .preview-frame {
+    margin: 0 auto;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 1.5rem;
+    padding: 2.25rem 2rem;
+    transition: max-width 0.25s ease, padding 0.25s ease;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  body.is-mobile .preview-frame {
+    max-width: 390px;
+    padding: 1.5rem 1rem;
+    border-radius: 2rem;
+    border: 6px solid #1d1d1f;
+    box-shadow: 0 1.25rem 3rem rgba(0, 0, 0, 0.14);
+  }
+
+  .sec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1.25rem;
+  }
+  .sec-head h3 {
+    margin: 0;
+    font-size: 1.55rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .sec-head .sub {
+    color: var(--muted);
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  /* Shared buttons & chips */
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    background: var(--blue);
+    color: #fff;
+    text-decoration: none;
+    border: 0;
+    border-radius: var(--radius-pill);
+    padding: 0.65rem 1.4rem;
+    min-height: 2.75rem;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s;
+  }
+  .btn-primary:hover { background: var(--blue-hover); }
+  .btn-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    background: #fff;
+    color: var(--blue);
+    text-decoration: none;
+    border: 1.5px solid var(--blue);
+    border-radius: var(--radius-pill);
+    padding: 0.55rem 1.25rem;
+    min-height: 2.65rem;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-outline:hover { background: var(--blue-soft); }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.18rem 0.65rem;
+    border-radius: var(--radius-pill);
+    font-size: 0.88rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .status-done { background: var(--green-bg); color: var(--green); }
+  .status-current { background: var(--blue-soft); color: var(--blue); }
+  .status-upcoming { background: #efeff4; color: var(--muted); }
+
+  .entry-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-md);
+    background: var(--bg);
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 600;
+    margin-top: 0.65rem;
+  }
+  .entry-link:hover { border-color: var(--blue); background: #fff; }
+
+  .audiogram-mini {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin: 0.75rem 0;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-md);
+    background: var(--bg);
+  }
+  .ear-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.94rem;
+    font-weight: 600;
+  }
+
+  /* =========================================================
+     PATTERN 1: Apple Store Horizontal Milestone Track + Panel
+     ========================================================= */
+  .p1-track {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.25rem;
+    position: relative;
+    margin: 0 0 1.5rem;
+    padding: 0;
+    list-style: none;
+  }
+  .p1-track::before {
+    content: "";
+    position: absolute;
+    top: 1.35rem;
+    left: 7%;
+    right: 7%;
+    height: 3px;
+    background: var(--line);
+    z-index: 0;
+  }
+  .p1-track::after {
+    content: "";
+    position: absolute;
+    top: 1.35rem;
+    left: 7%;
+    width: 49%;
+    height: 3px;
+    background: var(--blue);
+    z-index: 1;
+  }
+  .p1-node {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+  }
+  .p1-btn {
+    width: 100%;
+    background: transparent;
+    border: 0;
+    font: inherit;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.2rem 0.25rem 0.5rem;
+    border-radius: var(--radius-md);
+    color: var(--ink);
+  }
+  .p1-btn:hover .p1-dot { transform: scale(1.08); }
+  .p1-dot {
+    width: 2.35rem;
+    height: 2.35rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.95rem;
+    border: 2px solid var(--line);
+    background: #fff;
+    color: var(--muted);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .p1-node.is-done .p1-dot {
+    background: var(--green);
+    border-color: var(--green);
+    color: #fff;
+  }
+  .p1-node.is-current .p1-dot {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #fff;
+    box-shadow: 0 0 0 5px rgba(0, 102, 204, 0.2);
+  }
+  .p1-node.is-selected .p1-btn {
+    background: rgba(0, 102, 204, 0.07);
+  }
+  .p1-label {
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--muted);
+  }
+  .p1-node.is-current .p1-label,
+  .p1-node.is-selected .p1-label {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .p1-panel {
+    background: #fff;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem 1.75rem;
+  }
+  .p1-panel-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+  .p1-panel h4 {
+    margin: 0;
+    font-size: 1.3rem;
+    letter-spacing: -0.015em;
+  }
+  .p1-panel p { margin: 0.5rem 0 1rem; color: var(--body); }
+  .p1-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line-soft);
+    gap: 0.75rem;
+  }
+
+  body.is-mobile .p1-track {
+    display: flex;
+    overflow-x: auto;
+    gap: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+  body.is-mobile .p1-track::before,
+  body.is-mobile .p1-track::after { display: none; }
+  body.is-mobile .p1-node { flex: 0 0 auto; }
+  body.is-mobile .p1-btn {
+    flex-direction: row;
+    padding: 0.4rem 0.85rem 0.4rem 0.45rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--line);
+    background: #fff;
+  }
+  body.is-mobile .p1-node.is-selected .p1-btn {
+    border-color: var(--blue);
+    background: var(--blue-soft);
+  }
+  body.is-mobile .p1-dot { width: 1.75rem; height: 1.75rem; font-size: 0.85rem; }
+  body.is-mobile .p1-panel { padding: 1.25rem; }
+
+  /* =========================================================
+     PATTERN 2: Shopify / Notion Unified Checklist Accordion
+     ========================================================= */
+  .p2-card {
+    background: #fff;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .p2-head {
+    padding: 1.35rem 1.5rem;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .p2-head-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+  .p2-head h4 { margin: 0; font-size: 1.25rem; }
+  .p2-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .p2-bar {
+    flex: 1;
+    height: 0.5rem;
+    background: #e5e5ea;
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+  }
+  .p2-bar-fill {
+    width: 57%;
+    height: 100%;
+    background: var(--blue);
+    border-radius: var(--radius-pill);
+  }
+  .p2-list {
+    list-style: none;
+    margin: 0;
+    padding: 0.5rem;
+  }
+  .p2-item {
+    border-radius: var(--radius-md);
+    transition: background-color 0.15s;
+  }
+  .p2-item + .p2-item { margin-top: 0.25rem; }
+  .p2-item.is-open {
+    background: var(--bg);
+  }
+  .p2-trigger {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    padding: 0.9rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    cursor: pointer;
+    min-height: 3.35rem;
+    color: var(--ink);
+  }
+  .p2-trigger:hover { background: rgba(0, 0, 0, 0.025); border-radius: var(--radius-md); }
+  .p2-check {
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    border: 2px dashed var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .p2-item.is-done .p2-check {
+    border-style: solid;
+    border-color: var(--green);
+    background: var(--green);
+    color: #fff;
+  }
+  .p2-item.is-current .p2-check {
+    border-style: solid;
+    border-color: var(--blue);
+    background: var(--blue);
+    color: #fff;
+  }
+  .p2-title { flex: 1; font-weight: 600; }
+  .p2-item.is-done .p2-title { color: var(--muted); }
+  .p2-item.is-open .p2-title { color: var(--ink); font-weight: 700; }
+  .p2-body {
+    display: none;
+    padding: 0 1rem 1.2rem 3.6rem;
+  }
+  .p2-item.is-open .p2-body { display: block; }
+  .p2-body p { margin: 0 0 0.9rem; color: var(--body); }
+  body.is-mobile .p2-body { padding: 0 1rem 1.1rem 1rem; }
+
+  /* =========================================================
+     PATTERN 3: Stripe / macOS Split Master–Detail Stepper
+     ========================================================= */
+  .p3-shell {
+    display: grid;
+    grid-template-columns: 18.5rem minmax(0, 1fr);
+    background: #fff;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    min-height: 27rem;
+  }
+  .p3-nav {
+    list-style: none;
+    margin: 0;
+    padding: 0.75rem;
+    background: #fafafc;
+    border-right: 1px solid var(--line-soft);
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .p3-nav-btn {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    padding: 0.75rem 0.85rem;
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    cursor: pointer;
+    min-height: 3.1rem;
+    color: var(--body);
+  }
+  .p3-nav-btn:hover { background: rgba(0,0,0,0.04); }
+  .p3-nav-item.is-selected .p3-nav-btn {
+    background: #fff;
+    color: var(--ink);
+    font-weight: 700;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  .p3-num {
+    flex: none;
+    width: 1.65rem;
+    height: 1.65rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 700;
+    border: 1.5px solid var(--line);
+    color: var(--muted);
+  }
+  .p3-nav-item.is-done .p3-num { background: var(--green); border-color: var(--green); color: #fff; }
+  .p3-nav-item.is-current .p3-num { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .p3-detail {
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .p3-kicker {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--blue);
+    margin: 0 0 0.35rem;
+  }
+  .p3-detail h4 {
+    margin: 0 0 0.75rem;
+    font-size: 1.45rem;
+    letter-spacing: -0.02em;
+  }
+  .p3-detail p { margin: 0 0 1.25rem; color: var(--body); }
+  body.is-mobile .p3-shell {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+  body.is-mobile .p3-nav {
+    border-right: 0;
+    border-bottom: 1px solid var(--line-soft);
+    flex-direction: row;
+    overflow-x: auto;
+  }
+  body.is-mobile .p3-nav-item { flex: 0 0 auto; }
+  body.is-mobile .p3-nav-btn { white-space: nowrap; }
+  body.is-mobile .p3-detail { padding: 1.25rem; }
+
+  /* =========================================================
+     PATTERN 4: GOV.UK / NHS Grouped Phase Roadmap
+     ========================================================= */
+  .p4-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+  .p4-toggle-all {
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--blue);
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    padding: 0.35rem 0.5rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .p4-phase {
+    background: #fff;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-lg);
+    padding: 1.1rem 1.35rem 0.6rem;
+    margin-bottom: 1rem;
+  }
+  .p4-phase-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .p4-phase-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+  }
+  .p4-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .p4-row {
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .p4-row:last-child { border-bottom: 0; }
+  .p4-row details summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.95rem 0.25rem;
+    min-height: 3.35rem;
+    font-weight: 600;
+  }
+  .p4-row details summary::-webkit-details-marker { display: none; }
+  .p4-left {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .p4-badge-num {
+    width: 1.85rem;
+    height: 1.85rem;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    font-weight: 700;
+    border: 1.5px solid var(--line);
+    color: var(--ink);
+    flex: none;
+  }
+  .p4-row.is-done .p4-badge-num { background: var(--green); border-color: var(--green); color: #fff; }
+  .p4-row.is-current .p4-badge-num { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .p4-body {
+    padding: 0 0.25rem 1rem 2.6rem;
+    color: var(--body);
+  }
+  .p4-body p { margin: 0 0 0.75rem; }
+  body.is-mobile .p4-phase { padding: 1rem 1rem 0.4rem; }
+  body.is-mobile .p4-body { padding: 0 0 1rem 0; }
+
+  /* =========================================================
+     PATTERN 5: Apple Bento Multi-Column Step Cards
+     ========================================================= */
+  .p5-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .p5-card {
+    background: #fff;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.75rem;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    cursor: pointer;
+  }
+  .p5-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-hover);
+    border-color: var(--blue);
+  }
+  .p5-card.is-current {
+    grid-column: span 2;
+    border: 2px solid var(--blue);
+    background: linear-gradient(180deg, #ffffff 0%, #f7fbff 100%);
+  }
+  .p5-card.is-done {
+    background: #fafafc;
+  }
+  .p5-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .p5-step-no {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .p5-card.is-current .p5-step-no { color: var(--blue); }
+  .p5-card h4 {
+    margin: 0;
+    font-size: 1.15rem;
+    line-height: 1.35;
+  }
+  .p5-card.is-current h4 {
+    font-size: 1.35rem;
+  }
+  .p5-desc {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.94rem;
+  }
+  .p5-extra {
+    display: none;
+    margin-top: 0.35rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--line-soft);
+    font-size: 0.94rem;
+    color: var(--body);
+  }
+  .p5-card.is-expanded .p5-extra,
+  .p5-card.is-current .p5-extra {
+    display: block;
+  }
+  body.is-mobile .p5-grid {
+    grid-template-columns: 1fr;
+  }
+  body.is-mobile .p5-card.is-current {
+    grid-column: span 1;
+  }
+
+  @media (max-width: 780px) {
+    .meta-card { grid-template-columns: 1fr; }
+    .p3-shell { grid-template-columns: 1fr; }
+    .p5-grid { grid-template-columns: 1fr; }
+    .p5-card.is-current { grid-column: span 1; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div>
+      <h1 class="topbar-title">照顧旅程（7 步）— 五大網站步驟設計模式比較</h1>
+      <p class="topbar-sub">所有模式皆可點擊互動，請切換桌面／手機預覽體驗</p>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="預覽寬度">
+        <button type="button" class="active" id="btn-desktop">桌面版</button>
+        <button type="button" id="btn-mobile">手機版 390px</button>
+      </div>
+      <div class="seg" role="group" aria-label="顯示模式">
+        <button type="button" class="active" id="btn-single">單看一個</button>
+        <button type="button" id="btn-all">五種並列</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="pattern-tabs" aria-label="切換五種模式">
+  <button type="button" class="pattern-tab active" data-target="p1">1. Apple 橫向里程碑軌道</button>
+  <button type="button" class="pattern-tab" data-target="p2">2. Shopify 進度手風琴白卡</button>
+  <button type="button" class="pattern-tab" data-target="p3">3. Stripe 左右雙欄目錄</button>
+  <button type="button" class="pattern-tab" data-target="p4">4. GOV.UK／NHS 分階段手風琴</button>
+  <button type="button" class="pattern-tab" data-target="p5">5. Apple Bento 卡片網格</button>
+</nav>
+
+<main class="stage-wrap" id="stage">
+
+  <!-- ==================== PATTERN 1 ==================== -->
+  <section class="pattern-section active" id="p1">
+    <div class="meta-card">
+      <div>
+        <span class="meta-badge">模式 1 · 參考 Apple Store 訂單追蹤、Airbnb</span>
+        <h2>橫向 7 站里程碑軌道 ＋ 下方單一詳情白卡</h2>
+        <p>桌面版上方一條橫向軌道顯示 1→7 站進度，點擊任一站即時切換下方詳情；手機版自動轉為橫向可滑動膠囊列。</p>
+        <div class="meta-pros">
+          <span><strong>優點：</strong>高度最精簡、一眼看清 7 步全貌與自己在哪、最貼近 Apple 官網語彙。</span>
+          <span><strong>代價：</strong>橫排每站標題需簡短（3–5 字），手機需橫滑切換步驟。</span>
+        </div>
+      </div>
+    </div>
+    <div class="preview-frame">
+      <div class="sec-head">
+        <h3>照顧旅程</h3>
+        <span class="sub">已完成 4 步，現在在第 5 步</span>
+      </div>
+      <ol class="p1-track" id="p1-track"></ol>
+      <div class="p1-panel" id="p1-panel"></div>
+    </div>
+  </section>
+
+  <!-- ==================== PATTERN 2 ==================== -->
+  <section class="pattern-section" id="p2">
+    <div class="meta-card">
+      <div>
+        <span class="meta-badge">模式 2 · 參考 Shopify Setup Guide、Notion、Linear</span>
+        <h2>單一進度白卡手風琴（一次只展開一步）</h2>
+        <p>整塊收在一張純白大圓角卡內，頂部顯示進度條與已完成數；預設只展開「現在這一步」，點別步就自動收合前一步。</p>
+        <div class="meta-pros">
+          <span><strong>優點：</strong>零碎框線最少、聚焦度最高、桌面與手機體驗完全一致，最不容易干擾長輩。</span>
+          <span><strong>代價：</strong>無法同時看到兩步以上的展開細節。</span>
+        </div>
+      </div>
+    </div>
+    <div class="preview-frame">
+      <div class="sec-head">
+        <h3>照顧旅程</h3>
+      </div>
+      <div class="p2-card">
+        <div class="p2-head">
+          <div class="p2-head-row">
+            <h4>您的聽力照顧進度</h4>
+            <span class="status-pill status-current">已完成 4 / 7 步</span>
+          </div>
+          <div class="p2-bar-wrap">
+            <div class="p2-bar" aria-hidden="true"><div class="p2-bar-fill"></div></div>
+          </div>
+        </div>
+        <ol class="p2-list" id="p2-list"></ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PATTERN 3 ==================== -->
+  <section class="pattern-section" id="p3">
+    <div class="meta-card">
+      <div>
+        <span class="meta-badge">模式 3 · 參考 Stripe Dashboard、macOS 系統設定</span>
+        <h2>左右雙欄：左側 7 步目錄 ＋ 右側詳細步驟頁</h2>
+        <p>桌面版左欄列出 7 步狀態，右欄專心呈現被選中那一步的內容、聽力圖結果與行動按鈕；手機版轉成上方膠囊列＋下方詳情。</p>
+        <div class="meta-pros">
+          <span><strong>優點：</strong>桌面寬螢幕利用率最高、左右對照不用上下捲動，很像 macOS / iPad 設定介面。</span>
+          <span><strong>代價：</strong>手機窄螢幕無法雙欄，需退回上方頁籤切換。</span>
+        </div>
+      </div>
+    </div>
+    <div class="preview-frame">
+      <div class="sec-head">
+        <h3>照顧旅程</h3>
+        <span class="sub">點左側步驟查看詳細內容</span>
+      </div>
+      <div class="p3-shell">
+        <ol class="p3-nav" id="p3-nav"></ol>
+        <div class="p3-detail" id="p3-detail"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PATTERN 4 ==================== -->
+  <section class="pattern-section" id="p4">
+    <div class="meta-card">
+      <div>
+        <span class="meta-badge">模式 4 · 參考 GOV.UK Step-by-Step、英國 NHS 健康旅程</span>
+        <h2>三階段分群手風琴 ＋ 全部展開／收合</h2>
+        <p>把 7 個步驟依醫療邏輯分成「檢查確認 → 了解選配 → 配戴追蹤」三階段，每步附明確文字狀態標籤，全球高齡無障礙標竿。</p>
+        <div class="meta-pros">
+          <span><strong>優點：</strong>把 7 步拆成 3 個好懂的階段大幅降低焦慮感，完全符合 WCAG 高齡無障礙原則。</span>
+          <span><strong>代價：</strong>風格偏向務實指南，視覺裝飾性較低。</span>
+        </div>
+      </div>
+    </div>
+    <div class="preview-frame">
+      <div class="sec-head">
+        <h3>照顧旅程</h3>
+        <button type="button" class="p4-toggle-all" id="p4-toggle-all">全部展開</button>
+      </div>
+      <div id="p4-phases"></div>
+    </div>
+  </section>
+
+  <!-- ==================== PATTERN 5 ==================== -->
+  <section class="pattern-section" id="p5">
+    <div class="meta-card">
+      <div>
+        <span class="meta-badge">模式 5 · 參考 Apple Bento Grid、Airbnb 步驟卡</span>
+        <h2>Bento 多欄步驟卡片網格（現在這步跨欄放大）</h2>
+        <p>桌面版以 3 欄卡片排列，「現在這一步」跨 2 欄放大並加藍框直接給行動按鈕，hover 時像上方 4 格卡片一樣微浮起。</p>
+        <div class="meta-pros">
+          <span><strong>優點：</strong>和首頁上方 4 張白卡風格 100% 一致、現代感最強、桌機不浪費橫向空間。</span>
+          <span><strong>代價：</strong>網格閱讀順序（左到右再換行）在傳達「嚴格先後」時不如單直線強烈。</span>
+        </div>
+      </div>
+    </div>
+    <div class="preview-frame">
+      <div class="sec-head">
+        <h3>照顧旅程</h3>
+        <span class="sub">點擊任一張卡片可展開細節</span>
+      </div>
+      <ol class="p5-grid" id="p5-grid"></ol>
+    </div>
+  </section>
+
+</main>
+
+<script>
+const STEPS = [
+  {
+    no: 1, short: "生活問卷", phase: 1, state: "done", date: "2026/11/02",
+    title: "填生活影響問卷",
+    about: "用 10 題看看聽力在日常生活中對您造成的影響，當作後續追蹤的起點。",
+    cta: "看上次結果",
+    entries: [{ text: "檢視 HHIE-S 結果（18 分・輕至中度）" }]
+  },
+  {
+    no: 2, short: "預約檢查", phase: 1, state: "done", date: "2026/11/08",
+    title: "去耳鼻喉科或聽力所檢查",
+    about: "請醫師先排除耳垢或發炎等可治療原因，並做一次完整的純音聽力檢查。",
+    cta: "看檢查準備清單",
+    entries: [{ text: "診間提問小卡（可印出帶去）" }]
+  },
+  {
+    no: 3, short: "記聽力圖", phase: 1, state: "done", date: "2026/11/10",
+    title: "記下您的聽力圖",
+    about: "把醫院印出的聽力圖存進聽伴，隨時對照左右耳平均與語言香蕉區。",
+    audiogram: true,
+    cta: "看完整聽力圖",
+    entries: [{ text: "看語言香蕉區：哪些說話聲比較容易漏掉" }]
+  },
+  {
+    no: 4, short: "了解補助", phase: 2, state: "done", date: "2026/11/18",
+    title: "了解助聽器與政府補助",
+    about: "先搞懂不同外型、合理價格區間，以及身障或長照補助的申請順序（務必先申請再買）。",
+    cta: "重看選配指引",
+    entries: [{ text: "助聽器補助與預算試算" }]
+  },
+  {
+    no: 5, short: "試戴選配", phase: 2, state: "current", date: "",
+    title: "預約試戴與選配助聽器",
+    about: "帶著您的聽力圖到聽力所試戴 1–2 週，特別測試在家看電視、餐廳聊天與電話聲音是否自然。",
+    cta: "看試戴注意清單",
+    entries: [
+      { text: "試戴期 7 天觀察重點" },
+      { text: "選配前可以問聽力師的 5 個問題" }
+    ]
+  },
+  {
+    no: 6, short: "適應微調", phase: 3, state: "upcoming", date: "",
+    title: "適應配戴與回診微調",
+    about: "前 2–4 週大腦需要重新習慣環境聲音，把覺得太吵或太悶的場合記下來，回診請聽力師微調。",
+    cta: "先看看適應指南",
+    entries: [{ text: "做配戴效果問卷（IOI-HA）" }]
+  },
+  {
+    no: 7, short: "定期追蹤", phase: 3, state: "upcoming", date: "",
+    title: "每半年至一年定期追蹤",
+    about: "聽力會隨時間緩慢變化，定期複檢與清潔保養能讓助聽器維持最佳清晰度。",
+    cta: "設定重測提醒",
+    entries: [{ text: "設定 Email 重測提醒" }]
+  }
+];
+
+const PHASES = [
+  { id: 1, name: "第一階段：發現與檢查（步驟 1–3）", summary: "已完成 3 / 3" },
+  { id: 2, name: "第二階段：了解與選配（步驟 4–5）", summary: "進行中" },
+  { id: 3, name: "第三階段：配戴與長期追蹤（步驟 6–7）", summary: "尚未開始" }
+];
+
+function stateBadge(s) {
+  if (s.state === "done") return `<span class="status-pill status-done">✓ 已完成${s.date ? " · " + s.date : ""}</span>`;
+  if (s.state === "current") return `<span class="status-pill status-current">● 現在這一步</span>`;
+  return `<span class="status-pill status-upcoming">尚未開始</span>`;
+}
+
+function stepExtrasHTML(s) {
+  let html = "";
+  if (s.audiogram) {
+    html += `<div class="audiogram-mini">
+      <span class="ear-tag" style="color:#c9382b">○ 右耳：輕度（35 dB）</span>
+      <span class="ear-tag" style="color:#0066cc">× 左耳：中度（48 dB）</span>
+    </div>`;
+  }
+  if (s.entries) {
+    html += s.entries.map(e => `<a class="entry-link" href="#demo" onclick="event.preventDefault()"><span>${e.text}</span><span aria-hidden="true">›</span></a>`).join("");
+  }
+  return html;
+}
+
+/* ---------- Pattern 1 ---------- */
+let p1Selected = 4; // 0-indexed (step 5 current)
+function renderP1() {
+  const track = document.getElementById("p1-track");
+  track.innerHTML = STEPS.map((s, idx) => `
+    <li class="p1-node is-${s.state}${idx === p1Selected ? " is-selected" : ""}">
+      <button type="button" class="p1-btn" onclick="selectP1(${idx})" aria-pressed="${idx === p1Selected}">
+        <span class="p1-dot">${s.state === "done" ? "✓" : s.no}</span>
+        <span class="p1-label">${s.short}</span>
+      </button>
+    </li>
+  `).join("");
+
+  const s = STEPS[p1Selected];
+  document.getElementById("p1-panel").innerHTML = `
+    <div class="p1-panel-top">
+      <h4>第 ${s.no} 步：${s.title}</h4>
+      ${stateBadge(s)}
+    </div>
+    <p>${s.about}</p>
+    ${stepExtrasHTML(s)}
+    <div class="p1-footer">
+      <button type="button" class="btn-outline" ${p1Selected === 0 ? "disabled style='opacity:.35;cursor:default'" : ""} onclick="selectP1(${Math.max(0, p1Selected - 1)})">← 上一步</button>
+      <a href="#demo" class="btn-primary" onclick="event.preventDefault()">${s.cta}</a>
+      <button type="button" class="btn-outline" ${p1Selected === STEPS.length - 1 ? "disabled style='opacity:.35;cursor:default'" : ""} onclick="selectP1(${Math.min(STEPS.length - 1, p1Selected + 1)})">下一步 →</button>
+    </div>
+  `;
+}
+window.selectP1 = (idx) => { p1Selected = idx; renderP1(); };
+
+/* ---------- Pattern 2 ---------- */
+let p2Open = 4;
+function renderP2() {
+  document.getElementById("p2-list").innerHTML = STEPS.map((s, idx) => `
+    <li class="p2-item is-${s.state}${idx === p2Open ? " is-open" : ""}">
+      <button type="button" class="p2-trigger" onclick="toggleP2(${idx})" aria-expanded="${idx === p2Open}">
+        <span class="p2-check">${s.state === "done" ? "✓" : s.no}</span>
+        <span class="p2-title">${s.title}</span>
+        ${stateBadge(s)}
+      </button>
+      <div class="p2-body">
+        <p>${s.about}</p>
+        ${stepExtrasHTML(s)}
+        <div style="margin-top:0.9rem">
+          <a href="#demo" class="${s.state === "current" ? "btn-primary" : "btn-outline"}" onclick="event.preventDefault()">${s.cta}</a>
+        </div>
+      </div>
+    </li>
+  `).join("");
+}
+window.toggleP2 = (idx) => { p2Open = (p2Open === idx ? -1 : idx); renderP2(); };
+
+/* ---------- Pattern 3 ---------- */
+let p3Selected = 4;
+function renderP3() {
+  document.getElementById("p3-nav").innerHTML = STEPS.map((s, idx) => `
+    <li class="p3-nav-item is-${s.state}${idx === p3Selected ? " is-selected" : ""}">
+      <button type="button" class="p3-nav-btn" onclick="selectP3(${idx})" aria-current="${idx === p3Selected ? "step" : "false"}">
+        <span class="p3-num">${s.state === "done" ? "✓" : s.no}</span>
+        <span>${s.short}</span>
+      </button>
+    </li>
+  `).join("");
+
+  const s = STEPS[p3Selected];
+  document.getElementById("p3-detail").innerHTML = `
+    <div>
+      <p class="p3-kicker">第 ${s.no} 步，共 7 步</p>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.5rem">
+        <h4 style="margin:0">${s.title}</h4>
+        ${stateBadge(s)}
+      </div>
+      <p>${s.about}</p>
+      ${stepExtrasHTML(s)}
+    </div>
+    <div style="margin-top:1.5rem">
+      <a href="#demo" class="${s.state === "current" ? "btn-primary" : "btn-outline"}" onclick="event.preventDefault()">${s.cta}</a>
+    </div>
+  `;
+}
+window.selectP3 = (idx) => { p3Selected = idx; renderP3(); };
+
+/* ---------- Pattern 4 ---------- */
+let p4AllOpen = false;
+function renderP4() {
+  document.getElementById("p4-phases").innerHTML = PHASES.map(ph => {
+    const items = STEPS.filter(s => s.phase === ph.id);
+    return `
+      <div class="p4-phase">
+        <div class="p4-phase-head">
+          <h4 class="p4-phase-title">${ph.name}</h4>
+          <span style="font-size:0.88rem;color:var(--muted);font-weight:600">${ph.summary}</span>
+        </div>
+        <ol class="p4-list">
+          ${items.map(s => `
+            <li class="p4-row is-${s.state}">
+              <details ${p4AllOpen || s.state === "current" ? "open" : ""}>
+                <summary>
+                  <span class="p4-left">
+                    <span class="p4-badge-num">${s.state === "done" ? "✓" : s.no}</span>
+                    <span>${s.title}</span>
+                  </span>
+                  ${stateBadge(s)}
+                </summary>
+                <div class="p4-body">
+                  <p>${s.about}</p>
+                  ${stepExtrasHTML(s)}
+                </div>
+              </details>
+            </li>
+          `).join("")}
+        </ol>
+      </div>
+    `;
+  }).join("");
+}
+document.getElementById("p4-toggle-all").addEventListener("click", () => {
+  p4AllOpen = !p4AllOpen;
+  document.getElementById("p4-toggle-all").textContent = p4AllOpen ? "全部收合" : "全部展開";
+  renderP4();
+});
+
+/* ---------- Pattern 5 ---------- */
+const p5Expanded = new Set([4]);
+function renderP5() {
+  document.getElementById("p5-grid").innerHTML = STEPS.map((s, idx) => `
+    <li class="p5-card is-${s.state}${p5Expanded.has(idx) ? " is-expanded" : ""}" onclick="toggleP5(${idx})">
+      <div>
+        <div class="p5-card-top">
+          <span class="p5-step-no">STEP ${s.no}</span>
+          ${stateBadge(s)}
+        </div>
+        <h4 style="margin-top:0.55rem">${s.title}</h4>
+        <p class="p5-desc" style="margin-top:0.4rem">${s.about}</p>
+        <div class="p5-extra">
+          ${stepExtrasHTML(s)}
+        </div>
+      </div>
+      <div style="margin-top:0.5rem">
+        ${s.state === "current"
+          ? `<a href="#demo" class="btn-primary" onclick="event.stopPropagation();event.preventDefault()">${s.cta}</a>`
+          : `<span style="color:var(--blue);font-weight:600;font-size:0.92rem">${p5Expanded.has(idx) ? "收起細節 ↑" : "點看詳情 ›"}</span>`
+        }
+      </div>
+    </li>
+  `).join("");
+}
+window.toggleP5 = (idx) => {
+  if (STEPS[idx].state === "current") return;
+  if (p5Expanded.has(idx)) p5Expanded.delete(idx);
+  else p5Expanded.add(idx);
+  renderP5();
+};
+
+/* ---------- Top Controls ---------- */
+document.querySelectorAll(".pattern-tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.getElementById("stage").classList.remove("show-all");
+    document.getElementById("btn-single").classList.add("active");
+    document.getElementById("btn-all").classList.remove("active");
+    document.querySelectorAll(".pattern-tab").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    document.querySelectorAll(".pattern-section").forEach(s => s.classList.remove("active"));
+    document.getElementById(btn.dataset.target).classList.add("active");
+  });
+});
+
+document.getElementById("btn-desktop").addEventListener("click", () => {
+  document.body.classList.remove("is-mobile");
+  document.getElementById("btn-desktop").classList.add("active");
+  document.getElementById("btn-mobile").classList.remove("active");
+});
+document.getElementById("btn-mobile").addEventListener("click", () => {
+  document.body.classList.add("is-mobile");
+  document.getElementById("btn-mobile").classList.add("active");
+  document.getElementById("btn-desktop").classList.remove("active");
+});
+document.getElementById("btn-single").addEventListener("click", () => {
+  document.getElementById("stage").classList.remove("show-all");
+  document.getElementById("btn-single").classList.add("active");
+  document.getElementById("btn-all").classList.remove("active");
+});
+document.getElementById("btn-all").addEventListener("click", () => {
+  document.getElementById("stage").classList.add("show-all");
+  document.getElementById("btn-all").classList.add("active");
+  document.getElementById("btn-single").classList.remove("active");
+});
+
+renderP1();
+renderP2();
+renderP3();
+renderP4();
+renderP5();
+</script>
+</body>
+</html>

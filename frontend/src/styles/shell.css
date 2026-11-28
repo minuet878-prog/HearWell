@@ -14,16 +14,8 @@
     font-weight: 700;
   }
   .field-error::before, .error-box::before {
-    --warning-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v6M12 16.5v.5'/%3E%3C/svg%3E");
-    content: "";
     flex: none;
-    width: 1.25rem;
-    height: 1.25rem;
     margin-top: 0.15rem;
-    background-color: currentColor;
-    /* Prefixed too: iPhones before iOS 15.4 only read -webkit-mask. */
-    -webkit-mask: var(--warning-mark) center / contain no-repeat;
-    mask: var(--warning-mark) center / contain no-repeat;
   }
 
   /* The first keyboard stop bypasses shared navigation. */
@@ -44,6 +36,7 @@
      and stays clickable there. Without JavaScript nothing floats, so it scrolls away with the
      page. */
   .site-header {
+    container-type: inline-size;
     background-color: transparent;
     color: var(--color-primary);
     /* viewport-fit=cover (layout.html) lets the page run under the iPhone's status bar; the
@@ -51,8 +44,39 @@
     padding-top: env(safe-area-inset-top);
   }
 
-  .site-header[data-scrolled] {
-    pointer-events: none;
+  @media (max-width: 47.99em) {
+    .site-header[data-scrolled] {
+      pointer-events: none;
+    }
+  }
+
+  /* Desktop (>=48em): unified top-left header + nav in one half-translucent bar (N3, ADR 0087)
+     so the pale blue glow shines faintly through; scrolled turns softly frosted white. */
+  @media (min-width: 48em) {
+    .site-header {
+      border-bottom: 1px solid var(--color-line);
+      background-color: rgba(255, 255, 255, 0.55);
+    }
+
+    .site-header[data-scrolled] {
+      background-color: rgba(255, 255, 255, 0.88);
+    }
+
+    @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+      .site-header[data-scrolled] {
+        -webkit-backdrop-filter: blur(16px) saturate(1.6);
+        backdrop-filter: blur(16px) saturate(1.6);
+      }
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+      .site-header,
+      .site-header[data-scrolled] {
+        background-color: #fff;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+      }
+    }
   }
 
   /* The owner's 2026-11-28 pick (G1, ADR 0087): a pale blue glow behind the top of every page,
@@ -285,19 +309,36 @@
     }
   }
 
-  /* #748 (canvas ProHome, ProScrollDemo): the name on the left, the avatar or 登入 on the
-     right, one line at any text size. */
+  /* Desktop (>=48em): top-left aligned logo + nav bar, avatar/login pinned to the right edge.
+     Mobile (<48em): centered container bar with logo on left, avatar/login on right. */
   .site-header-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem 1rem;
     padding-block: 0.5rem;
-    container-type: inline-size;
+  }
+
+  @media (min-width: 48em) {
+    .site-header-bar {
+      max-width: none;
+      justify-content: flex-start;
+      padding: 0.5rem 1.5rem;
+      gap: 0.75rem 1.25rem;
+    }
+
+    .site-header-bar .site-back {
+      display: none;
+    }
+
+    .site-header-bar > .site-account,
+    .site-header-bar > .site-login {
+      margin-left: auto;
+    }
   }
 
   /* The ‹ before the name from the start (the owner, 2026-11-21; not on the home page).
-     Scrolled, the name goes and leaves its place empty, so the ‹ stays where it was. */
+     Scrolled on mobile, the name goes and leaves its place empty, so the ‹ stays where it was. */
   .site-header-start {
     display: flex;
     align-items: center;
@@ -305,9 +346,6 @@
     min-width: 0;
   }
 
-  /* Where ‹, 聽伴 and the avatar (or 登入) cannot share the line, as on a phone at double text
-     size, the name goes as it does scrolled: the ‹ and the avatar stay whole. In rem, so it
-     follows the text size: the three widths and the gaps between them. */
   @container (width < 10.75rem) {
     .site-back + .site-brand {
       display: none;
@@ -320,9 +358,11 @@
     }
   }
 
-  .site-header[data-scrolled] .site-brand {
-    opacity: 0;
-    visibility: hidden;
+  @media (max-width: 47.99em) {
+    .site-header[data-scrolled] .site-brand {
+      opacity: 0;
+      visibility: hidden;
+    }
   }
 
   /* Round, the size of a fingertip: the ‹ on the page's pale blue, as the avatar. */
@@ -418,14 +458,8 @@
   }
 
   .site-account-item svg {
-    flex: none;
     width: 1.3333rem;
     height: 1.3333rem;
-    fill: none;
-    stroke: var(--color-primary);
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
   }
 
   /* The owner's pick: 登出 in the dark red of the delete buttons. */
@@ -460,26 +494,28 @@
     }
   }
 
-  /* A site button as any (#453 acceptance 32, ADR 0043 S1): 56px tall, a rounded square. */
   .site-login {
     flex: none;
-  }
-
-  /* #755 (canvas ProAnswer, spec #741 P21): the answer page's 離開, a white pill framed in blue
-     at the top left all the time; scrolled, it floats over the page with the shadow of the
-     frosted buttons. The topic on the right goes then, as 聽伴 does. */
-  .site-leave {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: 0.125rem;
-    min-height: var(--spacing-touch);
-    padding: 0 0.875rem 0 0.5rem;
-    border: 2px solid var(--color-primary);
+    padding: 0.25rem 1.25rem;
+    border-width: 1.5px;
     border-radius: var(--radius-pill);
     background-color: #fff;
     color: var(--color-primary);
-    font-weight: 700;
+    font-weight: 600;
+  }
+
+  .site-leave {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: var(--spacing-touch);
+    padding: 0 1rem 0 0.625rem;
+    border: 1px solid var(--color-chip-border);
+    border-radius: var(--radius-pill);
+    background-color: #fff;
+    color: var(--color-heading);
+    font-weight: 600;
     text-decoration: none;
   }
 
@@ -488,15 +524,33 @@
     width: 1.25rem;
     height: 1.25rem;
     fill: none;
-    stroke: currentColor;
+    stroke: var(--color-primary);
     stroke-width: 2.5;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
 
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    :is(.site-login, .site-leave) {
+      background-color: rgba(255, 255, 255, 0.88);
+      -webkit-backdrop-filter: saturate(1.8) blur(16px);
+      backdrop-filter: saturate(1.8) blur(16px);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    :is(.site-login, .site-leave) {
+      background-color: #fff;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
   @media (hover: hover) {
     .site-leave:hover {
-      color: var(--color-primary-hover);
+      background-color: var(--color-brand-soft);
+      border-color: var(--color-primary);
+      color: var(--color-heading);
     }
   }
 
@@ -505,7 +559,7 @@
   }
 
   .site-header[data-scrolled] .site-leave {
-    box-shadow: 0 0.375rem 1rem rgba(33, 37, 41, 0.18);
+    box-shadow: 0 0.375rem 1rem rgba(29, 29, 31, 0.14);
   }
 
 
@@ -698,10 +752,6 @@
     text-decoration: none;
   }
 
-  /* Hover and press change colour only, never position (ADR 0006, #140). */
-  .site-nav a[aria-current="page"] {
-    color: var(--color-primary);
-  }
   @media (hover: hover) {
     .site-nav a:hover {
       color: var(--color-primary);
@@ -719,11 +769,6 @@
     stroke-linejoin: round;
   }
 
-  /* W1 (#454, ADR 0043, without the frosted glass of ADR 0045, which is #457): the others the
-     heading colour (grey on a phone, as W1). #748 (spec #741 P9): the current page is a solid
-     blue pill with bold white words; pressing another tab, it slides there as the pill of
-     問卷｜聽力圖 (#334, switch-slide.js), under its own name, as a page can have both. Under a
-     finger or a mouse colour only, never position (ADR 0006). */
   .site-nav a[aria-current="page"] {
     border-radius: var(--radius-tab);
     background-color: var(--color-primary);
@@ -741,17 +786,24 @@
     background-color: var(--color-primary-active);
   }
   @media (min-width: 48em) {
-    /* N3 (the owner's 2026-11-28 pick, ADR 0087): a half see-through white, the glow faint
-       behind it, a thin line under it; the padding keeps the current-page pill inside the bar
-       instead of filling it. */
+    /* Unified inside .site-header on wide screens: left-aligned beside 聽伴, transparent over
+       the header's translucent bar so ADR 0087's glow shows through. */
     .site-nav {
-      padding-block: 0.375rem;
-      border-bottom: 1px solid var(--color-line);
-      background-color: rgba(255, 255, 255, 0.55);
+      padding-block: 0;
+      border-bottom: 0;
+      background-color: transparent;
     }
 
     .site-nav ul {
-      gap: 0.5rem;
+      max-width: none;
+      margin: 0;
+      padding: 0;
+      gap: 0.375rem;
+    }
+
+    .site-nav a {
+      border-radius: var(--radius-tab);
+      padding: 0.45rem 0.9rem;
     }
   }
 
@@ -795,16 +847,8 @@
       line-height: 1.3;
       color: var(--color-muted);
     }
-  }
 
-  /* #457 translucent tab bar (ADR 0045, W1 of #454). On phones the capsule is frosted glass, 88%
-     white, where the browser can blur what scrolls behind it; solid white (above) where it
-     cannot, or with reduced transparency. Even over black the grey tabs keep 5.8:1; the current
-     tab's pale blue pill is solid. */
-  @media (max-width: 47.99em) {
     @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-      /* The glass's light edge is drawn inside the shadow, not as a border, so the capsule is
-         no taller than the solid one (answers kept clear of it stay clear, #362). */
       .site-nav ul {
         background-color: rgba(255, 255, 255, 0.88);
         box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7), 0 0.375rem 1.5rem rgba(33, 37, 41, 0.16);
@@ -836,7 +880,7 @@
 
     /* Back to top follows the bar down while it is away, so no gap is left under it, and goes
        back above it when it returns (the owner after #457). */
-    .site-nav[data-hidden] ~ .back-to-top {
+    .site-header:has(.site-nav[data-hidden]) ~ .back-to-top {
       transform: translateY(calc(var(--tab-bar-height) - 0.25rem));
     }
   }
@@ -937,19 +981,6 @@
     mask: var(--logo-glyph) center / contain no-repeat;
   }
 
-  /* After the rule above: equal weight, so the later one wins and keeps this bottom padding. */
-  @media (max-width: 47.99em) {
-    /* Keep keyboard-focused elements clear of the fixed phone tab bar (WCAG 2.4.11). */
-    main :is(a, button, input, select, textarea, summary, [tabindex]) {
-      scroll-margin-bottom: calc(var(--tab-bar-height) + 1rem);
-    }
-
-    /* Keep the end of the page clear of the fixed tab bar; the footer's grey runs behind it. */
-    .site-footer {
-      padding-bottom: calc(1.5rem + var(--tab-bar-height));
-    }
-  }
-
   /* With the back-to-top button (#340) the page's end also clears the button, so at the very
      bottom its last line is not under it. */
   .site-page:has(> .back-to-top) + .site-footer {
@@ -957,6 +988,14 @@
   }
 
   @media (max-width: 47.99em) {
+    main :is(a, button, input, select, textarea, summary, [tabindex]) {
+      scroll-margin-bottom: calc(var(--tab-bar-height) + 1rem);
+    }
+
+    .site-footer {
+      padding-bottom: calc(1.5rem + var(--tab-bar-height));
+    }
+
     .back-to-top {
       bottom: calc(var(--tab-bar-height) + 0.75rem);
     }

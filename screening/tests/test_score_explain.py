@@ -86,30 +86,30 @@ class ScoreExplainTests(TestCase):
         )
         for code, scores, bands, dot, names, said in cases:
             with self.subTest(code=code):
-                section = self.section(self.main(code, scores))
+                main = self.main(code, scores)
                 self.assertEqual(
-                    [(colour, round(float(width))) for colour, width in BAND.findall(section)],
+                    [(colour, round(float(width))) for colour, width in BAND.findall(main)],
                     bands,
                 )
-                self.assertEqual(round(float(DOT.search(section).group(1))), dot)
+                self.assertEqual(round(float(DOT.search(main).group(1))), dot)
                 # On screen: 「您 N 分」 over the dot, each level's short name under its band.
-                ruler = section[section.index('<div class="score-ruler" aria-hidden="true">') :]
+                ruler = main[main.index('<div class="score-ruler" aria-hidden="true">') :]
                 words = re.sub(r"<[^>]+>", " ", ruler).split()
                 self.assertEqual(words[:3], ["您", str(sum(scores)), "分"])
                 self.assertEqual(words[3 : 3 + len(names)], names)
                 # Not a slider: nothing to drag or type into.
-                self.assertNotIn("<input", section)
-                self.assertNotIn('role="slider"', section)
+                self.assertNotIn("<input", main[: main.index('<section class="hero-card"')])
+                self.assertNotIn('role="slider"', main)
                 # A screen reader hears the ruler once, in words, and not its drawing.
-                heard = read(section)
+                heard = read(main)
                 self.assertIn(said, heard)
                 self.assertNotIn(f"您 {sum(scores)} 分 ", heard)
 
-    def parts(self, section):
+    def parts(self, html):
         """Each part's (name, open, words read on its row, its answers' words)."""
         found = re.findall(
             r'<details class="score-impact"([^>]*)>\s*<summary>(.*?)</summary>(.*?)</details>',
-            section,
+            html,
             re.S,
         )
         return [
@@ -125,16 +125,14 @@ class ScoreExplainTests(TestCase):
     def test_where_the_impact_is_lists_each_part_with_the_answers(self):
         # Items 1, 2, 4, 7, 9 are 情緒 and 3, 5, 6, 8, 10 社交 (the fixture's, HHIE-S's own).
         main = self.main(hhie_s.CODE, [4, 4, 2, 2, 0, 0, 0, 0, 0, 0])  # 情緒 10, 社交 2
-        section = self.section(main)
         questions = dict(
             Question.objects.filter(questionnaire__code=hhie_s.CODE).values_list(
                 "question_number", "question_text"
             )
         )
-        # Under the page's h1 now that the section has no heading of its own (2026-11-27).
-        self.assertIn('<h2 class="score-impact-title">聽力問題影響在哪裡</h2>', section)
+        self.assertIn("聽力問題影響在哪裡</h2>", main)
         self.assertEqual(
-            self.parts(section),
+            self.parts(main),
             [
                 (
                     "情緒",
@@ -164,23 +162,24 @@ class ScoreExplainTests(TestCase):
         )
         # Each bar its part's share of that part's full score, drawn for the eye only.
         self.assertEqual(
-            re.findall(r'<span class="score-impact-fill" style="width: ([\d.]+)%">', section),
+            re.findall(r'<span class="score-impact-fill" style="width: ([\d.]+)%">', main),
             ["50.00", "10.00"],
         )
         # Only one open at a time where the browser can (details name).
-        self.assertEqual(section.count('name="score-impact"'), 2)
-        # The subscales' caveat, then #461's reviewed first step, shown under the two rows.
+        self.assertEqual(main.count('name="score-impact"'), 2)
+        # In Apple 5-tile order: Tile 2 first step, Tile 3 next step, Tile 4 impact parts + caveat.
         order = [
+            hhie_s.NEXT_STEPS["mild_to_moderate"][0]["text"],
+            "建議您下一步",
             "聽力問題影響在哪裡",
             "社交 2 分（滿分 20）",
             "情緒與社交分項僅供參考，目前沒有正式的解讀標準，請以總分分級為主。",
-            hhie_s.NEXT_STEPS["mild_to_moderate"][0]["text"],
         ]
-        positions = [read(section).find(piece) for piece in order]
+        positions = [read(main).find(piece) for piece in order]
         self.assertNotIn(-1, positions)
         self.assertEqual(positions, sorted(positions))
         # The caveat in the muted grey since the owner's 2026-11-28 walkthrough.
-        self.assertIn('<p class="text-(--color-muted)">情緒與社交分項僅供參考', section)
+        self.assertIn('<p class="text-(--color-muted)">情緒與社交分項僅供參考', main)
 
     def test_the_higher_part_is_open_and_a_tie_opens_emotional(self):
         for scores, opened in (
@@ -189,7 +188,7 @@ class ScoreExplainTests(TestCase):
             ([0] * 10, "情緒"),
         ):
             with self.subTest(scores=scores):
-                parts = self.parts(self.section(self.main(hhie_s.CODE, scores)))
+                parts = self.parts(self.main(hhie_s.CODE, scores))
                 self.assertEqual([name for name, is_open, *_ in parts if is_open], [opened])
 
     def test_only_questionnaires_with_parts_say_where_the_impact_is(self):
@@ -198,9 +197,8 @@ class ScoreExplainTests(TestCase):
             (thi.CODE, [2] * 25, "moderate", False),
         ):
             with self.subTest(code=code):
-                section = self.section(self.main(code, scores))
-                self.assertEqual("聽力問題影響在哪裡" in section, has_parts)
-                self.assertEqual(len(self.parts(section)), 2 if has_parts else 0)
-                # Without parts the first step is right under the ruler.
+                main = self.main(code, scores)
+                self.assertEqual("聽力問題影響在哪裡" in main, has_parts)
+                self.assertEqual(len(self.parts(main)), 2 if has_parts else 0)
                 first = questionnaires.get(code).next_steps[level][0]["text"]
-                self.assertLess(section.index("分數尺從"), section.index(first))
+                self.assertLess(main.index("分數尺從"), main.index(first))

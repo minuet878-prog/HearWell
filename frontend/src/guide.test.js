@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { openFoldsForJump } from "./guide.js";
+import { openFoldsForJump, setUpGuideSplit } from "./guide.js";
 
 // #467: the chapters' folds (H2), which open where a jump lands. #779: my guide's 選配路線
 // entrance went with the route.
@@ -57,5 +57,41 @@ describe("openFoldsForJump", () => {
     document.documentElement.classList.add("guide-folds-pending");
     openFoldsForJump(win);
     expect(document.documentElement.classList.contains("guide-folds-pending")).toBe(false);
+  });
+});
+
+describe("setUpGuideSplit", () => {
+  beforeEach(() => {
+    document.body.innerHTML = `
+      <div class="guide-card-controls">
+        <div class="guide-card-arrows" hidden></div>
+        <ol id="guide-cards" class="guide-cards">
+          <li class="guide-card" data-card="one"><span class="done-stamp">已完成</span><h3 class="guide-card-title">記錄聽力圖</h3></li>
+          <li class="guide-card" data-card="two"><h3 class="guide-card-title">看身障補助</h3></li>
+          <li class="guide-card" data-card="three"><h3 class="guide-card-title">預約試戴</h3></li>
+        </ol>
+      </div>`;
+  });
+
+  it("opens the first undone step and hides the others", () => {
+    const row = document.querySelector(".guide-cards");
+    setUpGuideSplit(row);
+    const cards = [...row.querySelectorAll(".guide-card")];
+    const buttons = [...document.querySelectorAll(".guide-split-btn")];
+    expect(document.querySelector(".guide-card-controls").hasAttribute("data-guide-split")).toBe(true);
+    expect(cards.map((c) => c.hidden)).toEqual([true, false, true]);
+    expect(buttons[0].hasAttribute("data-done")).toBe(true);
+    expect(buttons[1].getAttribute("aria-current")).toBe("step");
+  });
+
+  it("switches the visible detail card when another step is clicked", () => {
+    const row = document.querySelector(".guide-cards");
+    setUpGuideSplit(row);
+    const buttons = [...document.querySelectorAll(".guide-split-btn")];
+    buttons[2].click();
+    const cards = [...row.querySelectorAll(".guide-card")];
+    expect(cards.map((c) => c.hidden)).toEqual([true, true, false]);
+    expect(buttons[1].hasAttribute("aria-current")).toBe(false);
+    expect(buttons[2].getAttribute("aria-current")).toBe("step");
   });
 });

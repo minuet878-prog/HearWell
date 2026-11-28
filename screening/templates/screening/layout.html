@@ -75,8 +75,8 @@
     <div class="site-page">
     <header class="site-header">
         <div class="container site-header-bar">
-            {# #748 (ADR 0079): a round ‹ before the name from the start, on every page but the home page (the owner, 2026-11-21); scrolled past the header the name goes and the ‹ turns frosted (site-header.js). It is a link home, made the browser's back when the page before is of this site. #}
-            {# header_start, header_end: the answer page puts its own 離開 and topic here (#755). #}
+            {# #748 (ADR 0079): a round ‹ before the name from the start, on every page but the home page (the owner, 2026-11-21); scrolled past the header on mobile the name goes and the ‹ turns frosted (site-header.js). It is a link home, made the browser's back when the page before is of this site. #}
+            {# header_start, header_end: the answer page puts its own 離開 here (#755). #}
             <div class="site-header-start">
                 {% block header_start %}
                 {% if request.resolver_match.url_name != "index" %}
@@ -85,7 +85,35 @@
                 <p class="site-brand"><a href="{% url 'index' %}"><span>聽<span class="site-wordmark-tint">伴</span></span></a></p>
                 {% endblock %}
             </div>
-            {# #748 (spec #741 P8): signed in, the first letter of the name; signed out, 登入 in a blue frame. #}
+            {# One nav for all widths: unified top-left bar beside 聽伴 on wide screens, fixed bottom tab bar on phones (site.css). nav_class: site-nav-tucked leaves the phone's tab bar out (the answer page, #463). #}
+            {% with page=request.resolver_match.url_name %}
+            <nav aria-label="主要導覽" class="site-nav{% block nav_class %}{% endblock %}">
+                <ul class="container px-0">
+                    <li>
+                        <a href="{% url 'index' %}"{% if page == "index" %} aria-current="page"{% endif %}>
+                            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>
+                            <span>首頁</span>
+                        </a>
+                    </li>
+                    {# The 2026-11-14 walkthrough (mockup 11A): a visitor answers without an account too, so 問卷 is theirs as well, a guest result under it. Named 問卷 like its page since spec #741 (P1). #}
+                    <li>
+                        <a href="{% url 'questionnaire_list' %}"{% if page == "questionnaire_list" or page == "screening" or page == "guest_result" %} aria-current="page"{% endif %}>
+                            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M9 3h6v4H9zM6 5h12v16H6zM9 11h6M9 15h6"/></svg>
+                            <span>問卷</span>
+                        </a>
+                    </li>
+                    {# Spec #741 (P9): the same four tabs signed out, where 紀錄 asks to log in first; so the login pages sit under it (#527: the password reset and register pages are reached from the login page). #}
+                    <li>
+                        <a href="{% url 'my_hearing' %}"{% if page == "my_hearing" or page == "result" or page|slice:":10" == "audiogram_" or page == "hhi_comparison" or page == "health_report" or page == "share_report" %} aria-current="page"{% elif not user.is_authenticated %}{% if page == "login" or page == "register" or page|slice:":14" == "password_reset" %} aria-current="page"{% endif %}{% endif %}>
+                            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+                            <span>紀錄</span>
+                        </a>
+                    </li>
+                    {% include "screening/nav_learn.html" %}
+                </ul>
+            </nav>
+            {% endwith %}
+            {# #748 (spec #741 P8): signed in, the first letter of the name; signed out, 登入 in a frosted blue pill (L1). #}
             {# Spec #741 at acceptance (compare-avatar-menu.html A): tapping it opens a small menu, the name, 帳號設定 and 登出. site-header.js swaps the link for the menu button; without JavaScript it stays a link to account settings, where logout also is, at the foot. #}
             {% block header_end %}
             {% if user.is_authenticated %}
@@ -108,36 +136,7 @@
         </div>
     </header>
 
-    {# One nav for all widths: top bar on wide screens, fixed bottom tab bar on phones (site.css). nav_class: site-nav-tucked leaves the phone's tab bar out (the answer page, #463). #}
-    {% with page=request.resolver_match.url_name %}
-    <nav aria-label="主要導覽" class="site-nav{% block nav_class %}{% endblock %}">
-        <ul class="container px-0">
-            <li>
-                <a href="{% url 'index' %}"{% if page == "index" %} aria-current="page"{% endif %}>
-                    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>
-                    <span>首頁</span>
-                </a>
-            </li>
-            {# The 2026-11-14 walkthrough (mockup 11A): a visitor answers without an account too, so 問卷 is theirs as well, a guest result under it. Named 問卷 like its page since spec #741 (P1). #}
-            <li>
-                <a href="{% url 'questionnaire_list' %}"{% if page == "questionnaire_list" or page == "screening" or page == "guest_result" %} aria-current="page"{% endif %}>
-                    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M9 3h6v4H9zM6 5h12v16H6zM9 11h6M9 15h6"/></svg>
-                    <span>問卷</span>
-                </a>
-            </li>
-            {# Spec #741 (P9): the same four tabs signed out, where 紀錄 asks to log in first; so the login pages sit under it (#527: the password reset and register pages are reached from the login page). #}
-            <li>
-                <a href="{% url 'my_hearing' %}"{% if page == "my_hearing" or page == "result" or page|slice:":10" == "audiogram_" or page == "hhi_comparison" or page == "health_report" or page == "share_report" %} aria-current="page"{% elif not user.is_authenticated %}{% if page == "login" or page == "register" or page|slice:":14" == "password_reset" %} aria-current="page"{% endif %}{% endif %}>
-                    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
-                    <span>紀錄</span>
-                </a>
-            </li>
-            {% include "screening/nav_learn.html" %}
-        </ul>
-    </nav>
-    {% endwith %}
-
-    <main id="main-content" tabindex="-1" class="container my-6">
+    <main id="main-content" tabindex="-1" class="{% block main_class %}container my-6{% endblock %}">
         {% include "screening/system_message.html" %}
         {% block body %}{% endblock %}
     </main>

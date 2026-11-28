@@ -45,37 +45,26 @@
     white-space: nowrap;
   }
 
-  /* Clickable card, E (#454, ADR 0043): a row of a list, the whole row one link, parted from the
-     next by a thin line; a pale blue round icon in front (where it has one), the title in the
-     heading colour and a blue arrow at the end. The first row of a run, or of a list of them,
-     also has the line above it. */
   .link-card {
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    min-height: 4rem;
+    min-height: 4.75rem;
     margin: 0;
-    padding: 0.875rem 0.25rem;
-    border-bottom: 1px solid var(--color-line);
+    padding: 1.125rem min(1.25rem, 4vw);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-large);
     background-color: #fff;
     color: inherit;
     text-decoration: none;
-    transition: transform 0.15s ease-out, box-shadow 0.15s ease-out,
-      background-color 0.15s ease-out;
+    transition: border-color 0.15s ease-out, background-color 0.15s ease-out;
   }
 
-  .link-card:not(.link-card + .link-card, li + li > .link-card) {
-    border-top: 1px solid var(--color-line);
-  }
-
-  /* Only clickable cards move (#141, ADR 0006). Hover only where there is a mouse, so a tap
-     never leaves a card looking hovered; a press sinks the card on every device. */
   @media (hover: hover) and (pointer: fine) {
     .link-card:hover {
-      background-color: var(--color-brand-soft);
+      border-color: var(--color-primary);
+      background-color: var(--color-pearl);
       color: inherit;
-      transform: translateY(-0.25rem);
-      box-shadow: var(--shadow-lifted);
     }
 
     .link-card:hover .questionnaire-icon::after {
@@ -84,22 +73,17 @@
   }
 
   .link-card:active {
-    background-color: var(--color-brand-selected);
+    background-color: var(--color-brand-soft);
     color: inherit;
-    transform: translateY(0.125rem);
-    box-shadow: none;
   }
 
-  /* Keyboard focus never moves the card. */
   .link-card:focus-visible {
     outline: 0.25rem solid var(--color-primary);
     outline-offset: 0.125rem;
   }
 
-  /* Reduced motion: colour changes only, so no shadow either. */
   @media (prefers-reduced-motion: reduce) {
     .link-card { transition: none; }
-    .link-card:hover, .link-card:active { transform: none; box-shadow: none; }
     .link-card:hover .questionnaire-icon::after { animation: none; }
   }
 
@@ -130,7 +114,9 @@
 
   /* Action card: a link-card that leads somewhere else (report, share, home), with its icon in a
      pale blue circle in front. */
-  .action-card-icon {
+  .action-card-icon,
+  .sign-in-method-icon,
+  .questionnaire-icon {
     display: flex;
     flex: none;
     align-items: center;
@@ -141,7 +127,18 @@
     background-color: var(--color-brand-soft);
   }
 
-  .action-card-icon svg {
+  .action-card-icon {
+    background-color: var(--color-surface);
+  }
+
+  .action-card-icon svg,
+  .sign-in-method-icon svg,
+  .reminder-bell svg,
+  .questionnaire-icon svg,
+  .chapter-tile svg,
+  .continue-notice-icon,
+  .site-account-item svg {
+    flex: none;
     width: 1.5rem;
     height: 1.5rem;
     fill: none;
@@ -215,10 +212,7 @@
     align-items: stretch;
     gap: 0.5rem;
     height: 100%;
-    padding: 0.7778rem;
-    border: 0;
-    border-radius: var(--radius-badge);
-    background-color: var(--color-brand-soft);
+    padding: 1.25rem;
   }
 
   .home-door-top {
@@ -227,35 +221,21 @@
     justify-content: space-between;
   }
 
-  .home-door .action-card-icon {
-    background-color: #fff;
-  }
-
   .home-door .link-card-title {
     line-height: 1.4;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .home-doors > li > .link-card.home-door:hover {
-      background-color: var(--color-brand-soft-deep);
-    }
-  }
-
-  .home-doors > li > .link-card.home-door:active {
-    background-color: var(--color-brand-selected);
   }
 
   /* The owner's 2026-11-27 walkthrough (the mockup's B): a result page's wearing comparison over
      the 建議下一步 card, in the home doors' pale blue. */
   .link-card.result-compare-door {
-    margin-block: 1rem;
+    margin-block: 0;
     border: 0;
     border-radius: var(--radius-badge);
     background-color: var(--color-brand-soft);
   }
 
   .result-compare-door .action-card-icon {
-    background-color: #fff;
+    background-color: var(--color-surface);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -305,7 +285,8 @@
      fields stay on these two pages; the rest of the site keeps the plain .form-control. #471
      (mockup #470 D1 B) took away the banner and the card laid over it: the form is on the white
      page under a plain title. */
-  .auth-form label { font-weight: 700; color: var(--color-heading); }
+  .auth-form label,
+  .register-form label { font-weight: 700; color: var(--color-heading); }
   .auth-field:focus-within label { color: var(--color-primary); }
   .auth-field:has([aria-invalid="true"]) label { color: var(--color-severe); }
   /* Twice the width of the site's field edge (#272 gave every field its colour). */
@@ -335,7 +316,7 @@
      (double text size, a narrow phone), so what is seen keeps the order Tab goes in. In the row
      it is the box's height. */
   .password-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-  .password-row > .auth-input { flex: 1 1 12rem; min-width: 0; }
+  .password-row > .auth-input { flex: 1 1 10.5rem; min-width: 0; }
   .password-row > .password-toggle { flex: none; }
   /* #332 (spec #326 D5): the eye beside 顯示／隱藏, the size of the words, on their line. */
   .password-toggle > svg {
@@ -395,12 +376,13 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    min-height: 3rem;
-    padding: 0.5rem 0.5rem 0.5rem 1rem; /* the tick's room takes most of the right padding */
-    border: 2px solid var(--choice-border, var(--color-border));
-    border-radius: var(--radius-button);
+    min-height: 3.5rem;
+    padding: 0.75rem 0.75rem 0.75rem 1.125rem;
+    border: 1.5px solid var(--choice-border, var(--color-line));
+    border-radius: var(--radius-large);
     background-color: #fff;
     font-size: 1.25rem;
+    font-weight: 600;
     color: var(--color-heading);
     cursor: pointer;
   }
@@ -447,7 +429,7 @@
   }
 
   div.choice-group label:has(input:checked)::after {
-    background: var(--color-primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 0.75rem no-repeat;
+    background: var(--color-primary) var(--icon-check) center / 0.75rem no-repeat;
   }
 
   div.choice-group label:focus-within {
@@ -690,12 +672,6 @@
     text-decoration-line: underline;
   }
 
-  /* Register form: labels bold, each field's help in the muted grey, at the body size (#357). */
-  .register-form label {
-    font-weight: 700;
-    color: var(--color-heading);
-  }
-
   .field-help {
     color: var(--color-muted);
     font-size: 1rem;
@@ -768,12 +744,12 @@
     width: calc(2ch + 1.25em);
   }
 
-  /* A 提示框, P3 (#454, ADR 0043): pale grey, no frame and no line down its side. */
   .tip-box {
     margin: 0 0 1rem;
-    padding: 0.875rem 1rem;
-    border-radius: var(--radius-medium);
-    background-color: var(--color-surface);
+    padding: 1.125rem 1.3333rem;
+    border: 1px solid var(--color-brand-soft-deep);
+    border-radius: var(--radius-large);
+    background-color: var(--color-brand-soft);
     color: var(--color-heading);
   }
 
@@ -977,44 +953,33 @@
      (start="4") then needs no counter support. */
   .step-list {
     --step-size: 2.25rem;
-    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
     list-style: none;
     margin: 0 0 1rem;
     padding: 0;
   }
 
-  /* Its own steps only: a list inside a step (the things to bring) keeps its own layout. */
   .step-list > li {
     position: relative;
     display: flex;
-    gap: 0.75rem;
-    padding-bottom: 1rem;
+    align-items: flex-start;
+    gap: 0.875rem;
+    padding: 1.125rem 1.25rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-large);
+    background-color: #fff;
   }
 
-  .step-list > li:not(:last-child)::after {
-    content: "";
-    position: absolute;
-    top: calc(var(--step-size) + 0.25rem);
-    bottom: 0.25rem;
-    left: calc((var(--step-size) - 2px) / 2);
-    width: 2px;
-    border-radius: var(--radius-pill);
-    background-color: var(--color-line-strong);
-  }
-
-  .step-list > li:last-child {
-    padding-bottom: 0;
-  }
-
-  /* N3 (#454, ADR 0043): a white circle in a 2px blue frame, joined to the next by a grey line. */
   .step-list-number {
     flex: none;
     width: var(--step-size);
     height: var(--step-size);
     border: 2px solid var(--color-primary);
     border-radius: 50%;
-    background-color: #fff;
-    color: var(--color-primary);
+    background-color: var(--color-primary);
+    color: #fff;
     font-weight: 700;
     display: flex;
     align-items: center;
@@ -1024,29 +989,16 @@
   .step-list-body {
     flex: 1 1 0;
     min-width: 0;
-    padding-top: 0.2rem;
-  }
-
-  /* At large text sizes the words drop under the number instead of shrinking to a few
-     characters a line; the joining line would cross them, so it goes. */
-  @container (max-width: 13rem) {
-    .step-list > li {
-      flex-direction: column;
-      gap: 0.4rem;
-    }
-
-    .step-list > li:not(:last-child)::after {
-      display: none;
-    }
+    padding-top: 0.1rem;
   }
 
   .step-when {
-    display: block;
+    display: inline-block;
     width: fit-content;
     margin-top: 0.35rem;
-    padding: 0 0.6rem;
+    padding: 0.15rem 0.75rem;
     border-radius: var(--radius-pill);
-    background-color: var(--color-brand-selected);
+    background-color: var(--color-brand-soft);
     color: var(--color-primary);
     font-size: 1rem;
     font-weight: 700;
@@ -1073,28 +1025,24 @@
     display: none;
   }
 
-  /* Numbers that matter (a threshold, a subsidy limit) large on the left, what they mean on the
-     right. #367 (spec #354): two columns shared by the group's rows (subgrid), the numbers' as
-     wide as the widest, so every meaning starts at one line and wraps evenly. Where that leaves
-     a meaning too little room (large text sizes), it drops under its number. */
   .fact-rows {
-    container-type: inline-size;
     display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: 0.5rem 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(11.5rem, 100%), 1fr));
+    gap: 0.75rem;
     margin: 0 0 1rem;
     padding: 0;
     list-style: none;
   }
 
   .fact-rows li {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-    align-items: center;
-    padding: 0.5rem 0.75rem;
-    border-radius: var(--radius-medium);
-    background-color: var(--color-surface);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    padding: 1.125rem 1.25rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-large);
+    background-color: #fff;
     color: var(--color-heading);
   }
 
@@ -1102,41 +1050,24 @@
     text-wrap: balance;
   }
 
-  /* Rows spanning the flexible column leave the numbers' column empty, so stacked rows take the
-     full width. */
-  @container (max-width: 16rem) {
-    .fact-rows li {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-
-  /* Never wider than the row: at double text size on a 320px phone a long amount breaks too. */
   .fact-rows-value {
     overflow-wrap: anywhere;
     color: var(--color-primary);
-    font-size: 1.375rem;
+    font-size: 1.4444rem;
     font-weight: 700;
-    line-height: 1.4;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
   }
 
-  /* At large text sizes the large number would split mid-figure ("20,00 / 0 元"): body size. */
-  @container (max-width: 13rem) {
-    .fact-rows-value {
-      font-size: 1rem;
-    }
-  }
-
-  /* The rung a reader is checking against (the 45.0% threshold): outlined, not coloured. */
   .fact-rows li.is-key {
-    outline: 0.15rem solid var(--color-primary);
-    outline-offset: -0.15rem;
+    border: 1.5px solid var(--color-primary);
+    background-color: var(--color-brand-soft);
   }
 
-  /* Short things to bring or to expect, one per line after a decorative icon. No frame and no
-     white (ADR 0024, #313). */
   .icon-list {
     display: grid;
-    gap: 0.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+    gap: 0.75rem;
     margin: 0.5rem 0 1rem;
     padding: 0;
     list-style: none;
@@ -1145,15 +1076,23 @@
   .icon-list li {
     display: flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-large);
+    background-color: #fff;
     color: var(--color-heading);
-    font-weight: 700;
+    font-weight: 600;
   }
 
   .icon-list svg {
+    box-sizing: border-box;
     flex: none;
-    width: 1.375rem;
-    height: 1.375rem;
+    width: 2.35rem;
+    height: 2.35rem;
+    padding: 0.45rem;
+    border-radius: 50%;
+    background-color: var(--color-brand-soft);
     fill: none;
     stroke: var(--color-primary);
     stroke-width: 1.8;
@@ -1161,24 +1100,17 @@
     stroke-linejoin: round;
   }
 
-  /* Labelled facts (who, when, what to bring): the label a subhead above its sentence, in the
-     heading colour, not link blue (ADR 0024). */
   .key-list {
+    display: grid;
+    gap: 0.75rem;
     margin: 0 0 1rem;
   }
 
   .key-list > div {
-    padding: 0.6rem 0;
-    border-top: 1px solid var(--color-line);
-  }
-
-  .key-list > div:first-child {
-    padding-top: 0;
-    border-top: 0;
-  }
-
-  .key-list > div:last-child {
-    padding-bottom: 0;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-large);
+    background-color: #fff;
   }
 
   .key-list dt {
@@ -1226,8 +1158,10 @@
   /* A guest's line under the questionnaire's name on the answer page (#495, the #493 mockup G2). */
   .answer-guest-line {
     display: flex;
+    justify-content: center;
     gap: 0.5rem;
     align-items: flex-start;
+    margin: 0.5rem 0 0;
   }
 
   .answer-guest-line svg {

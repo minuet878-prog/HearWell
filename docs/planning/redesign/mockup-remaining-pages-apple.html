@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>聽伴 — 其餘九大頁面群組 Apple 風格設計圖</title>
+<style>
+  :root {
+    --font: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    --bg: #f5f5f7;
+    --pearl: #fafafc;
+    --white: #ffffff;
+    --dark: #272729;
+    --dark-muted: #d2d2d7;
+    --ink: #1d1d1f;
+    --body: #333333;
+    --muted: #4a5460;
+    --line: #e0e0e0;
+    --line-strong: #d2d2d7;
+    --blue: #0066cc;
+    --blue-hover: #0052a3;
+    --blue-dark: #2997ff;
+    --blue-soft: #eef5fc;
+    --green: #146c43;
+    --green-bg: #e7f6ee;
+    --amber: #8a5300;
+    --amber-bg: #fff5e5;
+    --red: #b42318;
+    --red-bg: #fef3f2;
+    --line-green: #06c755;
+    --radius-lg: 1.125rem;
+    --radius-md: 0.75rem;
+    --radius-pill: 9999px;
+    --shadow-lift: 0 0.625rem 1.5rem rgba(29, 29, 31, 0.11);
+  }
+
+  * { box-sizing: border-box; }
+  html { font-size: 112.5%; }
+  body {
+    margin: 0;
+    font-family: var(--font);
+    background: #e6e8ec;
+    color: var(--ink);
+    line-height: 1.55;
+  }
+
+  /* Control bar */
+  .ctrl-bar {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: saturate(180%) blur(18px);
+    -webkit-backdrop-filter: saturate(180%) blur(18px);
+    border-bottom: 1px solid var(--line);
+    padding: 0.75rem 1.25rem;
+  }
+  .ctrl-in {
+    max-width: 74rem;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .ctrl-title { margin: 0; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; }
+  .ctrl-sub { margin: 0; font-size: 0.85rem; color: var(--muted); }
+  .ctrl-right { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+
+  .seg {
+    display: inline-flex;
+    background: #e5e5ea;
+    padding: 0.2rem;
+    border-radius: var(--radius-pill);
+    gap: 0.2rem;
+  }
+  .seg button {
+    font: inherit;
+    font-size: 0.86rem;
+    font-weight: 600;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    padding: 0.35rem 0.9rem;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    min-height: 2.15rem;
+  }
+  .seg button.active {
+    background: #fff;
+    color: var(--ink);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+
+  /* Page tabs */
+  .page-tabs {
+    max-width: 74rem;
+    margin: 1rem auto 0;
+    padding: 0 1.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .page-tab {
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 0.45rem 0.95rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--line-strong);
+    background: #fff;
+    color: var(--ink);
+    cursor: pointer;
+    min-height: 2.4rem;
+    transition: border-color 0.15s, background-color 0.15s;
+  }
+  .page-tab:hover { border-color: var(--blue); }
+  .page-tab.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+  }
+
+  /* Stage */
+  .stage {
+    max-width: 74rem;
+    margin: 1.25rem auto 3.5rem;
+    padding: 0 1.25rem;
+  }
+  .page-panel { display: none; }
+  .page-panel.active { display: block; }
+  .show-all .page-panel { display: block; margin-bottom: 3.5rem; }
+
+  .page-meta {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 1rem 1.35rem;
+    margin-bottom: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1.25rem;
+  }
+  .page-meta h2 { margin: 0; font-size: 1.2rem; letter-spacing: -0.015em; }
+  .page-meta p { margin: 0; font-size: 0.9rem; color: var(--muted); }
+
+  /* Simulated Apple browser shell */
+  .browser-frame {
+    position: relative;
+    margin: 0 auto;
+    background: var(--bg);
+    border: 1px solid var(--line-strong);
+    border-radius: 1.35rem;
+    overflow: hidden;
+    box-shadow: 0 1rem 2.5rem rgba(29, 29, 31, 0.08);
+    transition: max-width 0.25s ease;
+  }
+  /* ADR 0087 subtle top blue glow */
+  .browser-frame::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 18rem;
+    background: radial-gradient(ellipse 85% 95% at 50% 0%, rgba(0, 102, 204, 0.14) 0%, rgba(0, 102, 204, 0.04) 48%, rgba(245, 245, 247, 0) 78%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  body.is-mobile .browser-frame {
+    max-width: 390px;
+    border-radius: 2.25rem;
+    border: 6px solid #1d1d1f;
+  }
+
+  /* Mock site nav */
+  .site-nav {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1.5rem;
+    background: rgba(255, 255, 255, 0.55);
+    backdrop-filter: saturate(180%) blur(18px);
+    -webkit-backdrop-filter: saturate(180%) blur(18px);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  }
+  .nav-left { display: flex; align-items: center; gap: 1.25rem; }
+  .brand { display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 700; color: var(--ink); text-decoration: none; }
+  .brand-dot {
+    width: 1.65rem; height: 1.65rem; border-radius: 50%; background: var(--blue);
+    display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 0.85rem;
+  }
+  .nav-links { display: flex; gap: 1rem; font-size: 0.92rem; font-weight: 600; color: var(--muted); }
+  .nav-links span.active { color: var(--blue); }
+  .nav-right { display: flex; align-items: center; gap: 0.5rem; }
+  .pill-btn-sm {
+    font-size: 0.86rem; font-weight: 600; padding: 0.35rem 0.9rem; border-radius: var(--radius-pill);
+    border: 1px solid rgba(0,0,0,0.08); background: rgba(255,255,255,0.8); color: var(--ink);
+  }
+  body.is-mobile .site-nav { justify-content: center; padding: 0.65rem 1rem; }
+  body.is-mobile .nav-links, body.is-mobile .nav-right { display: none; }
+
+  .mobile-tabbar {
+    display: none;
+    position: sticky;
+    bottom: 0.75rem;
+    margin: 0.75rem 1rem 0.75rem;
+    padding: 0.45rem 0.75rem;
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: saturate(180%) blur(20px);
+    border: 1px solid rgba(0,0,0,0.08);
+    box-shadow: 0 0.5rem 1.5rem rgba(0,0,0,0.1);
+    justify-content: space-around;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--muted);
+    z-index: 10;
+  }
+  .mobile-tabbar span.active { color: var(--blue); }
+  body.is-mobile .mobile-tabbar { display: flex; }
+
+  /* Full-bleed Apple tiles inside mockup */
+  .tile {
+    position: relative;
+    z-index: 1;
+    padding: 2.5rem 2rem;
+  }
+  .tile-first { background: transparent; padding-top: 2rem; }
+  .tile-white { background: #fff; }
+  .tile-parchment { background: var(--bg); }
+  .tile-dark { background: var(--dark); color: #fff; }
+  body.is-mobile .tile { padding: 1.75rem 1rem; }
+
+  .tile-in { max-width: 56rem; margin: 0 auto; }
+  .tile-narrow { max-width: 34rem; margin: 0 auto; }
+  .center { text-align: center; }
+
+  .kicker {
+    display: inline-flex; align-items: center; gap: 0.45rem;
+    font-size: 0.94rem; font-weight: 600; color: var(--muted);
+    margin: 0 0 0.4rem;
+  }
+  .tile-dark .kicker { color: var(--dark-muted); }
+  .display {
+    margin: 0; font-size: 2rem; font-weight: 600; line-height: 1.18; letter-spacing: -0.025em;
+  }
+  body.is-mobile .display { font-size: 1.65rem; }
+  .lead { margin: 0.65rem 0 0; font-size: 1.05rem; color: var(--muted); }
+  .tile-dark .lead { color: var(--dark-muted); }
+  .sec-title { margin: 0 0 1.15rem; font-size: 1.35rem; font-weight: 600; letter-spacing: -0.015em; }
+
+  /* Reusable Apple components */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
+    padding: 0.7rem 1.6rem; min-height: 2.9rem; border-radius: var(--radius-pill);
+    font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; border: 0;
+    transition: background-color 0.15s, transform 0.15s;
+  }
+  .btn-primary { background: var(--blue); color: #fff; }
+  .btn-primary:hover { background: var(--blue-hover); }
+  .btn-outline { background: #fff; color: var(--blue); border: 1.5px solid var(--blue); }
+  .btn-outline:hover { background: var(--blue-soft); }
+  .btn-line { background: var(--line-green); color: #fff; width: 100%; }
+  .btn-google { background: #fff; color: var(--ink); border: 1.5px solid var(--line-strong); width: 100%; }
+  .btn-danger-outline { background: #fff; color: var(--red); border: 1.5px solid var(--red); }
+  .w-full { width: 100%; }
+
+  .card {
+    background: #fff; border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 1.25rem;
+  }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+  body.is-mobile .grid-2, body.is-mobile .grid-3 { grid-template-columns: 1fr; }
+
+  .row-card {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.9rem;
+    padding: 1.1rem 1.25rem; border: 1px solid var(--line); border-radius: var(--radius-lg);
+    background: #fff; text-decoration: none; color: var(--ink);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+  .row-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); border-color: var(--blue); }
+  .row-icon {
+    flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--bg);
+    display: flex; align-items: center; justify-content: center; font-size: 1.1rem; color: var(--blue);
+  }
+  .row-body { flex: 1; min-width: 0; }
+  .row-title { display: block; font-weight: 700; color: var(--ink); }
+  .row-sub { display: block; font-size: 0.9rem; color: var(--muted); margin-top: 0.15rem; }
+  .row-arrow { color: var(--blue); font-size: 1.35rem; font-weight: 700; }
+
+  .chip {
+    display: inline-flex; align-items: center; gap: 0.35rem;
+    padding: 0.3rem 0.85rem; border-radius: var(--radius-pill);
+    font-size: 0.9rem; font-weight: 700;
+  }
+  .chip-blue { background: var(--blue-soft); color: var(--blue); }
+  .chip-green { background: var(--green-bg); color: var(--green); }
+  .chip-amber { background: var(--amber-bg); color: var(--amber); }
+  .chip-red { background: var(--red-bg); color: var(--red); }
+  .chip-neutral { background: #efeff4; color: var(--muted); }
+
+  .urgent-card {
+    background: #fff; border: 1px solid #f5c2c0; border-left: 5px solid var(--red);
+    border-radius: var(--radius-lg); padding: 1.25rem 1.4rem;
+  }
+  .urgent-card h3 { margin: 0 0 0.5rem; color: var(--red); font-size: 1.15rem; }
+  .urgent-card ul { margin: 0.5rem 0; padding-left: 1.25rem; }
+  .urgent-card li { margin: 0.3rem 0; }
+
+  /* Simulator specific */
+  .sim-seg {
+    display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem;
+    padding: 0.3rem; border-radius: var(--radius-pill); background: rgba(255,255,255,0.1);
+    margin: 1.25rem 0 1.5rem;
+  }
+  .sim-seg button {
+    font: inherit; font-size: 0.94rem; font-weight: 600; border: 0;
+    padding: 0.5rem 1.15rem; border-radius: var(--radius-pill);
+    background: transparent; color: var(--dark-muted); cursor: pointer; min-height: 2.6rem;
+  }
+  .sim-seg button.active { background: #fff; color: var(--ink); }
+  .wave-bars {
+    display: flex; align-items: center; justify-content: center; gap: 0.35rem; height: 4.5rem; margin: 1rem 0 1.5rem;
+  }
+  .wave-bars span {
+    width: 0.35rem; border-radius: 99px; background: var(--blue-dark); opacity: 0.85;
+    transition: height 0.25s ease, opacity 0.25s ease;
+  }
+
+  /* Guide horizontal cards */
+  .guide-strip {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem;
+  }
+  body.is-mobile .guide-strip { display: flex; overflow-x: auto; gap: 0.75rem; padding-bottom: 0.5rem; }
+  body.is-mobile .guide-card-item { flex: 0 0 82%; }
+  .guide-card-item {
+    background: #fff; border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 1.35rem;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 0.75rem;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+  .guide-card-item:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); border-color: var(--blue); }
+
+  /* Settings grouped list (iOS / macOS Settings) */
+  .ios-group {
+    background: #fff; border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden;
+  }
+  .ios-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 1rem 1.25rem; border-bottom: 1px solid var(--line);
+  }
+  .ios-row:last-child { border-bottom: 0; }
+
+  /* Form inputs */
+  .field { margin-bottom: 1rem; text-align: left; }
+  .field label { display: block; font-weight: 700; margin-bottom: 0.35rem; }
+  .field input, .field textarea {
+    width: 100%; font: inherit; padding: 0.75rem 1rem;
+    border: 1.5px solid #86868b; border-radius: var(--radius-md); background: #fff; color: var(--ink);
+  }
+  .field input:focus, .field textarea:focus { outline: 3px solid rgba(0, 102, 204, 0.25); border-color: var(--blue); }
+
+  /* Audiogram chart mock */
+  .chart-box {
+    background: #fff; border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 1.25rem;
+  }
+  .chart-svg { width: 100%; height: auto; display: block; }
+
+  @media (max-width: 780px) {
+    .grid-2, .grid-3, .guide-strip { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="ctrl-bar">
+  <div class="ctrl-in">
+    <div>
+      <h1 class="ctrl-title">聽伴 — 其餘九大頁面群組 Apple 風格設計圖</h1>
+      <p class="ctrl-sub">與首頁／結果頁／問卷／紀錄／了解共用同一套全幅分區與 65+ 無障礙規範</p>
+    </div>
+    <div class="ctrl-right">
+      <div class="seg" role="group" aria-label="預覽寬度">
+        <button type="button" class="active" id="v-desktop">桌面版</button>
+        <button type="button" id="v-mobile">手機版 390px</button>
+      </div>
+      <div class="seg" role="group" aria-label="顯示模式">
+        <button type="button" class="active" id="m-single">單看一頁</button>
+        <button type="button" id="m-all">九頁全覽</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="page-tabs" aria-label="切換頁面設計圖">
+  <button type="button" class="page-tab active" data-p="p1">1. 聽力圖詳情</button>
+  <button type="button" class="page-tab" data-p="p2">2. 選配與補助指引</button>
+  <button type="button" class="page-tab" data-p="p3">3. 家人專區</button>
+  <button type="button" class="page-tab" data-p="p4">4. 聽損模擬器</button>
+  <button type="button" class="page-tab" data-p="p5">5. 問答小助手</button>
+  <button type="button" class="page-tab" data-p="p6">6. 聽力報告與分享</button>
+  <button type="button" class="page-tab" data-p="p7">7. 登入與註冊</button>
+  <button type="button" class="page-tab" data-p="p8">8. 帳號設定</button>
+  <button type="button" class="page-tab" data-p="p9">9. 加到主畫面與回饋</button>
+</nav>
+
+<main class="stage" id="stage">
+
+  <!-- ==================== 1. AUDIOGRAM DETAIL ==================== -->
+  <section class="page-panel active" id="p1">
+    <div class="page-meta">
+      <h2>1. 聽力圖詳情（涵蓋：詳情、新增、AirPods 匯入、前後比較、語言香蕉區）</h2>
+      <p>光暈首段左右耳雙卡 → 純白圖表與單一主按鈕 → 淺灰相關行動與數值摺疊</p>
+    </div>
+    <div class="browser-frame">
+      <div class="site-nav">
+        <div class="nav-left"><span class="brand"><span class="brand-dot">鳥</span>聽伴</span><div class="nav-links"><span>首頁</span><span>問卷</span><span class="active">紀錄</span><span>了解</span></div></div>
+        <div class="nav-right"><span class="pill-btn-sm">王</span><span class="pill-btn-sm">離開</span></div>
+      </div>
+
+      <section class="tile tile-first center">
+        <div class="tile-in">
+          <p class="kicker"><span class="brand-dot" style="width:1.4rem;height:1.4rem;font-size:.75rem">鳥</span> 2026/11/10 檢查的聽力圖</p>
+          <h3 class="display">雙耳聽力摘要</h3>
+          <div class="grid-2" style="max-width:40rem;margin:1.5rem auto 0;text-align:left">
+            <div class="card" style="border-top:4px solid var(--amber)">
+              <span class="chip chip-amber">右耳 ○</span>
+              <p style="margin:0.6rem 0 0;font-size:1.6rem;font-weight:700;color:var(--amber)">輕度聽損</p>
+              <p style="margin:0.25rem 0 0;color:var(--muted)">四頻平均：<strong>35 dB HL</strong></p>
+            </div>
+            <div class="card" style="border-top:4px solid var(--amber)">
+              <span class="chip chip-amber">左耳 ×</span>
+              <p style="margin:0.6rem 0 0;font-size:1.6rem;font-weight:700;color:var(--amber)">中度聽損</p>
+              <p style="margin:0.25rem 0 0;color:var(--muted)">四頻平均：<strong>48 dB HL</strong></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tile tile-white">
+        <div class="tile-in">
+          <div class="chart-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;flex-wrap:wrap;gap:0.5rem">
+              <strong>純音聽力圖（500 – 4000 Hz）</strong>
+              <span style="font-size:0.88rem;color:var(--muted)"><span style="color:#c9382b">● 右耳 ○</span>　<span style="color:#0066cc">● 左耳 ×</span>　<span style="color:var(--green)">■ 正常 ≤25 dB</span></span>
+            </div>
+            <svg class="chart-svg" viewBox="0 0 640 220" aria-label="聽力圖示意">
+              <rect x="45" y="15" width="570" height="50" fill="#e7f6ee" rx="6"/>
+              <g stroke="#e5e5ea" stroke-width="1">
+                <line x1="45" y1="65" x2="615" y2="65"/><line x1="45" y1="115" x2="615" y2="115"/><line x1="45" y1="165" x2="615" y2="165"/>
+                <line x1="140" y1="15" x2="140" y2="195"/><line x1="290" y1="15" x2="290" y2="195"/><line x1="440" y1="15" x2="440" y2="195"/><line x1="590" y1="15" x2="590" y2="195"/>
+              </g>
+              <g fill="#4a5460" font-size="13" font-family="sans-serif">
+                <text x="8" y="38">0 dB</text><text x="6" y="70">25</text><text x="6" y="120">50</text><text x="6" y="170">75</text>
+                <text x="122" y="212">500 Hz</text><text x="268" y="212">1000 Hz</text><text x="418" y="212">2000 Hz</text><text x="565" y="212">4000 Hz</text>
+              </g>
+              <polyline fill="none" stroke="#c9382b" stroke-width="2.5" points="140,78 290,88 440,104 590,118"/>
+              <polyline fill="none" stroke="#0066cc" stroke-width="2.5" stroke-dasharray="6 4" points="140,98 290,112 440,126 590,142"/>
+              <g fill="#fff" stroke="#c9382b" stroke-width="2.5"><circle cx="140" cy="78" r="6"/><circle cx="290" cy="88" r="6"/><circle cx="440" cy="104" r="6"/><circle cx="590" cy="118" r="6"/></g>
+              <g stroke="#0066cc" stroke-width="2.5"><path d="M134,92l12,12M146,92l-12,12M284,106l12,12M296,106l-12,12M434,120l12,12M446,120l-12,12M584,136l12,12M596,136l-12,12"/></g>
+            </svg>
+          </div>
+          <div class="center" style="margin-top:1.5rem">
+            <a class="btn btn-primary" href="#demo" onclick="event.preventDefault()">看助聽器選配與補助 ›</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="tile tile-parchment">
+        <div class="tile-in">
+          <h4 class="sec-title">深入查看</h4>
+          <div class="grid-2">
+            <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-icon">🍌</span><span class="row-body"><span class="row-title">看語言香蕉區</span><span class="row-sub">看哪些說話聲可能不容易聽到</span></span><span class="row-arrow">›</span></a>
+            <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-icon">⇄</span><span class="row-body"><span class="row-title">和以前的聽力圖比較</span><span class="row-sub">看聽力有沒有變化</span></span><span class="row-arrow">›</span></a>
+            <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-icon">📄</span><span class="row-body"><span class="row-title">看／印聽力報告</span><span class="row-sub">可印出帶去門診或存成 PDF</span></span><span class="row-arrow">›</span></a>
+            <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-icon">ℹ</span><span class="row-body"><span class="row-title">看完整說明與標記數值</span><span class="row-sub">聽損類型、頻率數值與判讀說明</span></span><span class="row-arrow">›</span></a>
+          </div>
+          <p class="center" style="margin:1.5rem 0 0;font-size:0.92rem;color:var(--muted)">
+            <a href="#demo" style="color:var(--blue);margin:0 0.75rem">修改這張</a>
+            <a href="#demo" style="color:var(--red);margin:0 0.75rem">刪除這張</a>
+            <a href="#demo" style="color:var(--muted);margin:0 0.75rem">回聽力圖清單</a>
+          </p>
+        </div>
+      </section>
+      <div class="mobile-tabbar"><span>首頁</span><span>問卷</span><span class="active">紀錄</span><span>了解</span></div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. GUIDE ==================== -->
+  <section class="page-panel" id="p2">
+    <div class="page-meta">
+      <h2>2. 助聽器選配與補助指引（涵蓋：指引總覽、6 大章節、9 號／25 號表）</h2>
+      <p>光暈首段個人化結論標籤 → 純白引導卡列 → 淺灰 2×3 章節磚與數值摺疊</p>
+    </div>
+    <div class="browser-frame">
+      <div class="site-nav">
+        <div class="nav-left"><span class="brand"><span class="brand-dot">鳥</span>聽伴</span><div class="nav-links"><span>首頁</span><span>問卷</span><span>紀錄</span><span class="active">了解</span></div></div>
+        <div class="nav-right"><span class="pill-btn-sm">王</span><span class="pill-btn-sm">離開</span></div>
+      </div>
+
+      <section class="tile tile-first center">
+        <div class="tile-in">
+          <p class="kicker"><span class="brand-dot" style="width:1.4rem;height:1.4rem;font-size:.75rem">鳥</span> 依您 2026/11/10 的聽力圖整理</p>
+          <h3 class="display">助聽器選配與補助</h3>
+          <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:0.6rem;margin-top:1.25rem">
+            <span class="chip chip-blue">● 建議找聽力師評估選配</span>
+            <span class="chip chip-neutral">尚未達身障鑑定補助門檻</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="tile tile-white">
+        <div class="tile-in">
+          <h4 class="sec-title">選配與補助，一步一步看</h4>
+          <div class="guide-strip">
+            <div class="guide-card-item">
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:0.86rem;color:var(--muted);font-weight:600">第 1 張，共 5 張</span><span class="chip chip-green">✓ 已完成</span></div>
+                <h5 style="margin:0.65rem 0 0.3rem;font-size:1.15rem">先確認聽力圖</h5>
+                <p style="margin:0;color:var(--muted);font-size:0.92rem">有完整的純音聽力圖，聽力師才能算出適合您的放大倍率。</p>
+              </div>
+              <a class="btn btn-outline w-full" href="#demo" onclick="event.preventDefault()">看聽力圖</a>
+            </div>
+            <div class="guide-card-item" style="border:2px solid var(--blue)">
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:0.86rem;color:var(--blue);font-weight:700">第 2 張，共 5 張</span><span class="chip chip-blue">推薦現在看</span></div>
+                <h5 style="margin:0.65rem 0 0.3rem;font-size:1.15rem">種類與合理價格</h5>
+                <p style="margin:0;color:var(--muted);font-size:0.92rem">耳掛、耳內、充電式差在哪？先知道行情再去門市最安心。</p>
+              </div>
+              <a class="btn btn-primary w-full" href="#demo" onclick="event.preventDefault()">開始看這一章</a>
+            </div>
+            <div class="guide-card-item">
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:0.86rem;color:var(--muted);font-weight:600">第 3 張，共 5 張</span></div>
+                <h5 style="margin:0.65rem 0 0.3rem;font-size:1.15rem">去聽力所前要準備什麼</h5>
+                <p style="margin:0;color:var(--muted);font-size:0.92rem">記下 3 個最困擾的生活場景，試戴期才測得出差別。</p>
+              </div>
+              <a class="btn btn-outline w-full" href="#demo" onclick="event.preventDefault()">看準備清單</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tile tile-parchment">
+        <div class="tile-in">
+          <h4 class="sec-title">直接看章節</h4>
+          <div class="grid-3">
+            <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-icon">📋</span><span class="row-body"><span class="row-title">政府補助與門檻</span></span><span class="row-arrow">›</span></a>
+            <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-icon">🏷</span><span class="row-body"><span class="row-title">種類與價格區間</span></span><span class="row-arrow">›</span></a>
+            <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-icon">🩺</span><span class="row-body"><span class="row-title">去之前準備什麼</span></span><span class="row-arrow">›</span></a>
+            <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-icon">🎧</span><span class="row-body"><span class="row-title">試戴與配戴適應</span></span><span class="row-arrow">›</span></a>
+            <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-icon">📑</span><span class="row-body"><span class="row-title">9 號評估報告書</span></span><span class="row-arrow">›</span></a>
+            <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-icon">📑</span><span class="row-body"><span class="row-title">25 號驗證報告書</span></span><span class="row-arrow">›</span></a>
+          </div>
+        </div>
+      </section>
+      <div class="mobile-tabbar"><span>首頁</span><span>問卷</span><span>紀錄</span><span class="active">了解</span></div>
+    </div>
+  </section>
+
+  <!-- ==================== 3. FAMILY ZONE ==================== -->
+  <section class="page-panel" id="p3">
+    <div class="page-meta">
+      <h2>3. 家人專區（涵蓋：家人首頁、怎麼跟他說話、不肯去怎麼說、陪診代辦、補助試算、傳給他）</h2>
+      <p>兩階段清晰分類白卡 → 傳給家人主鈕 → 永遠展開不折疊的「馬上就醫」高對比紅線提醒卡</p>
+    </div>
+    <div class="browser-frame">
+      <div class="site-nav">
+        <div class="nav-left"><span class="brand"><span class="brand-dot">鳥</span>聽伴</span><div class="nav-links"><span>首頁</span><span>問卷</span><span>紀錄</span><span class="active">了解</span></div></div>
+        <div class="nav-right"><span class="pill-btn-sm">登入</span></div>
+      </div>
+
+      <section class="tile tile-first center">
+        <div class="tile-in">
+          <p class="kicker"><span class="brand-dot" style="width:1.4rem;height:1.4rem;font-size:.75rem">鳥</span> 給陪伴的家人</p>
+          <h3 class="display">家人專區</h3>
+          <p class="lead">想幫聽力不好的家人，可以從這裡開始。</p>
+          <div style="margin-top:1.25rem">
+            <a class="btn btn-primary" href="#demo" onclick="event.preventDefault()">傳給家人看</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="tile tile-white">
+        <div class="tile-in">
+          <h4 class="sec-title">先看看是不是聽力的問題</h4>
+          <div class="grid-3">
+            <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-icon">？</span><span class="row-body"><span class="row-title">怎麼知道爸媽聽力變差</span><span class="row-sub">看電視、講電話、吃飯聊天</span></span><span class="row-arrow">›</span></a>
+            <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-icon">📺</span><span class="row-body"><span class="row-title">看電視開很大聲</span><span class="row-sub">為什麼會這樣、在家先試試</span></span><span class="row-arrow">›</span></a>
+            <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-icon">💬</span><span class="row-body"><span class="row-title">他一直說「蛤」</span><span class="row-sub">為什麼聽得到、聽不清楚</span></span><span class="row-arrow">›</span></a>
+          </div>
+        </div>
+      </section>
+
+      <section class="tile tile-parchment">
+        <div class="tile-in">
+          <h4 class="sec-title">確定聽力不好之後</h4>
+          <div class="grid-2">
+            <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-icon">🔊</span><span class="row-body"><span class="row-title">先聽聽看他聽到的聲音</span><span class="row-sub">聽損模擬器體驗</span></span><span class="row-arrow">›</span></a>
+            <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-icon">🗣</span><span class="row-body"><span class="row-title">怎麼跟他說話</span><span class="row-sub">情境題與溝通重點</span></span><span class="row-arrow">›</span></a>
+            <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-icon">📋</span><span class="row-body"><span class="row-title">陪診與代辦</span><span class="row-sub">要帶什麼、補助缺什麼、期限</span></span><span class="row-arrow">›</span></a>
+            <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-icon">💛</span><span class="row-body"><span class="row-title">長輩不肯去怎麼說</span><span class="row-sub">不想檢查、不想戴時可試的說法</span></span><span class="row-arrow">›</span></a>
+          </div>
+          <div class="urgent-card" style="margin-top:1.5rem">
+            <h3>⚠ 什麼時候要馬上就醫</h3>
+            <ul>
+              <li><strong>突然聽不到或聽力變差</strong>（幾小時到幾天內發生），可能是突發性聽力損失，越早治療越好。</li>
+              <li><strong>耳朵痛、流膿或流血</strong>，或伴隨<strong>嚴重暈眩、天旋地轉</strong>。</li>
+            </ul>
+            <p style="margin:0.5rem 0 0;font-weight:700;color:var(--red)">若同時出現臉歪嘴斜、單側手腳無力、說話不清，請立刻撥打 119。</p>
+          </div>
+        </div>
+      </section>
+      <div class="mobile-tabbar"><span>首頁</span><span>問卷</span><span>紀錄</span><span class="active">了解</span></div>
+    </div>
+  </section>
+
+  <!-- ==================== 4. SIMULATOR ==================== -->
+  <section class="page-panel" id="p4">
+    <div class="page-meta">
+      <h2>4. 聽損模擬器（`/simulator`）</h2>
+      <p>深色 `#272729` Apple 沉浸式聲音體驗舞台（可點下方按鈕實際切換程度與播放波紋）→ 淺灰「接下來」入口卡</p>
+    </div>
+    <div class="browser-frame">
+      <div class="site-nav">
+        <div class="nav-left"><span class="brand"><span class="brand-dot">鳥</span>聽伴</span><div class="nav-links"><span>首頁</span><span>問卷</span><span>紀錄</span><span class="active">了解</span></div></div>
+        <div class="nav-right"><span class="pill-btn-sm">登入</span></div>
+      </div>
+
+      <section class="tile tile-dark center">
+        <div class="tile-narrow">
+          <p class="kicker"><span class="brand-dot" style="width:1.4rem;height:1.4rem;font-size:.75rem">鳥</span> 聽聽看他聽到的世界</p>
+          <h3 class="display" style="color:#fff">聽損模擬</h3>
+          <p class="lead">選一種程度按播放，播放時可以切到「正常聽」即時比對。</p>
+          <div class="sim-seg" id="sim-seg">
+            <button type="button" data-lvl="0">正常聽</button>
+            <button type="button" data-lvl="1">輕度</button>
+            <button type="button" class="active" data-lvl="2">中度</button>
+            <button type="button" data-lvl="3">重度</button>
+          </div>
+          <div class="wave-bars" id="wave-bars"></div>
+          <p id="sim-caption" style="color:#fff;font-size:1.15rem;font-weight:600;margin:0 0 1.25rem">「請問這班公車有到台北車站嗎？」（目前：中度聽損，高頻子音明顯模糊）</p>
+          <button type="button" class="btn btn-primary" id="sim-play" style="min-width:12rem;font-size:1.05rem">▶ 播放聲音</button>
+        </div>
+      </section>
+
+      <section class="tile tile-parchment">
+        <div class="tile-in">
+          <h4 class="sec-title">接下來</h4>
+          <div class="grid-2">
+            <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-icon">💬</span><span class="row-body"><span class="row-title">怎麼跟他說話</span><span class="row-sub">情境題與溝通重點</span></span><span class="row-arrow">›</span></a>
+            <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-icon">📖</span><span class="row-body"><span class="row-title">了解助聽器選配與補助</span><span class="row-sub">看補助門檻與選配流程</span></span><span class="row-arrow">›</span></a>
+          </div>
+        </div>
+      </section>
+      <div class="mobile-tabbar"><span>首頁</span><span>問卷</span><span>紀錄</span><span class="active">了解</span></div>
+    </div>
+  </section>
+
+  <!-- ==================== 5. Q&A ASSISTANT ==================== -->
+  <section class="page-panel" id="p5">
+    <div class="page-meta">
+      <h2>5. 聽力問答小助手（涵蓋：問答首頁、主題頁、搜尋結果、單題解答）</h2>
+      <p>遵循聽力師核定順序：緊急就醫紅框最優先 → 純白依主題找 2×3 磚 → 淺灰大家常問 ＋ 找不到打字問</p>
+    </div>
+    <div class="browser-frame">
+      <div class="site-nav">
+        <div class="nav-left"><span class="brand"><span class="brand-dot">鳥</span>聽伴</span><div class="nav-links"><span>首頁</span><span>問卷</span><span>紀錄</span><span class="active">了解</span></div></div>
+        <div class="nav-right"><span class="pill-btn-sm">王</span><span class="pill-btn-sm">離開</span></div>
+      </div>
+
+      <section class="tile tile-first">
+        <div class="tile-in">
+          <div class="center" style="margin-bottom:1.5rem">
+            <p class="kicker"><span class="brand-dot" style="width:1.4rem;height:1.4rem;font-size:.75rem">鳥</span> 聽力大小事，先找安心答案</p>
+            <h3 class="display">問答小助手</h3>
+          </div>
+          <div class="urgent-card">
+            <h3>⚠ 突然聽不見、耳朵劇痛或天旋地轉？</h3>
+            <p style="margin:0.35rem 0 0">這可能是突發性聽力損失，黃金治療期只有幾天，請不要等，盡快掛耳鼻喉科。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="tile tile-white">
+        <div class="tile-in">
+          <h4 class="sec-title">依主題找</h4>
+          <div class="grid-3">
+            <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-icon">🏥</span><span class="row-body"><span class="row-title">去哪裡做檢查</span></span><span class="row-arrow">›</span></a>
+            <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-icon">🎧</span><span class="row-body"><span class="row-title">助聽器選配</span></span><span class="row-arrow">›</span></a>
+            <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-icon">💰</span><span class="row-body"><span class="row-title">政府補助申請</span></span><span class="row-arrow">›</span></a>
+            <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-icon">🔔</span><span class="row-body"><span class="row-title">耳鳴與耳悶</span></span><span class="row-arrow">›</span></a>
+            <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-icon">👨‍👩‍👧</span><span class="row-body"><span class="row-title">跟長輩溝通</span></span><span class="row-arrow">›</span></a>
+            <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-icon">🛠</span><span class="row-body"><span class="row-title">日常保養清潔</span></span><span class="row-arrow">›</span></a>
+          </div>
+        </div>
+      </section>
+
+      <section class="tile tile-parchment">
+        <div class="tile-in grid-2">
+          <div>
+            <h4 class="sec-title">大家常問</h4>
+            <div style="display:flex;flex-direction:column;gap:0.65rem">
+              <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-body"><span class="row-title">助聽器補助一定要先申請再買嗎？</span></span><span class="row-arrow">›</span></a>
+              <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-body"><span class="row-title">醫院和聽力所的聽力檢查差在哪？</span></span><span class="row-arrow">›</span></a>
+              <a class="row-card" href="#demo" onclick="event.preventDefault()"><span class="row-body"><span class="row-title">只戴單耳還是雙耳比較好？</span></span><span class="row-arrow">›</span></a>
+            </div>
+          </div>
+          <div class="card">
+            <h4 style="margin:0 0 0.75rem;font-size:1.2rem">找不到？打字問</h4>
+            <div class="field">
+              <label for="qa-demo-q">輸入您的問題</label>
+              <input id="qa-demo-q" type="text" placeholder="例如：助聽器會不會越戴越重聽？">
+            </div>
+            <button type="button" class="btn btn-primary w-full">找答案</button>
+          </div>
+        </div>
+      </section>
+      <div class="mobile-tabbar"><span>首頁</span><span>問卷</span><span>紀錄</span><span class="active">了解</span></div>
+    </div>
+  </section>
+
+  <!-- ==================== 6. HEALTH REPORT & SHARE ==================== -->
+  <section class="page-panel" id="p6">
+    <div class="page-meta">
+      <h2>6. 聽力健康報告與分享（涵蓋：列印報告、HHI 前後比較、分享給家人、診間小卡）</h2>
+      <p>頂部一鍵「列印或存成 PDF」膠囊主鈕 → 純白紙本感醫療摘要卡（可直接印出給醫師）→ 分享連結入口</p>
+    </div>
+    <div class="browser-frame">
+      <div class="site-nav">
+        <div class="nav-left"><span class="brand"><span class="brand-dot">鳥</span>聽伴</span><div class="nav-links"><span>首頁</span><span>問卷</span><span class="active">紀錄</span><span>了解</span></div></div>
+        <div class="nav-right"><span class="pill-btn-sm">王</span><span class="pill-btn-sm">離開</span></div>
+      </div>
+
+      <section class="tile tile-first center">
+        <div class="tile-narrow">
+          <p class="kicker"><span class="brand-dot" style="width:1.4rem;height:1.4rem;font-size:.75rem">鳥</span> 帶去門診給醫師與聽力師看</p>
+          <h3 class="display">聽伴聽力報告</h3>
+          <p class="lead">使用者：王伯伯　｜　出生年：1954（72 歲）　｜　2026/11/28</p>
+          <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:0.75rem;margin-top:1.25rem">
+            <button type="button" class="btn btn-primary">🖨 列印或存成 PDF</button>
+            <button type="button" class="btn btn-outline">🔗 分享報告給家人</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="tile tile-white">
+        <div class="tile-in">
+          <div class="card" style="padding:1.75rem">
+            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;padding-bottom:1rem;border-bottom:1px solid var(--line)">
+              <div><strong>生活影響問卷（HHIE-S）</strong><br><span style="font-size:0.9rem;color:var(--muted)">最新日期：2026/11/02</span></div>
+              <div style="text-align:right"><span style="font-size:1.6rem;font-weight:700">18 分</span> <span class="chip chip-amber">輕至中度影響</span></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;padding:1rem 0;border-bottom:1px solid var(--line)">
+              <div><strong>最新純音聽力圖</strong><br><span style="font-size:0.9rem;color:var(--muted)">檢查日期：2026/11/10（醫院檢查）</span></div>
+              <div><span class="chip chip-amber">右耳 35 dB</span> <span class="chip chip-amber">左耳 48 dB</span></div>
+            </div>
+            <div style="padding-top:1rem">
+              <strong>配戴助聽器前後對照</strong>
+              <p style="margin:0.35rem 0 0;color:var(--muted)">未戴 18 分 → 配戴 3 個月後 6 分（生活影響明顯減少 12 分）</p>
+            </div>
+          </div>
+          <p class="center" style="margin:1.25rem 0 0;font-size:0.88rem;color:var(--muted)">此為使用者自我篩檢與記錄整理，供就醫溝通參考，不能取代醫療診斷。</p>
+        </div>
+      </section>
+      <div class="mobile-tabbar"><span>首頁</span><span>問卷</span><span class="active">紀錄</span><span>了解</span></div>
+    </div>
+  </section>
+
+  <!-- ==================== 7. LOGIN & REGISTER ==================== -->
+  <section class="page-panel" id="p7">
+    <div class="page-meta">
+      <h2>7. 登入、註冊與同意書（涵蓋：登入、註冊、忘記密碼、同意書）</h2>
+      <p>柔和光暈淺灰頁面上置中純白浮動卡（Apple ID 風格）：LINE → Google → 帳密粗框大字表單</p>
+    </div>
+    <div class="browser-frame">
+      <div class="site-nav">
+        <div class="nav-left"><span class="brand"><span class="brand-dot">鳥</span>聽伴</span><div class="nav-links"><span>首頁</span><span>問卷</span><span>紀錄</span><span>了解</span></div></div>
+        <div class="nav-right"><span class="pill-btn-sm">登入</span></div>
+      </div>
+
+      <section class="tile tile-first">
+        <div class="tile-narrow">
+          <div class="center" style="margin-bottom:1.5rem">
+            <p class="kicker"><span class="brand-dot" style="width:1.4rem;height:1.4rem;font-size:.75rem">鳥</span> 歡迎回到聽伴</p>
+            <h3 class="display">登入</h3>
+          </div>
+          <div class="card" style="padding:1.75rem">
+            <div style="display:flex;flex-direction:column;gap:0.75rem">
+              <button type="button" class="btn btn-line">用 LINE 登入</button>
+              <button type="button" class="btn btn-google">G 用 Google 登入</button>
+            </div>
+            <p class="center" style="margin:1.25rem 0;color:var(--muted);font-size:0.9rem">—— 或用帳號密碼 ——</p>
+            <div class="field">
+              <label for="u-demo">使用者名稱</label>
+              <input id="u-demo" type="text" placeholder="請輸入使用者名稱">
+            </div>
+            <div class="field">
+              <label for="p-demo">密碼</label>
+              <div style="display:flex;gap:0.5rem">
+                <input id="p-demo" type="password" value="••••••••">
+                <button type="button" class="btn btn-outline" style="flex:none;padding:0 1rem">顯示</button>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary w-full">登入</button>
+            <p class="center" style="margin:1.15rem 0 0"><a href="#demo" style="color:var(--blue);font-weight:700">忘記密碼？</a></p>
+            <hr style="border:0;border-top:1px solid var(--line);margin:1.35rem 0">
+            <p class="center" style="margin:0 0 0.65rem;color:var(--muted)">還沒有帳號？</p>
+            <button type="button" class="btn btn-outline w-full">註冊新帳號</button>
+          </div>
+        </div>
+      </section>
+      <div class="mobile-tabbar"><span>首頁</span><span>問卷</span><span>紀錄</span><span>了解</span></div>
+    </div>
+  </section>
+
+  <!-- ==================== 8. ACCOUNT SETTINGS ==================== -->
+  <section class="page-panel" id="p8">
+    <div class="page-meta">
+      <h2>8. 帳號設定（涵蓋：基本資料、重測提醒、LINE／Google 登入綁定、下載資料、刪除帳號）</h2>
+      <p>完全採用 iOS／macOS 系統設定分組白卡，紅字危險操作清楚隔離在最底部</p>
+    </div>
+    <div class="browser-frame">
+      <div class="site-nav">
+        <div class="nav-left"><span class="brand"><span class="brand-dot">鳥</span>聽伴</span><div class="nav-links"><span>首頁</span><span>問卷</span><span>紀錄</span><span>了解</span></div></div>
+        <div class="nav-right"><span class="pill-btn-sm" style="border-color:var(--blue);color:var(--blue)">王</span><span class="pill-btn-sm">離開</span></div>
+      </div>
+
+      <section class="tile tile-first">
+        <div class="tile-narrow">
+          <div class="center" style="margin-bottom:1.5rem">
+            <h3 class="display">帳號設定</h3>
+          </div>
+          <!-- Profile card -->
+          <div class="ios-group" style="margin-bottom:1.25rem">
+            <div class="ios-row">
+              <div style="display:flex;align-items:center;gap:0.9rem">
+                <span class="brand-dot" style="width:3rem;height:3rem;font-size:1.25rem">王</span>
+                <div><strong style="font-size:1.15rem">wang_1954</strong><br><span style="font-size:0.9rem;color:var(--muted)">民國 43 年生（1954）</span></div>
+              </div>
+            </div>
+            <div class="ios-row">
+              <div><span style="font-size:0.86rem;color:var(--muted)">Email</span><br><strong>wang@example.com</strong></div>
+              <span class="chip chip-green">已確認</span>
+            </div>
+          </div>
+
+          <!-- Retest reminder -->
+          <h4 style="margin:0 0 0.5rem;font-size:1rem;color:var(--muted)">重測提醒</h4>
+          <div class="ios-group" style="margin-bottom:1.25rem">
+            <div class="ios-row">
+              <div><strong>Email 重測提醒</strong><br><span style="font-size:0.9rem;color:var(--green);font-weight:600">● 已打開（每半年提醒一次）</span></div>
+              <button type="button" class="btn btn-outline" style="padding:0.4rem 1rem;min-height:2.4rem">關掉</button>
+            </div>
+          </div>
+
+          <!-- Sign-in methods -->
+          <h4 style="margin:0 0 0.5rem;font-size:1rem;color:var(--muted)">登入方式</h4>
+          <div class="ios-group" style="margin-bottom:1.25rem">
+            <div class="ios-row">
+              <div><strong>帳號密碼</strong><br><span style="font-size:0.88rem;color:var(--muted)">已設定</span></div>
+            </div>
+            <div class="ios-row">
+              <div><strong>LINE</strong><br><span style="font-size:0.88rem;color:var(--muted)">2026/11/02 新增</span></div>
+              <a href="#demo" style="color:var(--red);font-weight:700;text-decoration:none">移除</a>
+            </div>
+            <div class="ios-row">
+              <div><strong>Google</strong><br><span style="font-size:0.88rem;color:var(--muted)">還沒有新增</span></div>
+              <button type="button" class="btn btn-outline" style="padding:0.35rem 0.95rem;min-height:2.3rem">新增</button>
+            </div>
+          </div>
+
+          <!-- Data & danger -->
+          <h4 style="margin:0 0 0.5rem;font-size:1rem;color:var(--muted)">我的資料</h4>
+          <div class="ios-group">
+            <div class="ios-row">
+              <div><strong>下載我的全部資料</strong><br><span style="font-size:0.88rem;color:var(--muted)">問卷與聽力圖紀錄（JSON／CSV）</span></div>
+              <span class="row-arrow">›</span>
+            </div>
+            <div class="ios-row">
+              <div><strong style="color:var(--red)">刪除帳號與全部紀錄</strong><br><span style="font-size:0.88rem;color:var(--muted)">刪除後無法復原</span></div>
+              <button type="button" class="btn btn-danger-outline" style="padding:0.35rem 0.95rem;min-height:2.3rem">刪除</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <div class="mobile-tabbar"><span>首頁</span><span>問卷</span><span>紀錄</span><span>了解</span></div>
+    </div>
+  </section>
+
+  <!-- ==================== 9. UTILITIES (ADD TO HOME & FEEDBACK) ==================== -->
+  <section class="page-panel" id="p9">
+    <div class="page-meta">
+      <h2>9. 工具與說明頁（涵蓋：加到手機主畫面、意見回饋、關於聽伴、隱私保護）</h2>
+      <p>iOS／Android 分段切換圖解步驟卡 ＋ 簡潔單欄意見回饋表單</p>
+    </div>
+    <div class="browser-frame">
+      <div class="site-nav">
+        <div class="nav-left"><span class="brand"><span class="brand-dot">鳥</span>聽伴</span><div class="nav-links"><span>首頁</span><span>問卷</span><span>紀錄</span><span class="active">了解</span></div></div>
+        <div class="nav-right"><span class="pill-btn-sm">王</span><span class="pill-btn-sm">離開</span></div>
+      </div>
+
+      <section class="tile tile-first center">
+        <div class="tile-narrow">
+          <h3 class="display">加到手機主畫面</h3>
+          <p class="lead">像 App 一樣點一下就打開，不用記網址、也不用去商店下載。</p>
+          <div class="seg" style="margin-top:1.15rem" id="os-seg">
+            <button type="button" class="active" data-os="ios">iPhone（Safari）</button>
+            <button type="button" data-os="android">Android（Chrome）</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="tile tile-white">
+        <div class="tile-in grid-3" id="os-steps">
+          <div class="card"><span class="chip chip-blue">步驟 1</span><h5 style="margin:0.65rem 0 0.3rem;font-size:1.1rem">點底部「分享」</h5><p style="margin:0;color:var(--muted)">點選 Safari 畫面下方中間、方形帶向上箭頭的圖示。</p></div>
+          <div class="card"><span class="chip chip-blue">步驟 2</span><h5 style="margin:0.65rem 0 0.3rem;font-size:1.1rem">選「加入主畫面」</h5><p style="margin:0;color:var(--muted)">往上滑一下選單，找到「加入主畫面」點進去。</p></div>
+          <div class="card"><span class="chip chip-green">步驟 3</span><h5 style="margin:0.65rem 0 0.3rem;font-size:1.1rem">按右上角「新增」</h5><p style="margin:0;color:var(--muted)">手機桌面就會出現藍色聽伴小鳥圖示，下次直接點開。</p></div>
+        </div>
+      </section>
+
+      <section class="tile tile-parchment">
+        <div class="tile-narrow card" style="padding:1.75rem">
+          <h4 style="margin:0 0 0.35rem;font-size:1.3rem">意見回饋</h4>
+          <p style="margin:0 0 1.25rem;color:var(--muted)">字太小、看不懂、或想許願功能，都可以直接寫給聽伴團隊。</p>
+          <div class="field">
+            <label for="fb-msg">想說的話</label>
+            <textarea id="fb-msg" rows="3" placeholder="請寫下您的建議或遇到的問題…"></textarea>
+          </div>
+          <button type="button" class="btn btn-primary w-full">送出回饋</button>
+        </div>
+      </section>
+      <div class="mobile-tabbar"><span>首頁</span><span>問卷</span><span>紀錄</span><span class="active">了解</span></div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  // Page tabs
+  document.querySelectorAll(".page-tab").forEach(tab => {
+    tab.addEventListener("click", () => {
+      document.getElementById("stage").classList.remove("show-all");
+      document.getElementById("m-single").classList.add("active");
+      document.getElementById("m-all").classList.remove("active");
+      document.querySelectorAll(".page-tab").forEach(t => t.classList.remove("active"));
+      tab.classList.add("active");
+      document.querySelectorAll(".page-panel").forEach(p => p.classList.remove("active"));
+      document.getElementById(tab.dataset.p).classList.add("active");
+    });
+  });
+
+  // Viewport & layout toggles
+  document.getElementById("v-desktop").addEventListener("click", () => {
+    document.body.classList.remove("is-mobile");
+    document.getElementById("v-desktop").classList.add("active");
+    document.getElementById("v-mobile").classList.remove("active");
+  });
+  document.getElementById("v-mobile").addEventListener("click", () => {
+    document.body.classList.add("is-mobile");
+    document.getElementById("v-mobile").classList.add("active");
+    document.getElementById("v-desktop").classList.remove("active");
+  });
+  document.getElementById("m-single").addEventListener("click", () => {
+    document.getElementById("stage").classList.remove("show-all");
+    document.getElementById("m-single").classList.add("active");
+    document.getElementById("m-all").classList.remove("active");
+  });
+  document.getElementById("m-all").addEventListener("click", () => {
+    document.getElementById("stage").classList.add("show-all");
+    document.getElementById("m-all").classList.add("active");
+    document.getElementById("m-single").classList.remove("active");
+  });
+
+  // Interactive simulator preview
+  const waveEl = document.getElementById("wave-bars");
+  const baseHeights = [22, 42, 66, 35, 72, 54, 80, 46, 68, 30, 58, 74, 40, 26];
+  const captions = [
+    "「請問這班公車有到台北車站嗎？」（目前：正常聽，每個字都清脆分明）",
+    "「請問這班公車有到台北車站嗎？」（目前：輕度聽損，輕聲字開始稍微模糊）",
+    "「請問這班公車有到台北車站嗎？」（目前：中度聽損，高頻子音明顯模糊）",
+    "「請問這班公車有到台北車站嗎？」（目前：重度聽損，只剩低沉悶響，需靠嘴型猜測）"
+  ];
+  let simLvl = 2, playing = false;
+  function renderWave() {
+    const scale = [1, 0.78, 0.52, 0.28][simLvl];
+    waveEl.innerHTML = baseHeights.map(h =>
+      `<span style="height:${Math.max(12, Math.round(h * scale))}% ;opacity:${playing ? 1 : 0.55}"></span>`
+    ).join("");
+    document.getElementById("sim-caption").textContent = captions[simLvl];
+  }
+  document.getElementById("sim-seg").addEventListener("click", e => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    simLvl = Number(btn.dataset.lvl);
+    document.querySelectorAll("#sim-seg button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    renderWave();
+  });
+  document.getElementById("sim-play").addEventListener("click", () => {
+    playing = !playing;
+    document.getElementById("sim-play").textContent = playing ? "❚❚ 暫停播放" : "▶ 播放聲音";
+    renderWave();
+  });
+  renderWave();
+
+  // Interactive iOS / Android toggle on page 9
+  const osData = {
+    ios: [
+      ["步驟 1", "點底部「分享」", "點選 Safari 畫面下方中間、方形帶向上箭頭的圖示。"],
+      ["步驟 2", "選「加入主畫面」", "往上滑一下選單，找到「加入主畫面」點進去。"],
+      ["步驟 3", "按右上角「新增」", "手機桌面就會出現藍色聽伴小鳥圖示，下次直接點開。"]
+    ],
+    android: [
+      ["步驟 1", "點右上角「⋮」", "打開 Chrome 右上角三個點的選單。"],
+      ["步驟 2", "選「加到主畫面」", "點選「加到主畫面」或「安裝應用程式」。"],
+      ["步驟 3", "按「新增」完成", "桌面就會出現聽伴圖示，像一般 App 一樣點開使用。"]
+    ]
+  };
+  document.getElementById("os-seg").addEventListener("click", e => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    document.querySelectorAll("#os-seg button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const list = osData[btn.dataset.os];
+    document.getElementById("os-steps").innerHTML = list.map((s, i) => `
+      <div class="card">
+        <span class="chip ${i === 2 ? "chip-green" : "chip-blue"}">${s[0]}</span>
+        <h5 style="margin:0.65rem 0 0.3rem;font-size:1.1rem">${s[1]}</h5>
+        <p style="margin:0;color:var(--muted)">${s[2]}</p>
+      </div>
+    `).join("");
+  });
+</script>
+</body>
+</html>

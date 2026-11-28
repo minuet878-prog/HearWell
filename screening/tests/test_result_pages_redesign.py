@@ -108,7 +108,10 @@ class GradedResultPageTests(TestCase):
         # Read as a screen reader reads it: without the gauge and what is drawn by it (#750).
         # The owner's 2026-11-28 walkthrough took out the day with the hearing aid and 比上次少.
         self.assertEqual(
-            read(banner), "總分 14 分（滿分 40） 輕度到中度影響 上次 2026/03/26 是 18 分"
+            read(banner),
+            "總分 14 分（滿分 40） 輕度到中度影響 "
+            "分數尺從 0 到 40 分，您 14 分，在「輕度到中度影響」這一段。 "
+            "上次 2026/03/26 是 18 分",
         )
         self.assertNotIn("比上次少 4 分", banner)
         for verdict in ("進步", "退步", "改善", "變好", "變差"):
@@ -143,7 +146,13 @@ class GradedResultPageTests(TestCase):
         self.hhie_s([4, 4, 2, 0, 0, 0, 0, 0, 0, 0], (2026, 3, 26))  # 10
         latest = self.hhie_s([4, 2, 0, 0, 0, 0, 0, 0, 0, 0], (2026, 11, 12))  # 6
         banner = read(BANNER.search(self.main(latest)).group(2))
-        self.assertTrue(banner.endswith("無／極輕微影響 上次 2026/03/26 是 10 分"), banner)
+        self.assertTrue(
+            banner.endswith(
+                "無／極輕微影響 分數尺從 0 到 40 分，您 6 分，在「無／極輕微影響」這一段。 "
+                "上次 2026/03/26 是 10 分"
+            ),
+            banner,
+        )
         self.assertNotIn("分級從", banner)
         self.assertNotIn("比上次少", banner)
 
@@ -202,8 +211,8 @@ class GradedResultPageTests(TestCase):
         ):
             with self.subTest(piece=piece):
                 self.assertNotIn(piece, main)
-        self.assertNotIn('<div class="gauge"', section)
-        self.assertEqual(main.count('<div class="gauge"'), 1)
+        self.assertNotIn('<div class="score-ruler"', section)
+        self.assertEqual(main.count('<div class="score-ruler"'), 1)
 
     def test_suggesting_sharing_or_printing_leaves_its_row_out(self):
         # Within the normal range the journey counts down: it suggests sharing, then printing

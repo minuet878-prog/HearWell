@@ -43,3 +43,39 @@ export function playOnceOpened(doc, list) {
     });
   }
 }
+
+// Desktop split master-detail stepper (>= 52em): stamps each step's heading onto its detail body
+// for CSS ::before, keeps the current step open on desktop so the right detail pane is never empty,
+// and lets mobile (< 52em) keep its collapsible accordion untouched.
+export function syncSplitStepper(win, doc, list, item, query = "(min-width: 52em)") {
+  const wide = win.matchMedia(query);
+
+  for (const steps of doc.querySelectorAll(list)) {
+    const items = [...steps.querySelectorAll(item)];
+    items.forEach((details, index) => {
+      const title = details.querySelector(".journey-step-body > span")?.textContent?.trim();
+      const body = details.querySelector(".journey-about-body");
+      if (title && body) {
+        body.dataset.stepHeading = `第 ${index + 1} 步｜${title}`;
+      }
+    });
+
+    const ensureOneOpen = () => {
+      if (!wide.matches || steps.querySelector(`${item}[open]`)) return;
+      const target = steps.querySelector(`.is-current ${item}`) || items[0];
+      if (target) target.open = true;
+    };
+
+    steps.addEventListener("click", (event) => {
+      if (!wide.matches) return;
+      const summary = event.target.closest?.("summary");
+      const details = summary?.parentElement;
+      if (details?.matches(item) && details.open) {
+        event.preventDefault();
+      }
+    });
+
+    ensureOneOpen();
+    wide.addEventListener?.("change", ensureOneOpen);
+  }
+}

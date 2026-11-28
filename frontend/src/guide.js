@@ -29,172 +29,70 @@ export function openFoldsForJump(win = window) {
   });
 }
 
-export function setUpGuideCards(row) {
+export function setUpGuideSplit(row) {
   const controls = row.parentElement;
-  const arrows = controls.querySelector(".guide-card-arrows");
-  const previous = controls.querySelector(".guide-card-prev");
-  const following = controls.querySelector(".guide-card-next");
-  const originals = [...row.children];
+  const cards = [...row.querySelectorAll(":scope > .guide-card")];
+  if (!controls || !cards.length) return;
 
-  function preview(card, buffer = false) {
-    const copy = card.cloneNode(true);
-    copy.classList.replace("guide-card", "guide-card-preview");
-    copy.setAttribute("aria-hidden", "true");
-    copy.setAttribute("inert", "");
-    if (buffer) copy.setAttribute("data-guide-buffer", "");
-    for (const node of copy.querySelectorAll("[id], [data-play-in-view], a")) {
-      node.removeAttribute("id");
-      node.removeAttribute("data-play-in-view");
-      node.removeAttribute("href");
-    }
-    return copy;
-  }
+  const nav = document.createElement("ol");
+  nav.className = "guide-split-nav";
+  nav.setAttribute("role", "list");
 
-  // A copy at each end handles the wrap. An extra copy beyond it keeps both sides visible.
-  const before = preview(originals[originals.length - 1]);
-  const after = preview(originals[0]);
-  row.prepend(preview(originals[originals.length - 2], true), before);
-  row.append(after, preview(originals[1], true));
-  const cards = [before, ...originals, after];
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const positions = () => cards.map((card) =>
-    card.offsetLeft - (row.clientWidth - card.offsetWidth) / 2);
-  const nearestIndex = (offsets) => {
-    const current = row.scrollLeft;
-    return offsets.reduce((best, left, index) =>
-      Math.abs(left - current) < Math.abs(offsets[best] - current) ? index : best,
-    0);
-  };
+  const buttons = cards.map((card, index) => {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "guide-split-btn";
+    const done = Boolean(card.querySelector(".done-stamp"));
+    if (done) button.setAttribute("data-done", "");
+    const title = card.querySelector(".guide-card-title")?.textContent?.trim() ?? `步驟 ${index + 1}`;
+    const num = document.createElement("span");
+    num.className = "guide-split-num";
+    num.setAttribute("aria-hidden", "true");
+    num.textContent = done ? "✓" : String(index + 1);
+    const label = document.createElement("span");
+    label.className = "guide-split-label";
+    label.textContent = title;
+    const arrow = document.createElement("span");
+    arrow.className = "guide-split-arrow";
+    arrow.setAttribute("aria-hidden", "true");
+    arrow.textContent = "›";
+    button.append(num, label, arrow);
+    button.addEventListener("click", () => select(index, true));
+    button.addEventListener("keydown", (event) => {
+      let next = null;
+      if (event.key === "ArrowDown" || event.key === "ArrowRight") next = (index + 1) % cards.length;
+      else if (event.key === "ArrowUp" || event.key === "ArrowLeft") next = (index - 1 + cards.length) % cards.length;
+      if (next === null) return;
+      event.preventDefault();
+      select(next, true);
+      buttons[next].focus();
+    });
+    item.append(button);
+    nav.append(item);
+    return button;
+  });
 
-  const queuedDirections = [];
-  const hasScrollEnd = "onscrollend" in row;
-  let moving = false;
-  let wrapping = false;
-  let scrollTimer;
-  let slideFrame;
-
-  function checkWhenSettled() {
-    if (!wrapping) arrows.setAttribute("data-guide-scrolling", "");
-    if (!hasScrollEnd) {
-      window.clearTimeout(scrollTimer);
-      if (slideFrame === undefined) scrollTimer = window.setTimeout(settle, 120);
-    }
-  }
-
-  function goTo(left) {
-    if (Math.abs(row.scrollLeft - left) < 1) {
-      settle();
-      return;
-    }
-    moving = true;
-    checkWhenSettled();
-    if (reducedMotion.matches) {
-      row.scrollTo({ left, behavior: "auto" });
-      return;
-    }
-
-    const from = row.scrollLeft;
-    const started = performance.now();
-    row.setAttribute("data-guide-sliding", "");
-    function slide(now) {
-      const progress = Math.min((now - started) / 140, 1);
-      row.scrollLeft = from + (left - from) * (1 - (1 - progress) ** 3);
-      if (progress < 1) {
-        slideFrame = window.requestAnimationFrame(slide);
-        return;
+  function select(activeIndex, reveal = false) {
+    if (reveal) row.setAttribute("data-in-view", "");
+    cards.forEach((card, index) => {
+      const active = index === activeIndex;
+      card.hidden = !active;
+      if (active) {
+        buttons[index].setAttribute("aria-current", "step");
+        if (reveal) {
+          for (const el of card.querySelectorAll("[data-play-in-view]")) {
+            el.setAttribute("data-in-view", "");
+          }
+        }
+      } else {
+        buttons[index].removeAttribute("aria-current");
       }
-      slideFrame = undefined;
-      row.removeAttribute("data-guide-sliding");
-      settle();
-    }
-    slideFrame = window.requestAnimationFrame(slide);
+    });
   }
 
-  function settle() {
-    if (slideFrame !== undefined || row.hasAttribute("data-dragging")) return;
-    const offsets = positions();
-    const index = nearestIndex(offsets);
-    // Finish on the real card without dimming the arrows again for the instant reposition.
-    if (index === 0 || index === cards.length - 1) {
-      wrapping = moving = true;
-      if (!queuedDirections.length) arrows.removeAttribute("data-guide-scrolling");
-      const real = index === 0 ? originals.length : 1;
-      checkWhenSettled();
-      row.scrollTo({ left: offsets[real], behavior: "auto" });
-      return;
-    }
-    wrapping = moving = false;
-    if (queuedDirections.length) {
-      goTo(offsets[index + queuedDirections.shift()]);
-    } else {
-      arrows.removeAttribute("data-guide-scrolling");
-    }
-  }
-
-  function requestStep(direction) {
-    queuedDirections.push(direction);
-    if (!moving) settle();
-  }
-
-  previous.addEventListener("click", () => requestStep(-1));
-  following.addEventListener("click", () => requestStep(1));
-  row.addEventListener("scroll", checkWhenSettled, { passive: true });
-  row.addEventListener("scrollend", settle);
-  controls.setAttribute("data-guide-controls", "");
-  row.scrollTo({ left: positions()[1], behavior: "auto" });
-  function placeArrows() {
-    arrows.style.setProperty("--guide-card-center-y", `${originals[0].offsetHeight / 2}px`);
-  }
-  placeArrows();
-  arrows.hidden = false;
-  window.addEventListener("resize", placeArrows);
-  if (window.ResizeObserver) {
-    const layout = new ResizeObserver(placeArrows);
-    layout.observe(row);
-  }
-
-  function interruptSlide() {
-    queuedDirections.length = 0;
-    if (slideFrame === undefined) return;
-    window.cancelAnimationFrame(slideFrame);
-    slideFrame = undefined;
-    row.removeAttribute("data-guide-sliding");
-    settle();
-  }
-
-  let start;
-  row.addEventListener("wheel", interruptSlide, { passive: true });
-  row.addEventListener("pointerdown", (event) => {
-    interruptSlide();
-    if (event.pointerType !== "mouse" || event.button !== 0) return;
-    start = { x: event.clientX, left: row.scrollLeft, pointerId: event.pointerId };
-  });
-  row.addEventListener("dragstart", (event) => {
-    if (start) event.preventDefault();
-  });
-  row.addEventListener("pointermove", (event) => {
-    if (event.pointerId !== start?.pointerId || (event.buttons & 1) === 0) return;
-    const delta = start.x - event.clientX;
-    if (!row.hasAttribute("data-dragging")) {
-      if (Math.abs(delta) <= 5) return;
-      row.setPointerCapture(event.pointerId);
-      row.setAttribute("data-dragging", "");
-    }
-    row.scrollLeft = start.left + delta;
-  });
-  function finish(event) {
-    if (event.pointerId !== start?.pointerId) return;
-    start = undefined;
-    if (!row.hasAttribute("data-dragging")) return;
-    const offsets = positions();
-    const nearest = offsets[nearestIndex(offsets)];
-    row.removeAttribute("data-dragging");
-    goTo(nearest);
-  }
-  row.addEventListener("pointerup", finish);
-  row.addEventListener("pointercancel", finish);
-  row.addEventListener("lostpointercapture", finish);
-  row.addEventListener("pointerleave", (event) => {
-    if (!row.hasPointerCapture(event.pointerId)) finish(event);
-  });
+  const firstUndone = cards.findIndex((card) => !card.querySelector(".done-stamp"));
+  select(firstUndone >= 0 ? firstUndone : 0);
+  controls.insertBefore(nav, row);
+  controls.setAttribute("data-guide-split", "");
 }

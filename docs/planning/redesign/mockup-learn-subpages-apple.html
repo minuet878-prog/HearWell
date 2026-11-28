@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>聽伴｜9 頁了解／家人／隱私子頁設計圖比較（Apple 畫廊風格）</title>
+<style>
+  :root {
+    --ink: #1d1d1f;
+    --ink-80: #3a3a3c;
+    --muted: #52525b;
+    --surface: #f5f5f7;
+    --pearl: #fafafc;
+    --line: #e0e0e5;
+    --blue: #0066cc;
+    --blue-hover: #0055ad;
+    --blue-soft: #edf4fc;
+    --blue-soft-deep: #d4e6fa;
+    --red: #b42318;
+    --red-bg: #fef3f2;
+    --red-border: #fecdca;
+    --green: #166534;
+    --green-bg: #edf7f0;
+    --radius-lg: 18px;
+    --radius-md: 12px;
+    --radius-pill: 9999px;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 18px; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", sans-serif;
+    color: var(--ink);
+    background: #ececf0;
+    line-height: 1.65;
+  }
+
+  /* Sticky comparison toolbar */
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--line);
+    padding: 0.75rem 1rem;
+  }
+  .toolbar-in {
+    max-width: 72rem;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .toolbar h1 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+  .tabs, .switches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .tab-btn, .sw-btn {
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink-80);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    padding: 0.4rem 0.85rem;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    min-height: 40px;
+  }
+  .tab-btn[aria-selected="true"] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+  }
+  .sw-btn[aria-pressed="true"] {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #fff;
+  }
+
+  /* Viewport preview frame */
+  .stage {
+    padding: 1.5rem 1rem 3rem;
+  }
+  .device {
+    max-width: 70rem;
+    margin: 0 auto;
+    border-radius: 22px;
+    overflow: hidden;
+    border: 1px solid #d4d4dc;
+    background: #fff;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.08);
+    transition: max-width 0.25s ease;
+  }
+  .device.is-mobile {
+    max-width: 410px;
+    border-radius: 32px;
+    border: 6px solid #1d1d1f;
+  }
+
+  /* Summary banner inside preview */
+  .summary-bar {
+    background: var(--blue-soft);
+    border-bottom: 1px solid var(--blue-soft-deep);
+    padding: 0.85rem 1.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.92rem;
+    color: var(--ink-80);
+  }
+  .summary-bar strong { color: var(--blue); }
+  .badge-lock {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    background: #fff;
+    border: 1px solid var(--blue-soft-deep);
+    color: var(--blue);
+    border-radius: var(--radius-pill);
+    padding: 0.15rem 0.65rem;
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  /* Simulated Apple navbar */
+  .mock-nav {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 0.75rem 1.5rem;
+    background: rgba(255, 255, 255, 0.88);
+    border-bottom: 1px solid var(--line);
+    font-size: 0.92rem;
+  }
+  .mock-brand { font-weight: 700; color: var(--ink); }
+  .mock-links { display: flex; gap: 1.1rem; color: var(--muted); }
+  .mock-links .active { color: var(--blue); font-weight: 700; }
+  .device.is-mobile .mock-links { display: none; }
+  .device.is-mobile .mock-nav { justify-content: center; }
+
+  /* Shared Apple tile primitives */
+  .glow-hero {
+    padding: 2.5rem 1.5rem 2.25rem;
+    background:
+      radial-gradient(ellipse 65% 85% at 50% -15%, rgba(0, 102, 204, 0.16), transparent 70%),
+      linear-gradient(180deg, rgba(245, 245, 247, 0.35) 0%, var(--surface) 100%);
+    text-align: center;
+  }
+  .tile-white { background: #fff; padding: 2.5rem 1.5rem; }
+  .tile-gray { background: var(--surface); padding: 2.5rem 1.5rem; }
+  .tile-in { max-width: 56rem; margin: 0 auto; }
+  .tile-narrow { max-width: 44rem; margin: 0 auto; }
+  .bird-pill {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: #fff;
+    border: 1px solid var(--line);
+    margin: 0 auto 0.75rem;
+    display: grid;
+    place-items: center;
+    font-size: 1.35rem;
+  }
+  .lead-tag {
+    color: var(--muted);
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin: 0 0 0.35rem;
+  }
+  .hero-h1 {
+    margin: 0;
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+  }
+  .device.is-mobile .hero-h1 { font-size: 1.55rem; }
+  .hero-intro {
+    max-width: 40rem;
+    margin: 0.85rem auto 0;
+    color: var(--ink-80);
+    font-size: 1.05rem;
+  }
+  .ver-pill {
+    display: inline-block;
+    margin-top: 0.85rem;
+    padding: 0.25rem 0.9rem;
+    border-radius: var(--radius-pill);
+    background: #fff;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem 1.65rem;
+  }
+  .card h2, .card h3 {
+    margin: 0 0 0.65rem;
+    font-size: 1.2rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .card p { margin: 0.5rem 0 0; color: var(--ink-80); }
+  .card ul { margin: 0.5rem 0 0; padding-left: 1.25rem; color: var(--ink-80); }
+  .card li + li { margin-top: 0.4rem; }
+
+  .sec-title {
+    margin: 0 0 1.15rem;
+    font-size: 1.45rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  /* Urgent red callout */
+  .urgent-card {
+    background: var(--red-bg);
+    border: 1px solid var(--red-border);
+    border-left: 5px solid var(--red);
+    border-radius: var(--radius-lg);
+    padding: 1.35rem 1.5rem;
+    text-align: left;
+  }
+  .urgent-card h2 {
+    margin: 0 0 0.4rem;
+    color: var(--red);
+    font-size: 1.18rem;
+  }
+  .urgent-card p { margin: 0; color: var(--ink); }
+
+  /* Grids */
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
+  .device.is-mobile .grid-2,
+  .device.is-mobile .grid-3,
+  .device.is-mobile .grid-4 { grid-template-columns: 1fr; }
+
+  /* Link card */
+  .link-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 1rem 1.2rem;
+    text-decoration: none;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .link-card span.arrow { color: var(--blue); font-size: 1.3rem; }
+  .link-card small { display: block; color: var(--muted); font-weight: 400; font-size: 0.92rem; }
+
+  /* Fold rows */
+  .fold-list { display: grid; gap: 0.65rem; }
+  .fold-card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .fold-card summary {
+    padding: 1rem 1.25rem;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .fold-card[open] summary {
+    background: var(--blue-soft);
+    border-bottom: 1px solid var(--line);
+    color: var(--blue);
+  }
+  .fold-card .body { padding: 1rem 1.25rem; color: var(--ink-80); }
+
+  /* Tip box */
+  .tip-soft {
+    background: var(--blue-soft);
+    border: 1px solid var(--blue-soft-deep);
+    border-radius: var(--radius-lg);
+    padding: 1.15rem 1.35rem;
+    color: var(--ink);
+  }
+  .btn-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0.65rem 1.65rem;
+    border-radius: var(--radius-pill);
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1.5px solid var(--blue);
+    font-size: 1rem;
+  }
+  .btn-solid { background: var(--blue); color: #fff; }
+  .btn-outline { background: #fff; color: var(--blue); }
+
+  /* Interactive choice chips */
+  .choice-pills { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-bottom: 1.25rem; }
+  .choice-pill {
+    border: 1.5px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    border-radius: var(--radius-pill);
+    padding: 0.55rem 1.1rem;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    min-height: 46px;
+  }
+  .choice-pill.active {
+    border-color: var(--blue);
+    background: var(--blue-soft);
+    color: var(--blue);
+  }
+  .quote-card {
+    background: var(--pearl);
+    border-left: 4px solid var(--blue);
+    border-radius: var(--radius-md);
+    padding: 1rem 1.2rem;
+    margin: 0.75rem 0;
+  }
+
+  /* Checklist */
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.85rem 0;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+  }
+  .check-row:last-child { border-bottom: 0; }
+  .check-row input { width: 1.35rem; height: 1.35rem; accent-color: var(--blue); flex: none; }
+
+  /* Talk illustration icon */
+  .talk-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--blue-soft);
+    color: var(--blue);
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    margin-bottom: 0.65rem;
+  }
+
+  /* Variant B: Classic Single-Column Paper */
+  .paper-wrap {
+    background: var(--surface);
+    padding: 2rem 1.25rem 3rem;
+  }
+  .paper-sheet {
+    max-width: 42rem;
+    margin: 0 auto;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 2rem 1.75rem;
+  }
+  .paper-divider {
+    border: 0;
+    border-top: 1px solid var(--line);
+    margin: 1.5rem 0;
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .mt-1 { margin-top: 1rem; }
+  .mt-15 { margin-top: 1.5rem; }
+  .text-center { text-align: center; }
+  .muted { color: var(--muted); font-size: 0.95rem; }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="toolbar-in">
+    <h1>聽伴｜9 頁子頁設計圖比較</h1>
+    <div class="tabs" role="tablist">
+      <button class="tab-btn" role="tab" aria-selected="true" data-tab="qa">1. 問答單題 (/qa/...)</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="privacy">2. 隱私權 (/privacy)</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="family-q">3. 家人常見 3 頁</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="talk-reluctant">4. 怎麼說 / 不肯去</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="visits-aid">5. 陪診 / 助聽器</button>
+    </div>
+    <div class="switches">
+      <button class="sw-btn" id="optA" aria-pressed="true">方案 A：Apple 卡片畫廊（推薦）</button>
+      <button class="sw-btn" id="optB" aria-pressed="false">方案 B：極簡單欄白紙</button>
+      <button class="sw-btn" id="viewDesk" aria-pressed="true">桌機</button>
+      <button class="sw-btn" id="viewMob" aria-pressed="false">手機</button>
+    </div>
+  </div>
+</div>
+
+<div class="stage">
+  <div class="device" id="device">
+    <div class="mock-nav">
+      <span class="mock-brand">聽伴</span>
+      <div class="mock-links">
+        <span>首頁</span><span>問卷</span><span>紀錄</span><span class="active">了解</span>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 1: /qa/sudden-hearing-loss ==================== -->
+    <div class="panel active" data-panel="qa" data-variant="A">
+      <div class="summary-bar">
+        <span><strong>方案 A（推薦）</strong>：全幅淡藍光暈標題＋重點白卡／醫療提醒分層＋雙欄相關問題卡，視覺與選配指引章節完全統一。</span>
+      </div>
+      <div class="glow-hero">
+        <div class="tile-narrow">
+          <div class="bird-pill">🐦</div>
+          <p class="lead-tag">問答小助手</p>
+          <h1 class="hero-h1">突然聽不到、耳朵流血，該怎麼辦？</h1>
+          <div class="urgent-card mt-15">
+            <h2>請盡快到耳鼻喉科就醫，不要等下次回診</h2>
+            <p>突然聽不到或聽力變差（一耳或兩耳，幾小時到幾天內發生）可能是突發性聽力損失，越早治療效果越好。</p>
+          </div>
+        </div>
+      </div>
+      <div class="tile-white">
+        <div class="tile-narrow">
+          <div class="card">
+            <h2>什麼情況需要馬上就醫？</h2>
+            <p>一般來說，耳朵痛、流膿或流血、嚴重暈眩，或頭部受傷後聽力改變，也要盡快就醫檢查，不要自行掏耳或點藥水。</p>
+          </div>
+          <div class="tip-soft mt-1">以上是一般說明，您的情況請以醫師、聽力師為準。</div>
+        </div>
+      </div>
+      <div class="tile-gray">
+        <div class="tile-in">
+          <div class="fold-list">
+            <details class="fold-card">
+              <summary>資料來源 <span>▾</span></summary>
+              <div class="body">美國耳鼻喉頭頸外科醫學會（AAO-HNS）突發性聽力損失臨床指引</div>
+            </details>
+          </div>
+          <p class="muted text-center mt-1">本頁資料查核於 2026/10/27。</p>
+          <h2 class="sec-title mt-15">相關問題</h2>
+          <div class="grid-2">
+            <a class="link-card" href="#!"><span>聽力檢查要掛哪一科？</span><span class="arrow">›</span></a>
+            <a class="link-card" href="#!"><span>一邊聽得見、一邊聽不見，需要看醫生嗎？</span><span class="arrow">›</span></a>
+          </div>
+          <div class="text-center mt-15">
+            <p class="muted">沒回答到您的問題？</p>
+            <a class="btn-pill btn-outline" href="#!">回問答小助手首頁</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" data-panel="qa" data-variant="B">
+      <div class="summary-bar">
+        <span><strong>方案 B</strong>：所有內容放進單一張純白長紙面，結構最接近現況，但層次較平、長頁視覺疲勞度較高。</span>
+      </div>
+      <div class="paper-wrap">
+        <div class="paper-sheet">
+          <p class="lead-tag">問答小助手</p>
+          <h1 class="hero-h1" style="font-size:1.65rem">突然聽不到、耳朵流血，該怎麼辦？</h1>
+          <p class="mt-1"><strong>請盡快到耳鼻喉科就醫，不要等下次回診。</strong></p>
+          <p>一般來說，突然聽不到或聽力變差（一耳或兩耳，幾小時到幾天內發生）可能是突發性聽力損失，越早治療效果越好。耳朵痛、流膿或流血、嚴重暈眩，或頭部受傷後聽力改變，也要盡快就醫。</p>
+          <p class="tip-soft mt-1">以上是一般說明，您的情況請以醫師、聽力師為準。</p>
+          <hr class="paper-divider">
+          <p class="muted">資料來源 ▾ · 本頁資料查核於 2026/10/27。</p>
+          <hr class="paper-divider">
+          <h3>相關問題</h3>
+          <p><a href="#!">聽力檢查要掛哪一科？ ›</a></p>
+          <p><a href="#!">一邊聽得見、一邊聽不見，需要看醫生嗎？ ›</a></p>
+          <div class="mt-15"><a class="btn-pill btn-outline" style="width:100%" href="#!">回問答小助手首頁</a></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 2: /privacy ==================== -->
+    <div class="panel" data-panel="privacy" data-variant="A">
+      <div class="summary-bar">
+        <span><strong>方案 A（推薦）</strong>：完全不動 <code>privacy.html</code> 一字一碼，純 CSS 升級為光暈頁頭＋重點 3 格白卡＋16 條 iOS 獨立圓角摺疊卡。</span>
+        <span class="badge-lock">🔒 保留法律條文 SHA-256 鎖定</span>
+      </div>
+      <div class="glow-hero">
+        <div class="tile-in">
+          <div class="bird-pill">🐦</div>
+          <p class="lead-tag">您的資料怎麼保管，都寫在這裡。</p>
+          <h1 class="hero-h1">隱私權說明</h1>
+          <span class="ver-pill">第 9 版 · 2026/11/22 更新</span>
+        </div>
+      </div>
+      <div class="tile-gray" style="padding-top:1.5rem">
+        <div class="tile-in">
+          <div class="card">
+            <h2>先看重點</h2>
+            <div class="grid-3 mt-1">
+              <div style="background:var(--pearl);border:1px solid var(--line);border-radius:12px;padding:1rem">
+                <strong>用來做什麼</strong>
+                <p style="font-size:0.94rem">只用來算分數、給建議、保存紀錄與匿名整體統計；不拿去賣或做廣告。</p>
+              </div>
+              <div style="background:var(--pearl);border:1px solid var(--line);border-radius:12px;padding:1rem">
+                <strong>保存與去向</strong>
+                <p style="font-size:0.94rem">主機位於日本東京；未註冊作答只留在您自己的瀏覽器。</p>
+              </div>
+              <div style="background:var(--pearl);border:1px solid var(--line);border-radius:12px;padding:1rem">
+                <strong>您的權利</strong>
+                <p style="font-size:0.94rem">隨時可在帳號設定下載全部資料，或一鍵永久刪除帳號。</p>
+              </div>
+            </div>
+          </div>
+          <p class="muted mt-15 text-center">聽伴會保存您的聽力篩檢結果，這些屬於法律上特別保護的「健康資料」。點開下方任一項看白話說明：</p>
+          <div class="fold-list mt-1">
+            <details class="fold-card" open>
+              <summary>誰在蒐集 <span>▴</span></summary>
+              <div class="body"><ul><li>營運者：聽伴開發者</li><li>聯絡信箱：hearwellweb@gmail.com</li></ul></div>
+            </details>
+            <details class="fold-card">
+              <summary>為什麼蒐集 <span>▾</span></summary>
+              <div class="body">讓您做聽力篩檢問卷、保存紀錄並檢視長期變化……</div>
+            </details>
+            <details class="fold-card">
+              <summary>蒐集哪些資料 <span>▾</span></summary>
+              <div class="body">帳號資料、問卷作答、聽力圖與選配進度……</div>
+            </details>
+            <details class="fold-card">
+              <summary>用 LINE 登入時 / 用 Google 登入時 / 整體統計 / 保存多久…（共 16 條） <span>▾</span></summary>
+              <div class="body">每條皆獨立白卡摺疊，展開有清楚藍色標頭。</div>
+            </details>
+          </div>
+          <div class="card mt-15 text-center">
+            <h2>有問題或要刪除資料？</h2>
+            <p>寫信到 hearwellweb@gmail.com，或到「帳號設定」自己下載、刪除。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" data-panel="privacy" data-variant="B">
+      <div class="summary-bar">
+        <span><strong>方案 B</strong>：單一大白紙承載整份法律條文，底下 16 條維持細分隔線清單。</span>
+        <span class="badge-lock">🔒 保留法律條文 SHA-256 鎖定</span>
+      </div>
+      <div class="paper-wrap">
+        <div class="paper-sheet">
+          <h1 class="hero-h1" style="font-size:1.75rem">隱私權說明</h1>
+          <p class="muted">第 9 版，2026/11/22 更新</p>
+          <div class="tip-soft mt-1"><strong>先看重點</strong>：只用來算分數、給建議、保存您的紀錄；不拿去賣或做廣告。</div>
+          <hr class="paper-divider">
+          <p><strong>誰在蒐集</strong> ▾</p><hr class="paper-divider">
+          <p><strong>為什麼蒐集</strong> ▾</p><hr class="paper-divider">
+          <p><strong>蒐集哪些資料</strong> ▾</p><hr class="paper-divider">
+          <p class="muted">……其餘 13 條……</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 3: /family/signs, loud-tv, huh ==================== -->
+    <div class="panel" data-panel="family-q" data-variant="A">
+      <div class="summary-bar">
+        <span><strong>方案 A（推薦）</strong>：適用 <code>/family/signs</code>、<code>/family/loud-tv</code>、<code>/family/huh</code> 三頁。重點小節排成 2 欄白卡 Bento，紅色就醫警示＋「傳給他」獨立成全幅區塊。</span>
+      </div>
+      <div class="glow-hero">
+        <div class="tile-in">
+          <div class="bird-pill">🐦</div>
+          <p class="lead-tag">很多家人都問過這一題。</p>
+          <h1 class="hero-h1">怎麼知道爸媽的聽力變差了</h1>
+          <p class="hero-intro">聽力通常是慢慢變差的，長輩自己常常沒發現，反而是家人先注意到。下面是日常生活裡常見的情況，可以對照看看。</p>
+        </div>
+      </div>
+      <div class="tile-white">
+        <div class="tile-in">
+          <div class="tip-soft" style="margin-bottom:1.25rem">若發現有以下幾種情況，建議安排耳鼻喉科或聽力師做一次完整的聽力檢查。</div>
+          <div class="grid-2">
+            <div class="card">
+              <h2>看電視與聽收音機</h2>
+              <ul><li>電視音量開得比以前大，旁人覺得太吵</li><li>看新聞或連續劇常要開字幕才懂</li></ul>
+            </div>
+            <div class="card">
+              <h2>日常對話與聚會</h2>
+              <ul><li>常常說「蛤？」或請您再說一次</li><li>在餐廳或多人聊天時，顯得不太插話</li></ul>
+            </div>
+            <div class="card">
+              <h2>講電話與門鈴</h2>
+              <ul><li>講電話常聽錯字，或乾脆不想接電話</li><li>門鈴、手機響、水壺叫常常沒聽到</li></ul>
+            </div>
+            <div class="card">
+              <h2>語氣與互動變化</h2>
+              <ul><li>誤以為別人講話太小聲或含糊</li><li>對聚會、出門漸漸提不起興趣</li></ul>
+            </div>
+          </div>
+          <div class="urgent-card mt-15">
+            <h2>突然聽不到、耳朵流血或劇痛？</h2>
+            <p>請盡快到耳鼻喉科就醫，不要等下次回診 →</p>
+          </div>
+        </div>
+      </div>
+      <div class="tile-gray">
+        <div class="tile-in">
+          <div class="grid-2">
+            <a class="link-card" href="#!"><span>🔊 聽聽看長輩聽到的聲音<small>用聽損模擬器感受高頻子音消失的感覺</small></span><span class="arrow">›</span></a>
+            <a class="link-card" href="#!"><span>💬 怎麼跟聽損的家人說話<small>不用大喊的 9 個輕鬆溝通方法</small></span><span class="arrow">›</span></a>
+          </div>
+          <div class="card mt-15 text-center">
+            <h2>想把篩檢傳給長輩？</h2>
+            <p>一鍵複製連結傳到 LINE，不用註冊 3 分鐘就能做。</p>
+            <div class="mt-1"><button class="btn-pill btn-solid" type="button">複製連結傳給他</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" data-panel="family-q" data-variant="B">
+      <div class="summary-bar">
+        <span><strong>方案 B</strong>：單欄閱讀長文卡片，照原本上下順序排列。</span>
+      </div>
+      <div class="paper-wrap">
+        <div class="paper-sheet">
+          <p class="lead-tag">很多家人都問過這一題。</p>
+          <h1 class="hero-h1" style="font-size:1.7rem">怎麼知道爸媽的聽力變差了</h1>
+          <p class="mt-1">聽力通常是慢慢變差的，長輩自己常常沒發現，反而是家人先注意到。</p>
+          <hr class="paper-divider">
+          <h3>看電視與聽收音機</h3>
+          <ul><li>電視音量開得比以前大</li><li>常要開字幕才懂</li></ul>
+          <h3 class="mt-1">日常對話與聚會</h3>
+          <ul><li>常常說「蛤？」</li><li>在餐廳不太插話</li></ul>
+          <div class="urgent-card mt-15"><h2>突然聽不到？請盡快就醫</h2></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 4: /family/talk & /family/reluctant ==================== -->
+    <div class="panel" data-panel="talk-reluctant" data-variant="A">
+      <div class="summary-bar">
+        <span><strong>方案 A（推薦）</strong>：<code>/family/talk</code> 9 個溝通技巧排成 3×3 圖文白卡（不再捲 2800px！）；<code>/family/reluctant</code> 改為膠囊情境選擇＋藍邊話術卡。</span>
+      </div>
+      <div class="glow-hero">
+        <div class="tile-in">
+          <div class="bird-pill">🐦</div>
+          <p class="lead-tag">換個方式說，他會聽得更清楚。</p>
+          <h1 class="hero-h1">怎麼跟聽損的家人說話</h1>
+          <p class="hero-intro">日常對話常常要講好幾次，雙方都容易累。下面 9 個小方法，讓溝通輕鬆一點。</p>
+        </div>
+      </div>
+      <div class="tile-white">
+        <div class="tile-in">
+          <div class="grid-3">
+            <div class="card"><div class="talk-icon">1</div><h3>先叫名字，等他看你再說</h3><p>可以輕拍肩膀，不要從背後或隔壁房間說話。</p></div>
+            <div class="card"><div class="talk-icon">2</div><h3>面對面、看得到你的臉</h3><p>表情和嘴型能幫助理解，站在光線照得到臉的地方。</p></div>
+            <div class="card"><div class="talk-icon">3</div><h3>說清楚、放慢，不用大喊</h3><p>大喊會讓聲音變形，也容易聽起來像在生氣。</p></div>
+            <div class="card"><div class="talk-icon">4</div><h3>說話時不要遮住嘴巴</h3><p>不要邊吃東西、邊走開或戴著口罩說重要的事。</p></div>
+            <div class="card"><div class="talk-icon">5</div><h3>聽不懂時，換個說法</h3><p>同一句重複很多次不一定有用，換成更簡單的詞。</p></div>
+            <div class="card"><div class="talk-icon">6</div><h3>減少背景噪音</h3><p>說話前先把電視關小聲，餐廳選安靜的角落。</p></div>
+          </div>
+        </div>
+      </div>
+      <div class="tile-gray">
+        <div class="tile-in">
+          <h2 class="sec-title">長輩不肯去怎麼說（互動話術範例）</h2>
+          <div class="card">
+            <p class="muted" style="margin-top:0">點選一種最接近的狀況（不會留下紀錄，可隨時切換）：</p>
+            <div class="choice-pills mt-1" id="reluctantPills">
+              <button class="choice-pill active" type="button" data-quote="「我陪你去檢查一下耳朵，就像量血壓一樣，知道沒事我也比較放心。」">說「我聽得見啊，不用去」</button>
+              <button class="choice-pill" type="button" data-quote="「去檢查不是馬上就要配助聽器，先看看耳朵有沒有耳垢或發炎而已。」">怕「一檢查就要花錢買助聽器」</button>
+              <button class="choice-pill" type="button" data-quote="「不用一次講完，我們先在家用手機花 3 分鐘測測看就好。」">覺得「很麻煩、不想跑醫院」</button>
+            </div>
+            <div class="quote-card">
+              <strong>可以試的說法</strong>
+              <p id="reluctantQuote" style="margin-top:0.35rem">「我陪你去檢查一下耳朵，就像量血壓一樣，知道沒事我也比較放心。」</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" data-panel="talk-reluctant" data-variant="B">
+      <div class="summary-bar">
+        <span><strong>方案 B</strong>：單欄垂直清單列（1 條 1 列，頁面高度約 2800px，閱讀動線較長）。</span>
+      </div>
+      <div class="paper-wrap">
+        <div class="paper-sheet">
+          <h1 class="hero-h1" style="font-size:1.7rem">怎麼跟聽損的家人說話</h1>
+          <hr class="paper-divider">
+          <p><strong>1. 先叫名字，等他看你再說</strong> — 可以輕拍肩膀，不要從背後說話。</p>
+          <hr class="paper-divider">
+          <p><strong>2. 面對面、讓他看得到你的臉</strong> — 表情和嘴型能幫助理解。</p>
+          <hr class="paper-divider">
+          <p><strong>3. 說清楚、稍微放慢，不用大喊</strong> — 大喊會讓聲音變形。</p>
+          <hr class="paper-divider">
+          <p class="muted">……其餘 6 條與下方單欄選項……</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 5: /family/visits & /family/hearing-aids ==================== -->
+    <div class="panel" data-panel="visits-aid" data-variant="A">
+      <div class="summary-bar">
+        <span><strong>方案 A（推薦）</strong>：<code>/family/visits</code> 雙欄互動核對清單＋頂部列印鍵；<code>/family/hearing-aids</code> 頂部 4 格精巧導覽卡＋全幅交替四主題區。</span>
+      </div>
+      <div class="glow-hero">
+        <div class="tile-in">
+          <div class="bird-pill">🐦</div>
+          <p class="lead-tag">陪他去，事情會順利很多。</p>
+          <h1 class="hero-h1">陪診與代辦 ／ 助聽器指南</h1>
+          <div class="grid-4 mt-15">
+            <a class="link-card" href="#!"><span>助聽器怪怪的</span><span class="arrow">›</span></a>
+            <a class="link-card" href="#!"><span>陪長輩適應</span><span class="arrow">›</span></a>
+            <a class="link-card" href="#!"><span>怎麼戴上拿下</span><span class="arrow">›</span></a>
+            <a class="link-card" href="#!"><span>日常保養</span><span class="arrow">›</span></a>
+          </div>
+        </div>
+      </div>
+      <div class="tile-white">
+        <div class="tile-in">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem;margin-bottom:1.15rem">
+            <h2 class="sec-title" style="margin:0">陪診清單（勾選不會留下，可列印）</h2>
+            <button class="btn-pill btn-solid" type="button">列印或存成 PDF</button>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <h2>要帶的東西</h2>
+              <label class="check-row"><input type="checkbox"><span>醫院的聽力檢查報告（聽力圖）</span></label>
+              <label class="check-row"><input type="checkbox"><span>身分證、健保卡</span></label>
+              <label class="check-row"><input type="checkbox"><span>身心障礙證明（有的話）</span></label>
+              <label class="check-row"><input type="checkbox"><span>現在用的助聽器與聽伴報告</span></label>
+            </div>
+            <div class="card">
+              <h2>想問聽力師的問題</h2>
+              <label class="check-row"><input type="checkbox"><span>這張聽力圖適合哪一種助聽器？</span></label>
+              <label class="check-row"><input type="checkbox"><span>可以免費試戴幾天？回去不習慣怎麼調？</span></label>
+              <label class="check-row"><input type="checkbox"><span>保固幾年？之後保養跟換零件怎麼算？</span></label>
+              <label class="check-row"><input type="checkbox"><span>是否符合身障補助九號表申請？</span></label>
+            </div>
+          </div>
+          <div class="tip-soft mt-15">提醒：要申請身障補助，一定要<strong>先拿到核定通知再買</strong>，沒核定就先買的不補助。</div>
+        </div>
+      </div>
+      <div class="tile-gray">
+        <div class="tile-in">
+          <h2 class="sec-title">代辦實用小工具</h2>
+          <div class="grid-2">
+            <a class="link-card" href="#!"><span>📋 補助檢核<small>回答幾題，看還缺什麼</small></span><span class="arrow">›</span></a>
+            <a class="link-card" href="#!"><span>📅 期限試算<small>輸入日期，算出九號表與核銷期限</small></span><span class="arrow">›</span></a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" data-panel="visits-aid" data-variant="B">
+      <div class="summary-bar">
+        <span><strong>方案 B</strong>：單欄紙本核對清單，4 個助聽器跳轉按鈕直向條列。</span>
+      </div>
+      <div class="paper-wrap">
+        <div class="paper-sheet">
+          <h1 class="hero-h1" style="font-size:1.7rem">陪診與代辦</h1>
+          <h3 class="mt-1">要帶的東西</h3>
+          <label class="check-row"><input type="checkbox"><span>醫院的聽力檢查報告（聽力圖）</span></label>
+          <label class="check-row"><input type="checkbox"><span>身分證</span></label>
+          <div class="mt-1"><button class="btn-pill btn-solid" style="width:100%" type="button">列印或存成 PDF</button></div>
+          <h3 class="mt-15">想問聽力師的問題</h3>
+          <label class="check-row"><input type="checkbox"><span>適合哪一種助聽器？</span></label>
+          <label class="check-row"><input type="checkbox"><span>可以試戴幾天？</span></label>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  let currentTab = "qa";
+  let currentVariant = "A";
+  const panels = document.querySelectorAll(".panel");
+  const tabs = document.querySelectorAll(".tab-btn");
+  const optA = document.getElementById("optA");
+  const optB = document.getElementById("optB");
+  const viewDesk = document.getElementById("viewDesk");
+  const viewMob = document.getElementById("viewMob");
+  const device = document.getElementById("device");
+
+  function render() {
+    panels.forEach((p) => {
+      p.classList.toggle("active", p.dataset.panel === currentTab && p.dataset.variant === currentVariant);
+    });
+    tabs.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === currentTab)));
+    optA.setAttribute("aria-pressed", String(currentVariant === "A"));
+    optB.setAttribute("aria-pressed", String(currentVariant === "B"));
+  }
+
+  tabs.forEach((t) => t.addEventListener("click", () => { currentTab = t.dataset.tab; render(); }));
+  optA.addEventListener("click", () => { currentVariant = "A"; render(); });
+  optB.addEventListener("click", () => { currentVariant = "B"; render(); });
+  viewDesk.addEventListener("click", () => {
+    device.classList.remove("is-mobile");
+    viewDesk.setAttribute("aria-pressed", "true");
+    viewMob.setAttribute("aria-pressed", "false");
+  });
+  viewMob.addEventListener("click", () => {
+    device.classList.add("is-mobile");
+    viewMob.setAttribute("aria-pressed", "true");
+    viewDesk.setAttribute("aria-pressed", "false");
+  });
+
+  document.querySelectorAll("#reluctantPills .choice-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#reluctantPills .choice-pill").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("reluctantQuote").textContent = btn.dataset.quote;
+    });
+  });
+</script>
+</body>
+</html>

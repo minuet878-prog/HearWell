@@ -1,0 +1,1823 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>聽伴｜助聽器補助引導與試算（/guide/subsidy）設計圖比較（Apple 畫廊風格）</title>
+<style>
+  :root {
+    --ink: #1d1d1f;
+    --ink-80: #3a3a3c;
+    --muted: #52525b;
+    --surface: #f5f5f7;
+    --pearl: #fafafc;
+    --line: #e0e0e5;
+    --blue: #0066cc;
+    --blue-hover: #0055ad;
+    --blue-soft: #edf4fc;
+    --blue-soft-deep: #d4e6fa;
+    --amber: #92400e;
+    --amber-bg: #fffbeb;
+    --amber-border: #fde68a;
+    --green: #166534;
+    --green-bg: #edf7f0;
+    --green-border: #bbf7d0;
+    --radius-lg: 18px;
+    --radius-md: 14px;
+    --radius-sm: 10px;
+    --radius-pill: 9999px;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 18px; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    color: var(--ink);
+    background: #ececf0;
+    line-height: 1.65;
+  }
+  :focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 2px;
+  }
+
+  /* Sticky comparison toolbar */
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--line);
+    padding: 0.75rem 1rem;
+  }
+  .toolbar-in {
+    max-width: 74rem;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+  }
+  .toolbar h1 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .tabs, .switches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .tab-btn, .sw-btn {
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink-80);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    padding: 0.45rem 0.9rem;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    min-height: 44px;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+  .tab-btn:hover, .sw-btn:hover {
+    border-color: #b4b4be;
+    background: var(--pearl);
+  }
+  .tab-btn[aria-selected="true"] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+  }
+  .sw-btn[aria-pressed="true"] {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #fff;
+  }
+
+  /* Viewport preview frame */
+  .stage {
+    padding: 1.5rem 1rem 3rem;
+  }
+  .device {
+    max-width: 70rem;
+    margin: 0 auto;
+    border-radius: 22px;
+    overflow: hidden;
+    border: 1px solid #d4d4dc;
+    background: var(--surface);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.08);
+    transition: max-width 0.25s ease;
+  }
+  .device.is-mobile {
+    max-width: 410px;
+    border-radius: 32px;
+    border: 6px solid #1d1d1f;
+  }
+
+  /* Summary banner inside preview */
+  .summary-bar {
+    background: var(--blue-soft);
+    border-bottom: 1px solid var(--blue-soft-deep);
+    padding: 0.85rem 1.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.92rem;
+    color: var(--ink-80);
+  }
+  .summary-bar strong { color: var(--blue); }
+  .badge-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    background: #fff;
+    border: 1px solid var(--blue-soft-deep);
+    color: var(--blue);
+    border-radius: var(--radius-pill);
+    padding: 0.15rem 0.7rem;
+    font-size: 0.84rem;
+    font-weight: 700;
+  }
+
+  /* Simulated Apple navbar */
+  .mock-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 0.75rem 1.5rem;
+    background: rgba(255, 255, 255, 0.9);
+    border-bottom: 1px solid var(--line);
+    font-size: 0.94rem;
+  }
+  .mock-nav-left {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+  }
+  .mock-brand { font-weight: 700; color: var(--ink); letter-spacing: -0.01em; }
+  .mock-links { display: flex; gap: 1.1rem; color: var(--muted); }
+  .mock-links .active { color: var(--blue); font-weight: 700; }
+  .mock-badge-no-login {
+    font-size: 0.84rem;
+    color: var(--muted);
+    background: var(--surface);
+    padding: 0.2rem 0.7rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--line);
+  }
+  .device.is-mobile .mock-links,
+  .device.is-mobile .mock-badge-no-login { display: none; }
+  .device.is-mobile .mock-nav { justify-content: center; }
+
+  /* Top light-blue glow hero */
+  .glow-hero {
+    padding: 1.5rem 1.5rem 2rem;
+    background:
+      radial-gradient(ellipse 68% 92% at 50% -18%, rgba(0, 102, 204, 0.16), transparent 72%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.75) 0%, var(--surface) 100%);
+    text-align: center;
+  }
+  .device.is-mobile .glow-hero {
+    padding: 1.15rem 1rem 1.5rem;
+  }
+  .back-row {
+    max-width: 58rem;
+    margin: 0 auto 0.75rem;
+    text-align: left;
+  }
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-height: 44px;
+    color: var(--blue);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+  .back-link:hover { text-decoration: underline; }
+  .bird-pill {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: #fff;
+    border: 1px solid var(--line);
+    margin: 0 auto 0.65rem;
+    display: grid;
+    place-items: center;
+    font-size: 1.35rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+  }
+  .lead-tag {
+    color: var(--muted);
+    font-size: 0.96rem;
+    font-weight: 600;
+    margin: 0 0 0.25rem;
+  }
+  .hero-h1 {
+    margin: 0;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.22;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+  }
+  .device.is-mobile .hero-h1 { font-size: 1.55rem; }
+  .hero-intro {
+    max-width: 38rem;
+    margin: 0.7rem auto 0;
+    color: var(--ink-80);
+    font-size: 1rem;
+  }
+
+  /* Main content stage */
+  .page-body {
+    background: var(--surface);
+    padding: 0.25rem 1.5rem 2.75rem;
+  }
+  .device.is-mobile .page-body {
+    padding: 0.25rem 0.95rem 2.25rem;
+  }
+  .narrow-wrap {
+    max-width: 40rem;
+    margin: 0 auto;
+  }
+  .wide-wrap {
+    max-width: 58rem;
+    margin: 0 auto;
+  }
+
+  /* Variant B: Two-column layout */
+  .split-layout {
+    display: grid;
+    grid-template-columns: 18.5rem minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+  }
+  .device.is-mobile .split-layout {
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
+
+  /* Cards */
+  .card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 1.65rem 1.75rem;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.025);
+  }
+  .device.is-mobile .card {
+    padding: 1.25rem 1.1rem;
+  }
+
+  /* Progress pill & slim bar */
+  .progress-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.8rem;
+  }
+  .progress-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: var(--blue-soft);
+    color: var(--blue);
+    border: 1px solid var(--blue-soft-deep);
+    border-radius: var(--radius-pill);
+    padding: 0.28rem 0.9rem;
+    font-size: 0.92rem;
+    font-weight: 700;
+  }
+  .progress-hint {
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+  .progress-track {
+    height: 6px;
+    background: var(--surface);
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+    margin-bottom: 1.35rem;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--blue);
+    border-radius: var(--radius-pill);
+    transition: width 0.25s ease;
+  }
+
+  .question-title {
+    margin: 0 0 1.25rem;
+    font-size: 1.4rem;
+    font-weight: 700;
+    line-height: 1.38;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+  .device.is-mobile .question-title {
+    font-size: 1.24rem;
+  }
+
+  /* Large selectable option cards */
+  .option-list {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .option-btn {
+    width: 100%;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.2rem;
+    min-height: 62px;
+    background: #fff;
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius-md);
+    font: inherit;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease, transform 0.08s ease;
+  }
+  .option-btn:hover {
+    border-color: #8ab8ea;
+    background: #f8fbff;
+  }
+  .option-btn:active {
+    transform: scale(0.995);
+  }
+  .option-btn.selected {
+    border-color: var(--blue);
+    border-width: 2px;
+    background: var(--blue-soft);
+    color: var(--blue-hover);
+    box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.11);
+  }
+  .option-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+  .option-sub {
+    font-size: 0.88rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .option-btn.selected .option-sub {
+    color: var(--ink-80);
+  }
+  .radio-dot {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2px solid #c5c5ce;
+    background: #fff;
+    flex: none;
+    display: grid;
+    place-items: center;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .option-btn.selected .radio-dot {
+    background: var(--blue);
+    border-color: var(--blue);
+  }
+  .radio-dot svg {
+    width: 14px;
+    height: 14px;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+  .option-btn.selected .radio-dot svg {
+    opacity: 1;
+  }
+
+  .auto-tip {
+    margin: 0.9rem 0 0;
+    font-size: 0.88rem;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .error-inline {
+    margin: 0 0 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-sm);
+    background: #fef3f2;
+    border: 1px solid #fecdca;
+    color: #b42318;
+    font-weight: 600;
+    font-size: 0.95rem;
+    display: none;
+  }
+  .error-inline.show { display: block; }
+
+  /* Action pill buttons */
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+  .btn-row.stack-mobile {
+    justify-content: space-between;
+  }
+  .device.is-mobile .btn-row {
+    flex-direction: column-reverse;
+  }
+  .btn-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 52px;
+    padding: 0.7rem 1.65rem;
+    border-radius: var(--radius-pill);
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1.5px solid var(--blue);
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+  .btn-solid {
+    background: var(--blue);
+    color: #fff;
+    flex: 1 1 auto;
+  }
+  .btn-solid:hover {
+    background: var(--blue-hover);
+    border-color: var(--blue-hover);
+  }
+  .btn-outline {
+    background: #fff;
+    color: var(--blue);
+    flex: 0 1 auto;
+    min-width: 8.5rem;
+  }
+  .btn-outline:hover {
+    background: var(--blue-soft);
+  }
+  .btn-full {
+    width: 100%;
+  }
+
+  /* Variant B: Sidebar & Mobile Collapsible Summary */
+  .sidebar-card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem 1.25rem 1.35rem;
+    position: sticky;
+    top: 4.5rem;
+  }
+  .device.is-mobile .sidebar-card {
+    display: none;
+  }
+  .mob-summary-box {
+    display: none;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .device.is-mobile .mob-summary-box {
+    display: block;
+  }
+  .mob-summary-box summary {
+    padding: 0.9rem 1.1rem;
+    font-weight: 700;
+    font-size: 0.96rem;
+    color: var(--ink);
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 52px;
+  }
+  .mob-summary-box summary::-webkit-details-marker { display: none; }
+  .mob-summary-box[open] summary {
+    background: var(--blue-soft);
+    color: var(--blue);
+    border-bottom: 1px solid var(--line);
+  }
+  .mob-summary-body {
+    padding: 0.9rem 1.1rem 1rem;
+  }
+
+  .side-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.9rem;
+    padding-bottom: 0.7rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .side-title {
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 700;
+  }
+  .side-count {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--blue);
+    background: var(--blue-soft);
+    padding: 0.15rem 0.6rem;
+    border-radius: var(--radius-pill);
+  }
+  .summary-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.65rem;
+  }
+  .summary-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: var(--radius-sm);
+    background: var(--pearl);
+    border: 1px solid var(--line);
+  }
+  .summary-item.is-current {
+    background: var(--blue-soft);
+    border-color: var(--blue-soft-deep);
+  }
+  .summary-item.is-pending {
+    background: transparent;
+    border-style: dashed;
+    color: var(--muted);
+  }
+  .summary-item-info {
+    min-width: 0;
+  }
+  .summary-item-label {
+    display: block;
+    font-size: 0.84rem;
+    color: var(--muted);
+    line-height: 1.3;
+  }
+  .summary-item-val {
+    display: block;
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.35;
+  }
+  .summary-item.is-current .summary-item-val {
+    color: var(--blue);
+  }
+  .summary-item.is-pending .summary-item-val {
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .edit-mini {
+    border: 1px solid var(--blue-soft-deep);
+    background: #fff;
+    color: var(--blue);
+    font: inherit;
+    font-size: 0.84rem;
+    font-weight: 600;
+    padding: 0.25rem 0.7rem;
+    border-radius: var(--radius-pill);
+    min-height: 44px;
+    min-width: 56px;
+    cursor: pointer;
+    flex: none;
+  }
+  .edit-mini:hover {
+    background: var(--blue-soft);
+    border-color: var(--blue);
+  }
+  .side-note {
+    margin: 0.9rem 0 0;
+    padding: 0.75rem 0.85rem;
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    font-size: 0.86rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* Result Tab: Preset Scenario Strip */
+  .scenario-bar {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 0.9rem 1.15rem;
+    margin-bottom: 1.15rem;
+  }
+  .scenario-bar-title {
+    margin: 0 0 0.6rem;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .scenario-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .scenario-btn {
+    border: 1.5px solid var(--line);
+    background: var(--pearl);
+    color: var(--ink-80);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    padding: 0.4rem 0.85rem;
+    border-radius: var(--radius-pill);
+    min-height: 44px;
+    cursor: pointer;
+  }
+  .scenario-btn:hover {
+    border-color: #9ec5ee;
+  }
+  .scenario-btn.active {
+    background: var(--blue-soft);
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+
+  /* Result Amount Focus Card */
+  .amount-hero-card {
+    background:
+      radial-gradient(ellipse 80% 70% at 50% -20%, rgba(0, 102, 204, 0.1), transparent 72%),
+      #fff;
+    border: 1px solid var(--blue-soft-deep);
+    border-radius: var(--radius-lg);
+    padding: 1.85rem 1.75rem;
+    text-align: center;
+    box-shadow: 0 8px 26px rgba(0, 102, 204, 0.06);
+  }
+  .device.is-mobile .amount-hero-card {
+    padding: 1.45rem 1.15rem;
+  }
+  .amount-eyebrow {
+    display: inline-block;
+    background: var(--blue-soft);
+    color: var(--blue);
+    border: 1px solid var(--blue-soft-deep);
+    border-radius: var(--radius-pill);
+    padding: 0.2rem 0.85rem;
+    font-size: 0.92rem;
+    font-weight: 700;
+    margin: 0 0 0.6rem;
+  }
+  .amount-number {
+    margin: 0;
+    font-size: 2.9rem;
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+    color: var(--blue);
+    font-variant-numeric: tabular-nums;
+  }
+  .device.is-mobile .amount-number {
+    font-size: 2.3rem;
+  }
+  .amount-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    margin: 0.95rem 0 0;
+  }
+  .meta-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--ink-80);
+    border-radius: var(--radius-pill);
+    padding: 0.25rem 0.85rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .meta-chip.highlight {
+    background: var(--green-bg);
+    border-color: var(--green-border);
+    color: var(--green);
+  }
+  .amount-disclaimer {
+    margin: 1rem auto 0;
+    max-width: 32rem;
+    font-size: 0.94rem;
+    color: var(--ink-80);
+  }
+
+  /* Result Action Step Card */
+  .step-card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 1.65rem 1.75rem;
+    margin-top: 1.1rem;
+  }
+  .device.is-mobile .step-card {
+    padding: 1.35rem 1.15rem;
+  }
+  .step-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--blue);
+    margin: 0 0 0.45rem;
+  }
+  .step-title {
+    margin: 0 0 0.55rem;
+    font-size: 1.45rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--ink);
+  }
+  .step-words {
+    margin: 0;
+    color: var(--ink-80);
+    font-size: 1.02rem;
+  }
+
+  /* Reminders & Important Callouts */
+  .reminder-stack {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 1.1rem;
+  }
+  .callout-amber {
+    background: var(--amber-bg);
+    border: 1px solid var(--amber-border);
+    border-left: 5px solid #d97706;
+    border-radius: var(--radius-md);
+    padding: 1rem 1.2rem;
+    color: var(--ink);
+  }
+  .callout-amber strong {
+    color: var(--amber);
+    display: block;
+    margin-bottom: 0.2rem;
+  }
+  .callout-blue {
+    background: var(--blue-soft);
+    border: 1px solid var(--blue-soft-deep);
+    border-radius: var(--radius-md);
+    padding: 1rem 1.2rem;
+    color: var(--ink-80);
+  }
+  .callout-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 44px;
+    color: var(--blue);
+    font-weight: 700;
+    text-decoration: none;
+    margin-top: 0.25rem;
+  }
+  .callout-link:hover { text-decoration: underline; }
+  .young-note {
+    margin: 1.1rem 0 0;
+    padding: 0.9rem 1.15rem;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    font-size: 0.94rem;
+    color: var(--muted);
+  }
+
+  /* Condition chips (used inside Variant A result so users still see what they picked) */
+  .picked-summary-inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-bottom: 1rem;
+    justify-content: center;
+  }
+  .picked-chip {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    padding: 0.25rem 0.8rem;
+    font-size: 0.88rem;
+    color: var(--ink-80);
+  }
+  .picked-chip b { color: var(--ink); }
+
+  /* Sources footer */
+  .sources-footer {
+    margin-top: 1.65rem;
+  }
+  .fold-card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .fold-card summary {
+    padding: 0.95rem 1.25rem;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 52px;
+  }
+  .fold-card summary::-webkit-details-marker { display: none; }
+  .fold-card[open] summary {
+    background: var(--blue-soft);
+    border-bottom: 1px solid var(--line);
+    color: var(--blue);
+  }
+  .fold-card .fold-body {
+    padding: 1rem 1.25rem;
+    color: var(--ink-80);
+  }
+  .fold-card ul {
+    margin: 0;
+    padding-left: 1.25rem;
+  }
+  .fold-card li + li { margin-top: 0.5rem; }
+  .fold-card a {
+    color: var(--blue);
+    text-decoration: underline;
+    word-break: break-word;
+  }
+  .checked-note {
+    margin: 0.75rem 0 0;
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+
+  .mt-1 { margin-top: 1rem; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="toolbar-in">
+    <h1>聽伴｜助聽器補助引導與試算（/guide/subsidy）設計比較</h1>
+    <div class="tabs" role="tablist" aria-label="預覽畫面切換">
+      <button class="tab-btn" role="tab" aria-selected="true" data-tab="quiz">1. 作答畫面（互動試算）</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="result">2. 試算結果畫面</button>
+    </div>
+    <div class="switches" role="group" aria-label="方案與裝置切換">
+      <button class="sw-btn" id="optA" aria-pressed="true">方案 A：專注單卡精靈（推薦）</button>
+      <button class="sw-btn" id="optB" aria-pressed="false">方案 B：左右雙欄即時摘要</button>
+      <button class="sw-btn" id="viewDesk" aria-pressed="true">桌機</button>
+      <button class="sw-btn" id="viewMob" aria-pressed="false">手機</button>
+    </div>
+  </div>
+</div>
+
+<div class="stage">
+  <div class="device" id="device">
+    <div class="mock-nav">
+      <div class="mock-nav-left">
+        <span class="mock-brand">聽伴</span>
+        <div class="mock-links">
+          <span>首頁</span><span>問卷</span><span>紀錄</span><span class="active">了解</span>
+        </div>
+      </div>
+      <span class="mock-badge-no-login">免登入 · 不留紀錄</span>
+    </div>
+
+    <!-- ==================== TAB 1 · 方案 A：專注單卡精靈 ==================== -->
+    <div class="panel active" data-panel="quiz" data-variant="A">
+      <div class="summary-bar">
+        <span><strong>方案 A（推薦 — 專注單卡精靈）</strong>：一次只看一題、視覺零干擾，長輩視線集中在純白大卡片與大選項按鈕；直接點選選項即可體驗真實分歧跳題。</span>
+        <span class="badge-pill">✓ 支援無 JS 逐題 POST 結構</span>
+      </div>
+
+      <header class="glow-hero">
+        <div class="back-row">
+          <a class="back-link" href="#!">‹ 回到助聽器選配與補助</a>
+        </div>
+        <div class="bird-pill" aria-hidden="true">🐦</div>
+        <p class="lead-tag">回答幾題，一起算算看。</p>
+        <h1 class="hero-h1">補助引導與試算</h1>
+        <p class="hero-intro" id="introA">回答幾題，算算看助聽器補助最多有多少、現在要做什麼。不用登入，回答不會留下來。</p>
+      </header>
+
+      <main class="page-body">
+        <div class="narrow-wrap">
+          <section class="card" aria-labelledby="qTitleA">
+            <div class="progress-head">
+              <span class="progress-pill" id="qProgressA">第 1 題／共 5 題</span>
+              <span class="progress-hint" id="qHintA">依作答自動調整題數</span>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div class="progress-fill" id="qBarA" style="width: 20%;"></div>
+            </div>
+
+            <div class="error-inline" id="qErrA" role="alert">請先選一個答案，再前往下一題。</div>
+            <h2 class="question-title" id="qTitleA">有聽覺機能的身心障礙證明嗎？</h2>
+            <div class="option-list" id="qOptionsA" role="radiogroup" aria-labelledby="qTitleA"></div>
+
+            <p class="auto-tip">
+              <span>點選選項會自動前進下一題，也可按下方按鈕切換。</span>
+            </p>
+
+            <div class="btn-row stack-mobile">
+              <button class="btn-pill btn-outline" type="button" id="qBackA">← 上一題</button>
+              <button class="btn-pill btn-solid" type="button" id="qNextA">下一題 →</button>
+            </div>
+          </section>
+
+          <footer class="sources-footer" aria-label="資料查核與來源">
+            <details class="fold-card">
+              <summary>資料來源 <span aria-hidden="true">▾</span></summary>
+              <div class="fold-body">
+                <ul>
+                  <li><a href="https://law.moj.gov.tw/LawClass/LawAll.aspx?PCODE=D0050060" target="_blank" rel="noopener">身心障礙者輔具費用補助辦法（全國法規資料庫）</a></li>
+                  <li><a href="https://law.moj.gov.tw/LawClass/LawGetFile.ashx?FileId=0000326887&lan=C" target="_blank" rel="noopener">身心障礙者輔具費用補助基準表（全國法規資料庫）</a></li>
+                  <li><a href="https://social.chiayi.gov.tw/News_Content.aspx?n=1101&s=909655" target="_blank" rel="noopener">衛生福利部社會及家庭署低收入戶老人配戴助聽器獎助項目及基準（114–117 年，嘉義市政府社會處轉載）</a></li>
+                </ul>
+              </div>
+            </details>
+            <p class="checked-note">本頁資料查核於 2026/10/23。法規、金額如有變動，以官方公告為準。</p>
+          </footer>
+        </div>
+      </main>
+    </div>
+
+    <!-- ==================== TAB 1 · 方案 B：左右雙欄即時摘要 ==================== -->
+    <div class="panel" data-panel="quiz" data-variant="B">
+      <div class="summary-bar">
+        <span><strong>方案 B（左右雙欄即時摘要）</strong>：桌機左側即時顯示已選條件、點「修改」隨時回頭改前面答案；手機版自動摺疊成上方摘要條。適合陪診家屬快速反覆試算不同等級。</span>
+        <span class="badge-pill">雙欄對照 · 即時回改</span>
+      </div>
+
+      <header class="glow-hero">
+        <div class="back-row">
+          <a class="back-link" href="#!">‹ 回到助聽器選配與補助</a>
+        </div>
+        <div class="bird-pill" aria-hidden="true">🐦</div>
+        <p class="lead-tag">回答幾題，一起算算看。</p>
+        <h1 class="hero-h1">補助引導與試算</h1>
+        <p class="hero-intro" id="introB">回答幾題，算算看助聽器補助最多有多少、現在要做什麼。不用登入，回答不會留下來。</p>
+      </header>
+
+      <main class="page-body">
+        <div class="wide-wrap">
+          <div class="split-layout">
+            <!-- Mobile collapsible summary -->
+            <details class="mob-summary-box" id="mobSummaryQuiz">
+              <summary>
+                <span id="mobSummaryQuizTitle">已選條件摘要（尚未作答）</span>
+                <span aria-hidden="true">▾</span>
+              </summary>
+              <div class="mob-summary-body">
+                <ul class="summary-list" id="mobSummaryListQuiz"></ul>
+              </div>
+            </details>
+
+            <!-- Desktop left sidebar -->
+            <aside class="sidebar-card" aria-label="已選條件即時摘要">
+              <div class="side-title-row">
+                <h2 class="side-title">已選條件摘要</h2>
+                <span class="side-count" id="sideCountQuiz">0 題</span>
+              </div>
+              <ul class="summary-list" id="sideListQuiz"></ul>
+              <p class="side-note">前面選錯不用重頭來，隨時點「修改」即可回那一題重選。</p>
+            </aside>
+
+            <!-- Right question card -->
+            <div>
+              <section class="card" aria-labelledby="qTitleB">
+                <div class="progress-head">
+                  <span class="progress-pill" id="qProgressB">第 1 題／共 5 題</span>
+                  <span class="progress-hint" id="qHintB">依作答自動調整題數</span>
+                </div>
+                <div class="progress-track" aria-hidden="true">
+                  <div class="progress-fill" id="qBarB" style="width: 20%;"></div>
+                </div>
+
+                <div class="error-inline" id="qErrB" role="alert">請先選一個答案，再前往下一題。</div>
+                <h2 class="question-title" id="qTitleB">有聽覺機能的身心障礙證明嗎？</h2>
+                <div class="option-list" id="qOptionsB" role="radiogroup" aria-labelledby="qTitleB"></div>
+
+                <p class="auto-tip">
+                  <span>點選選項會自動前往下一題，左側摘要會同步更新。</span>
+                </p>
+
+                <div class="btn-row stack-mobile">
+                  <button class="btn-pill btn-outline" type="button" id="qBackB">← 上一題</button>
+                  <button class="btn-pill btn-solid" type="button" id="qNextB">下一題 →</button>
+                </div>
+              </section>
+
+              <footer class="sources-footer" aria-label="資料查核與來源">
+                <details class="fold-card">
+                  <summary>資料來源 <span aria-hidden="true">▾</span></summary>
+                  <div class="fold-body">
+                    <ul>
+                      <li><a href="https://law.moj.gov.tw/LawClass/LawAll.aspx?PCODE=D0050060" target="_blank" rel="noopener">身心障礙者輔具費用補助辦法（全國法規資料庫）</a></li>
+                      <li><a href="https://law.moj.gov.tw/LawClass/LawGetFile.ashx?FileId=0000326887&lan=C" target="_blank" rel="noopener">身心障礙者輔具費用補助基準表（全國法規資料庫）</a></li>
+                      <li><a href="https://social.chiayi.gov.tw/News_Content.aspx?n=1101&s=909655" target="_blank" rel="noopener">衛生福利部社會及家庭署低收入戶老人配戴助聽器獎助項目及基準（114–117 年，嘉義市政府社會處轉載）</a></li>
+                    </ul>
+                  </div>
+                </details>
+                <p class="checked-note">本頁資料查核於 2026/10/23。法規、金額如有變動，以官方公告為準。</p>
+              </footer>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- ==================== TAB 2 · 方案 A：專注單卡結果 ==================== -->
+    <div class="panel" data-panel="result" data-variant="A">
+      <div class="summary-bar">
+        <span><strong>方案 A（推薦 — 專注聚焦結果卡）</strong>：大數字金額卡先給定心丸，緊接「現在要做的事」單一行動卡與重要提醒，動線清楚不壓迫。</span>
+        <span class="badge-pill" id="resSourceBadgeA">預設範例 · 可切換情境</span>
+      </div>
+
+      <header class="glow-hero">
+        <div class="back-row">
+          <a class="back-link" href="#!">‹ 回到助聽器選配與補助</a>
+        </div>
+        <div class="bird-pill" aria-hidden="true">🐦</div>
+        <p class="lead-tag">回答幾題，一起算算看。</p>
+        <h1 class="hero-h1">補助引導與試算</h1>
+      </header>
+
+      <main class="page-body">
+        <div class="narrow-wrap">
+          <div class="scenario-bar" aria-label="試算情境切換（設計比較用）">
+            <p class="scenario-bar-title">設計比較用：快速預覽不同試算結果情境</p>
+            <div class="scenario-pills" data-scenario-group="A"></div>
+          </div>
+
+          <div class="picked-summary-inline" id="resPickedA"></div>
+          <div id="resMainA"></div>
+
+          <div class="btn-row stack-mobile">
+            <button class="btn-pill btn-outline" type="button" data-action="result-back">← 上一題</button>
+            <button class="btn-pill btn-outline" type="button" data-action="restart">重新試算</button>
+          </div>
+
+          <footer class="sources-footer" aria-label="資料查核與來源">
+            <details class="fold-card">
+              <summary>資料來源 <span aria-hidden="true">▾</span></summary>
+              <div class="fold-body">
+                <ul>
+                  <li><a href="https://law.moj.gov.tw/LawClass/LawAll.aspx?PCODE=D0050060" target="_blank" rel="noopener">身心障礙者輔具費用補助辦法（全國法規資料庫）</a></li>
+                  <li><a href="https://law.moj.gov.tw/LawClass/LawGetFile.ashx?FileId=0000326887&lan=C" target="_blank" rel="noopener">身心障礙者輔具費用補助基準表（全國法規資料庫）</a></li>
+                  <li><a href="https://social.chiayi.gov.tw/News_Content.aspx?n=1101&s=909655" target="_blank" rel="noopener">衛生福利部社會及家庭署低收入戶老人配戴助聽器獎助項目及基準（114–117 年，嘉義市政府社會處轉載）</a></li>
+                </ul>
+              </div>
+            </details>
+            <p class="checked-note">本頁資料查核於 2026/10/23。法規、金額如有變動，以官方公告為準。</p>
+          </footer>
+        </div>
+      </main>
+    </div>
+
+    <!-- ==================== TAB 2 · 方案 B：左右雙欄結果 ==================== -->
+    <div class="panel" data-panel="result" data-variant="B">
+      <div class="summary-bar">
+        <span><strong>方案 B（左右雙欄結果頁）</strong>：左側保留完整「本次試算條件」並可單項點擊修改，右側顯示最高補助金額與步驟建議；手機版條件自動收進頂部摺疊條。</span>
+        <span class="badge-pill" id="resSourceBadgeB">預設範例 · 可切換情境</span>
+      </div>
+
+      <header class="glow-hero">
+        <div class="back-row">
+          <a class="back-link" href="#!">‹ 回到助聽器選配與補助</a>
+        </div>
+        <div class="bird-pill" aria-hidden="true">🐦</div>
+        <p class="lead-tag">回答幾題，一起算算看。</p>
+        <h1 class="hero-h1">補助引導與試算</h1>
+      </header>
+
+      <main class="page-body">
+        <div class="wide-wrap">
+          <div class="scenario-bar" aria-label="試算情境切換（設計比較用）">
+            <p class="scenario-bar-title">設計比較用：快速預覽不同試算結果情境</p>
+            <div class="scenario-pills" data-scenario-group="B"></div>
+          </div>
+
+          <div class="split-layout">
+            <!-- Mobile collapsible summary -->
+            <details class="mob-summary-box" id="mobSummaryRes">
+              <summary>
+                <span id="mobSummaryResTitle">本次試算條件（點此展開修改）</span>
+                <span aria-hidden="true">▾</span>
+              </summary>
+              <div class="mob-summary-body">
+                <ul class="summary-list" id="mobSummaryListRes"></ul>
+              </div>
+            </details>
+
+            <!-- Desktop left sidebar -->
+            <aside class="sidebar-card" aria-label="本次試算條件摘要">
+              <div class="side-title-row">
+                <h2 class="side-title">本次試算條件</h2>
+                <span class="side-count" id="sideCountRes">已完成</span>
+              </div>
+              <ul class="summary-list" id="sideListRes"></ul>
+              <div class="mt-1">
+                <button class="btn-pill btn-outline btn-full" type="button" data-action="restart">重新試算</button>
+              </div>
+            </aside>
+
+            <!-- Right result column -->
+            <div>
+              <div id="resMainB"></div>
+
+              <div class="btn-row stack-mobile">
+                <button class="btn-pill btn-outline" type="button" data-action="result-back">← 上一題</button>
+                <button class="btn-pill btn-outline" type="button" data-action="restart">重新試算</button>
+              </div>
+
+              <footer class="sources-footer" aria-label="資料查核與來源">
+                <details class="fold-card">
+                  <summary>資料來源 <span aria-hidden="true">▾</span></summary>
+                  <div class="fold-body">
+                    <ul>
+                      <li><a href="https://law.moj.gov.tw/LawClass/LawAll.aspx?PCODE=D0050060" target="_blank" rel="noopener">身心障礙者輔具費用補助辦法（全國法規資料庫）</a></li>
+                      <li><a href="https://law.moj.gov.tw/LawClass/LawGetFile.ashx?FileId=0000326887&lan=C" target="_blank" rel="noopener">身心障礙者輔具費用補助基準表（全國法規資料庫）</a></li>
+                      <li><a href="https://social.chiayi.gov.tw/News_Content.aspx?n=1101&s=909655" target="_blank" rel="noopener">衛生福利部社會及家庭署低收入戶老人配戴助聽器獎助項目及基準（114–117 年，嘉義市政府社會處轉載）</a></li>
+                    </ul>
+                  </div>
+                </details>
+                <p class="checked-note">本頁資料查核於 2026/10/23。法規、金額如有變動，以官方公告為準。</p>
+              </footer>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  /* ================= 真實題目與試算規則（同步自 screening/subsidy_estimate.py） ================= */
+  const MOST_PER_AID = { basic: 2000, mid: 10000, advanced: 20000, cros: 30000 };
+  const SHARE_PERCENT = { low: 100, near_low: 75, general: 50 };
+  const MILD_AT_65_CAP = { low: 20000, near_low: 15000, general: 10000 };
+  const ELDER_MOST_PER_AID = 5500;
+  const FORM_9_VALID_MONTHS = 3;
+  const NOTICE_PURCHASE_MONTHS = 6;
+
+  const QUESTIONS = {
+    certificate: {
+      name: "certificate",
+      shortLabel: "身障證明",
+      label: "有聽覺機能的身心障礙證明嗎？",
+      choices: [
+        { value: "has", label: "有", sub: "已持有聽覺機能身心障礙證明" },
+        { value: "planning", label: "打算申請或正在申請鑑定", sub: "尚未拿到證明，計畫前往醫院鑑定" },
+        { value: "none", label: "沒有", sub: "沒有身障證明，想確認是否有其他補助" }
+      ]
+    },
+    progress: {
+      name: "progress",
+      shortLabel: "申請進度",
+      label: "補助申請辦到哪一步了？",
+      choices: [
+        { value: "no_form", label: "還沒做九號表", sub: "尚未請聽力師或輔具中心開立評估報告" },
+        { value: "has_form", label: "九號表做好了，還沒送件", sub: "手上已有評估報告，準備向公所提出申請" },
+        { value: "applied", label: "已經送件，在等核定公文", sub: "已向公所送件，等待核定結果" },
+        { value: "notice", label: "已經收到核定公文", sub: "已收到補助核定公文，準備選配購買" }
+      ]
+    },
+    grade: {
+      name: "grade",
+      shortLabel: "助聽器等級",
+      label: "預計買哪一級的助聽器？",
+      choices: [
+        { value: "basic", label: "簡易型", sub: "補助基準每只 2,000 元" },
+        { value: "mid", label: "中階型", sub: "補助基準每只 10,000 元" },
+        { value: "advanced", label: "進階型", sub: "補助基準每只 20,000 元" },
+        { value: "cros", label: "雙對側傳聲型（兩件算一組）", sub: "補助基準每組 30,000 元" }
+      ]
+    },
+    ears: {
+      name: "ears",
+      shortLabel: "配戴耳數",
+      label: "預計配單耳還是雙耳？",
+      choices: [
+        { value: "one", label: "單耳", sub: "配戴 1 只助聽器" },
+        { value: "both", label: "雙耳", sub: "配戴 2 只助聽器（兩耳均符合資格時）" }
+      ]
+    },
+    household: {
+      name: "household",
+      shortLabel: "福利身分",
+      label: "戶籍的福利身分是哪一種？",
+      choices: [
+        { value: "general", label: "一般戶", sub: "補助最高基準的 50%" },
+        { value: "near_low", label: "中低收入戶", sub: "補助最高基準的 75%" },
+        { value: "low", label: "低收入戶", sub: "補助最高基準的 100%" }
+      ]
+    },
+    mild_at_65: {
+      name: "mild_at_65",
+      shortLabel: "65歲後初次輕度",
+      label: "是不是滿 65 歲以後才第一次鑑定為輕度？",
+      choices: [
+        { value: "yes", label: "是", sub: "進階型另有補助總額上限規定" },
+        { value: "no", label: "否", sub: "非 65 歲後初次鑑定為輕度" },
+        { value: "unsure", label: "不確定", sub: "結果頁將同步附上此項規定提醒" }
+      ]
+    },
+    elder: {
+      name: "elder",
+      shortLabel: "低收長輩資格",
+      label: "是不是 65 歲以上（原住民 55 歲以上）的低收入戶？",
+      choices: [
+        { value: "yes", label: "是", sub: "可參考衛福部低收入戶老人配戴助聽器補助" },
+        { value: "no", label: "不是", sub: "不需等公文，可直接預約試戴" }
+      ]
+    }
+  };
+
+  const NEXT_STEPS = {
+    no_form: {
+      title: "找聽力師做九號表",
+      words: `找聽力師或縣市輔具中心做評估，拿到九號表。九號表 ${FORM_9_VALID_MONTHS} 個月內有效。`,
+      link: { words: "九號表去哪裡開？", url: "#!" }
+    },
+    has_form: {
+      title: `${FORM_9_VALID_MONTHS} 個月內送件`,
+      words: `九號表 ${FORM_9_VALID_MONTHS} 個月內有效。帶申請表、身分證正本和九號表，到戶籍所在地的公所申請，也可以線上申請。`,
+      link: null
+    },
+    applied: {
+      title: "等核定公文",
+      words: "主管機關收到九號表後 10 天內會核定，再寄核定公文給您。",
+      link: null
+    },
+    notice: {
+      title: `${NOTICE_PURCHASE_MONTHS} 個月內購買`,
+      words: `收到核定公文後 ${NOTICE_PURCHASE_MONTHS} 個月內買好助聽器並請款。`,
+      link: null
+    }
+  };
+
+  const SCENARIOS = [
+    {
+      id: "s30k",
+      label: "中低收・進階型雙耳（30,000 元）",
+      answers: { certificate: "has", progress: "no_form", grade: "advanced", ears: "both", household: "near_low", mild_at_65: "no" }
+    },
+    {
+      id: "s10k",
+      label: "一般戶・中階型雙耳（10,000 元）",
+      answers: { certificate: "has", progress: "notice", grade: "mid", ears: "both", household: "general" }
+    },
+    {
+      id: "sElder",
+      label: "無身障・低收長輩（每只 5,500 元）",
+      answers: { certificate: "none", elder: "yes" }
+    },
+    {
+      id: "sNone",
+      label: "無身障・直接試戴（無金額）",
+      answers: { certificate: "none", elder: "no" }
+    }
+  ];
+
+  function getQuestionPath(answers) {
+    const path = [QUESTIONS.certificate];
+    if (!answers.certificate) return path;
+    if (answers.certificate === "none") {
+      path.push(QUESTIONS.elder);
+      return path;
+    }
+    if (answers.certificate !== "planning") {
+      path.push(QUESTIONS.progress);
+    }
+    path.push(QUESTIONS.grade);
+    if (!answers.grade) {
+      path.push(QUESTIONS.ears, QUESTIONS.household);
+      return path;
+    }
+    if (answers.grade !== "cros") {
+      path.push(QUESTIONS.ears);
+    }
+    path.push(QUESTIONS.household);
+    if (answers.grade === "advanced") {
+      path.push(QUESTIONS.mild_at_65);
+    }
+    return path;
+  }
+
+  function getNextQuestion(answers) {
+    const path = getQuestionPath(answers);
+    for (const q of path) {
+      if (!(q.name in answers)) return q;
+    }
+    return null;
+  }
+
+  function pruneAnswers(answers) {
+    const cleaned = {};
+    const order = ["certificate", "elder", "progress", "grade", "ears", "household", "mild_at_65"];
+    for (const key of order) {
+      const pathNames = getQuestionPath(cleaned).map((q) => q.name);
+      if (pathNames.includes(key) && key in answers) {
+        cleaned[key] = answers[key];
+      }
+    }
+    return cleaned;
+  }
+
+  function choiceLabel(qName, value) {
+    const found = QUESTIONS[qName].choices.find((c) => c.value === value);
+    return found ? found.label : "";
+  }
+
+  function fmtMoney(n) {
+    return n.toLocaleString("zh-TW");
+  }
+
+  function computeResult(answers) {
+    if (answers.certificate === "none") {
+      if (answers.elder === "yes") {
+        return {
+          amount: ELDER_MOST_PER_AID,
+          each: true,
+          amountWords: `每只 ${fmtMoney(ELDER_MOST_PER_AID)} 元`,
+          shareText: "低收入戶老人配戴助聽器補助",
+          formulaText: `單耳最高 ${fmtMoney(ELDER_MOST_PER_AID)} 元 · 雙耳最高 ${fmtMoney(ELDER_MOST_PER_AID * 2)} 元`,
+          nextStep: {
+            title: "先向縣市政府申請",
+            words: "聽力損失在 45 到 110 分貝之間可以申請。帶 6 個月內的診斷證明書和聽力圖正本，向設籍或居住的縣市政府申請，審核通過再買。",
+            link: { words: "看沒有身障證明時", url: "#!" }
+          },
+          reminders: [
+            {
+              urgent: true,
+              title: "補助額度與年限",
+              words: `低收入戶老人配戴助聽器補助每只最高 ${fmtMoney(ELDER_MOST_PER_AID)} 元、雙耳 ${fmtMoney(ELDER_MOST_PER_AID * 2)} 元，同一耳 4 年一次。`,
+              link: null
+            }
+          ]
+        };
+      }
+      return {
+        amount: null,
+        each: false,
+        amountWords: null,
+        shareText: "無需等待補助公文",
+        formulaText: null,
+        nextStep: {
+          title: "直接預約聽力師試戴",
+          words: "沒有身障證明，買助聽器不用等公文，可以直接預約聽力師試戴。有些縣市的輔具中心也有免費評估和試戴。",
+          link: { words: "看沒有身障證明時", url: "#!" }
+        },
+        reminders: []
+      };
+    }
+
+    const grade = answers.grade;
+    const aids = grade !== "cros" && answers.ears === "both" ? 2 : 1;
+    const base = MOST_PER_AID[grade];
+    const pct = SHARE_PERCENT[answers.household];
+    let amount = Math.floor((base * pct) / 100) * aids;
+    let capped = false;
+    const reminders = [];
+
+    if (grade === "advanced") {
+      const cap = MILD_AT_65_CAP[answers.household];
+      if (answers.mild_at_65 === "yes" && cap < amount) {
+        amount = cap;
+        capped = true;
+      } else if (answers.mild_at_65 === "unsure") {
+        const ending = cap < amount ? "，會比上面的金額少。" : "。";
+        reminders.push({
+          urgent: false,
+          title: "65 歲後初次輕度上限提醒",
+          words: `如果是滿 65 歲以後才第一次鑑定為輕度，進階型的補助總額最多 ${fmtMoney(cap)} 元${ending}`,
+          link: null
+        });
+      }
+    }
+
+    const noticeFirst = {
+      urgent: true,
+      title: "重要提醒：不要先買",
+      words: "先拿核定公文再買，先買不補助。",
+      link: null
+    };
+    const form25Due = {
+      urgent: false,
+      title: "購買後記得做二十五號表",
+      words: "中階型以上要在配戴 1 到 3 個月內做二十五號表，核銷時要附上。",
+      link: { words: "看二十五號表", url: "#!" }
+    };
+
+    let nextStep;
+    if (answers.certificate === "planning") {
+      nextStep = {
+        title: "先找醫院做身障鑑定",
+        words: "先到戶籍所在地的公所申請鑑定，再帶公所給的鑑定表到鑑定醫院。拿到聽覺機能的身心障礙證明，才能申請這項補助。",
+        link: { words: "看各縣市的鑑定醫院", url: "#!" }
+      };
+      reminders.push(noticeFirst);
+    } else {
+      nextStep = NEXT_STEPS[answers.progress];
+      if (answers.progress !== "notice") {
+        reminders.push(noticeFirst);
+      } else if (grade !== "basic") {
+        reminders.push(form25Due);
+      }
+    }
+
+    const unitLabel = grade === "cros" ? "1 組" : `${aids} 只`;
+    const formulaText = capped
+      ? `適用 65 歲後初次輕度進階型總額上限（${choiceLabel("household", answers.household)}）`
+      : `${choiceLabel("grade", grade)}基準 ${fmtMoney(base)} 元 × ${unitLabel} × ${pct}%`;
+
+    return {
+      amount,
+      each: false,
+      amountWords: `${fmtMoney(amount)} 元`,
+      shareText: `補助比例 ${pct}%（${choiceLabel("household", answers.household)}）`,
+      formulaText,
+      nextStep,
+      reminders
+    };
+  }
+
+  /* ================= 互動狀態 ================= */
+  let currentTab = "quiz";
+  let currentVariant = "A";
+  let quizAnswers = {};
+  let activeQName = "certificate";
+  let activeScenarioId = "s30k";
+  let resultAnswers = { ...SCENARIOS[0].answers };
+  let resultFromInteractive = false;
+  let autoTimer = null;
+
+  const panels = document.querySelectorAll(".panel");
+  const tabs = document.querySelectorAll(".tab-btn");
+  const optA = document.getElementById("optA");
+  const optB = document.getElementById("optB");
+  const viewDesk = document.getElementById("viewDesk");
+  const viewMob = document.getElementById("viewMob");
+  const device = document.getElementById("device");
+
+  const CHECK_SVG = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.2 8.4L6.4 11.6L12.8 4.8" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+  function estimateTotalForDisplay(answers) {
+    if (!answers.certificate) return { total: 4, approx: true };
+    const path = getQuestionPath(answers);
+    if (answers.certificate !== "none" && !answers.grade) {
+      return { total: path.length, approx: true };
+    }
+    return { total: path.length, approx: false };
+  }
+
+  function renderQuizView(variant) {
+    const path = getQuestionPath(quizAnswers);
+    const idx = Math.max(0, path.findIndex((q) => q.name === activeQName));
+    const q = path[idx] || path[0];
+    activeQName = q.name;
+
+    const stepNum = idx + 1;
+    const { total, approx } = estimateTotalForDisplay(quizAnswers);
+    const totalLabel = approx ? `約 ${total} 題` : `共 ${total} 題`;
+    const pct = Math.min(100, Math.round((stepNum / Math.max(total, stepNum)) * 100));
+
+    document.getElementById(`qProgress${variant}`).textContent = `第 ${stepNum} 題／${totalLabel}`;
+    document.getElementById(`qHint${variant}`).textContent =
+      stepNum === 1 ? "依您的條件自動調整題數" : `目前進度 ${pct}%`;
+    document.getElementById(`qBar${variant}`).style.width = `${pct}%`;
+    document.getElementById(`qTitle${variant}`).textContent = q.label;
+
+    const introEl = document.getElementById(`intro${variant}`);
+    introEl.style.display = stepNum === 1 && Object.keys(quizAnswers).length === 0 ? "block" : "none";
+
+    const errEl = document.getElementById(`qErr${variant}`);
+    errEl.classList.remove("show");
+
+    const optionsWrap = document.getElementById(`qOptions${variant}`);
+    optionsWrap.innerHTML = "";
+    const selectedVal = quizAnswers[q.name];
+
+    q.choices.forEach((choice) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "option-btn" + (selectedVal === choice.value ? " selected" : "");
+      btn.setAttribute("role", "radio");
+      btn.setAttribute("aria-checked", String(selectedVal === choice.value));
+      btn.innerHTML = `
+        <span class="option-text">
+          <span>${choice.label}</span>
+          <span class="option-sub">${choice.sub}</span>
+        </span>
+        <span class="radio-dot">${CHECK_SVG}</span>
+      `;
+      btn.addEventListener("click", () => {
+        if (autoTimer) clearTimeout(autoTimer);
+        quizAnswers = pruneAnswers({ ...quizAnswers, [q.name]: choice.value });
+        renderAll();
+        autoTimer = setTimeout(() => {
+          advanceFrom(q.name);
+        }, 280);
+      });
+      optionsWrap.appendChild(btn);
+    });
+
+    const backBtn = document.getElementById(`qBack${variant}`);
+    backBtn.style.visibility = stepNum > 1 ? "visible" : "hidden";
+    backBtn.disabled = stepNum === 1;
+
+    const isLastPotential = !approx && stepNum === path.length;
+    const nextBtn = document.getElementById(`qNext${variant}`);
+    nextBtn.textContent = isLastPotential ? "看試算結果 →" : "下一題 →";
+  }
+
+  function advanceFrom(qName) {
+    const nextQ = getNextQuestion(quizAnswers);
+    if (nextQ) {
+      activeQName = nextQ.name;
+      renderAll();
+      return;
+    }
+    const path = getQuestionPath(quizAnswers);
+    const curIdx = path.findIndex((q) => q.name === qName);
+    if (curIdx >= 0 && curIdx < path.length - 1) {
+      activeQName = path[curIdx + 1].name;
+      renderAll();
+      return;
+    }
+    // Completed all questions -> show live result in Tab 2
+    resultAnswers = { ...quizAnswers };
+    resultFromInteractive = true;
+    activeScenarioId = null;
+    currentTab = "result";
+    renderAll();
+    document.getElementById("device").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function goPrevQuestion() {
+    if (autoTimer) clearTimeout(autoTimer);
+    const path = getQuestionPath(quizAnswers);
+    const idx = path.findIndex((q) => q.name === activeQName);
+    if (idx > 0) {
+      activeQName = path[idx - 1].name;
+      renderAll();
+    }
+  }
+
+  function handleNextClick(variant) {
+    if (autoTimer) clearTimeout(autoTimer);
+    if (!(activeQName in quizAnswers)) {
+      document.getElementById(`qErr${variant}`).classList.add("show");
+      return;
+    }
+    advanceFrom(activeQName);
+  }
+
+  function buildSummaryListHTML(answers, currentName, isResultMode) {
+    const path = getQuestionPath(answers);
+    const ul = document.createElement("ul");
+    ul.className = "summary-list";
+
+    path.forEach((q) => {
+      const answered = q.name in answers;
+      const isCurrent = !isResultMode && q.name === currentName;
+      const li = document.createElement("li");
+      li.className = "summary-item" + (isCurrent ? " is-current" : !answered ? " is-pending" : "");
+
+      const valText = answered
+        ? choiceLabel(q.name, answers[q.name])
+        : isCurrent
+          ? "填寫中…"
+          : "待選擇";
+
+      li.innerHTML = `
+        <div class="summary-item-info">
+          <span class="summary-item-label">${q.shortLabel}</span>
+          <span class="summary-item-val">${valText}</span>
+        </div>
+      `;
+
+      if (answered && !isCurrent) {
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "edit-mini";
+        editBtn.textContent = "修改";
+        editBtn.addEventListener("click", () => {
+          if (autoTimer) clearTimeout(autoTimer);
+          if (isResultMode) {
+            quizAnswers = { ...answers };
+            currentTab = "quiz";
+          }
+          activeQName = q.name;
+          renderAll();
+        });
+        li.appendChild(editBtn);
+      }
+      ul.appendChild(li);
+    });
+    return ul;
+  }
+
+  function renderSidebars() {
+    // Quiz sidebar (Variant B)
+    const answeredCount = Object.keys(quizAnswers).length;
+    document.getElementById("sideCountQuiz").textContent = `已答 ${answeredCount} 題`;
+    document.getElementById("mobSummaryQuizTitle").textContent =
+      answeredCount === 0 ? "已選條件摘要（尚未作答）" : `已選條件摘要（已答 ${answeredCount} 題 · 點此修改）`;
+
+    const quizListDesk = document.getElementById("sideListQuiz");
+    const quizListMob = document.getElementById("mobSummaryListQuiz");
+    quizListDesk.replaceWith(Object.assign(buildSummaryListHTML(quizAnswers, activeQName, false), { id: "sideListQuiz" }));
+    quizListMob.replaceWith(Object.assign(buildSummaryListHTML(quizAnswers, activeQName, false), { id: "mobSummaryListQuiz" }));
+
+    // Result sidebar (Variant B)
+    const resPath = getQuestionPath(resultAnswers);
+    document.getElementById("sideCountRes").textContent = `共 ${resPath.length} 項`;
+    document.getElementById("mobSummaryResTitle").textContent = `本次試算條件（共 ${resPath.length} 項 · 點此修改）`;
+
+    const resListDesk = document.getElementById("sideListRes");
+    const resListMob = document.getElementById("mobSummaryListRes");
+    resListDesk.replaceWith(Object.assign(buildSummaryListHTML(resultAnswers, null, true), { id: "sideListRes" }));
+    resListMob.replaceWith(Object.assign(buildSummaryListHTML(resultAnswers, null, true), { id: "mobSummaryListRes" }));
+  }
+
+  function renderResultContent(targetId, res) {
+    const container = document.getElementById(targetId);
+    const amountBlock = res.amount !== null
+      ? `
+        <section class="amount-hero-card" aria-labelledby="${targetId}-amt">
+          <p class="amount-eyebrow" id="${targetId}-amt">預估最高補助</p>
+          <p class="amount-number">${res.amountWords}</p>
+          <div class="amount-meta-row">
+            <span class="meta-chip highlight">${res.shareText}</span>
+            ${res.formulaText ? `<span class="meta-chip">${res.formulaText}</span>` : ""}
+          </div>
+          <p class="amount-disclaimer">以實際購買金額為上限，是否補助以主管機關核定為準。</p>
+        </section>
+      `
+      : `
+        <section class="amount-hero-card" aria-labelledby="${targetId}-amt">
+          <p class="amount-eyebrow" id="${targetId}-amt">補助資格說明</p>
+          <p class="amount-number" style="font-size:1.75rem;color:var(--ink);">無需申請身障補助</p>
+          <div class="amount-meta-row">
+            <span class="meta-chip">${res.shareText}</span>
+          </div>
+          <p class="amount-disclaimer">若日後聽力變化，可再評估是否申請身心障礙鑑定。</p>
+        </section>
+      `;
+
+    const remindersHTML = res.reminders.length
+      ? `<div class="reminder-stack">${res.reminders.map((item) => `
+          <div class="${item.urgent ? "callout-amber" : "callout-blue"}">
+            <strong>${item.title}</strong>
+            <div>${item.words}</div>
+            ${item.link ? `<a class="callout-link" href="${item.link.url}">${item.link.words} →</a>` : ""}
+          </div>
+        `).join("")}</div>`
+      : "";
+
+    const stepBlock = `
+      <section class="step-card" aria-labelledby="${targetId}-step">
+        <p class="step-tag" id="${targetId}-step">● 現在要做的事</p>
+        <h2 class="step-title">${res.nextStep.title}</h2>
+        <p class="step-words">${res.nextStep.words}</p>
+        ${res.nextStep.link ? `<div class="mt-1"><a class="btn-pill btn-solid btn-full" href="${res.nextStep.link.url}">${res.nextStep.link.words} →</a></div>` : ""}
+      </section>
+      ${remindersHTML}
+      <p class="young-note">18 歲以下或 25 歲以下在學的人另有規定，金額可能不同，請向戶籍所在地的公所確認。</p>
+    `;
+
+    container.innerHTML = amountBlock + stepBlock;
+  }
+
+  function renderResultView() {
+    const res = computeResult(resultAnswers);
+    renderResultContent("resMainA", res);
+    renderResultContent("resMainB", res);
+
+    const badgeText = resultFromInteractive ? "✓ 來自您剛完成的互動試算" : "預設範例 · 可切換情境";
+    document.getElementById("resSourceBadgeA").textContent = badgeText;
+    document.getElementById("resSourceBadgeB").textContent = badgeText;
+
+    // Inline condition chips for Variant A
+    const path = getQuestionPath(resultAnswers);
+    const pickedA = document.getElementById("resPickedA");
+    pickedA.innerHTML = path
+      .filter((q) => q.name in resultAnswers)
+      .map((q) => `<span class="picked-chip">${q.shortLabel}：<b>${choiceLabel(q.name, resultAnswers[q.name])}</b></span>`)
+      .join("");
+
+    // Render scenario buttons in both A and B
+    document.querySelectorAll("[data-scenario-group]").forEach((group) => {
+      group.innerHTML = "";
+      SCENARIOS.forEach((sc) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "scenario-btn" + (activeScenarioId === sc.id ? " active" : "");
+        btn.textContent = sc.label;
+        btn.addEventListener("click", () => {
+          activeScenarioId = sc.id;
+          resultAnswers = { ...sc.answers };
+          resultFromInteractive = false;
+          renderAll();
+        });
+        group.appendChild(btn);
+      });
+    });
+  }
+
+  function renderAll() {
+    panels.forEach((p) => {
+      p.classList.toggle("active", p.dataset.panel === currentTab && p.dataset.variant === currentVariant);
+    });
+    tabs.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === currentTab)));
+    optA.setAttribute("aria-pressed", String(currentVariant === "A"));
+    optB.setAttribute("aria-pressed", String(currentVariant === "B"));
+
+    renderQuizView("A");
+    renderQuizView("B");
+    renderResultView();
+    renderSidebars();
+  }
+
+  /* ================= 事件綁定 ================= */
+  tabs.forEach((t) => t.addEventListener("click", () => { currentTab = t.dataset.tab; renderAll(); }));
+  optA.addEventListener("click", () => { currentVariant = "A"; renderAll(); });
+  optB.addEventListener("click", () => { currentVariant = "B"; renderAll(); });
+
+  viewDesk.addEventListener("click", () => {
+    device.classList.remove("is-mobile");
+    viewDesk.setAttribute("aria-pressed", "true");
+    viewMob.setAttribute("aria-pressed", "false");
+  });
+  viewMob.addEventListener("click", () => {
+    device.classList.add("is-mobile");
+    viewMob.setAttribute("aria-pressed", "true");
+    viewDesk.setAttribute("aria-pressed", "false");
+  });
+
+  document.getElementById("qBackA").addEventListener("click", goPrevQuestion);
+  document.getElementById("qBackB").addEventListener("click", goPrevQuestion);
+  document.getElementById("qNextA").addEventListener("click", () => handleNextClick("A"));
+  document.getElementById("qNextB").addEventListener("click", () => handleNextClick("B"));
+
+  document.querySelectorAll('[data-action="restart"]').forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (autoTimer) clearTimeout(autoTimer);
+      quizAnswers = {};
+      activeQName = "certificate";
+      currentTab = "quiz";
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll('[data-action="result-back"]').forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (autoTimer) clearTimeout(autoTimer);
+      quizAnswers = { ...resultAnswers };
+      const path = getQuestionPath(quizAnswers);
+      activeQName = path[path.length - 1].name;
+      currentTab = "quiz";
+      renderAll();
+    });
+  });
+
+  renderAll();
+</script>
+</body>
+</html>

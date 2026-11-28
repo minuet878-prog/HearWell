@@ -1,6 +1,7 @@
 {% extends "screening/layout.html" %}
 {% load static custom_filters %}
 {% block title %}{{ chapter.title }}｜聽伴{% endblock %}
+{% block main_class %}apple-page apple-chapter-page{% endblock %}
 {% block extra_head %}
 {% include "screening/guide/folds_pending.html" %}
 {% endblock %}
@@ -12,6 +13,7 @@
 {% block chapter %}{% endblock %}
 </article>
 {# #293: the stop's question again, signed in and not yet answered; the route moves on with it. #294: answered, the same place says what was kept and leads back to my guide (#779: its cards, as the route is gone). #777: 修改 opens the question here, answering comes back here; the chapter's own address, as a form sent back with its errors is drawn at the answer's. #}
+<div class="apple-chapter-foot">
 {% if foot %}
 {% url 'guide_chapter' chapter.slug as chapter_url %}
 <section id="stop-question" class="mt-6" data-jump-box aria-labelledby="stop-question-title">
@@ -76,4 +78,5 @@
     </details>
     <p class="guide-checked">本頁資料查核於 {% block checked_on %}{% endblock %}。法規、金額如有變動，以官方公告為準。</p>
 </footer>
+</div>
 {% endblock %}

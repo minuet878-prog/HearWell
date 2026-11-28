@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>照顧旅程（7 步）— Apple 風格改版比較圖</title>
+<style>
+:root {
+  --primary: #0066cc;
+  --primary-hover: #0052a3;
+  --primary-soft: #eef5fc;
+  --ink: #1d1d1f;
+  --ink-80: #333333;
+  --muted: #4a5460;
+  --canvas: #ffffff;
+  --parchment: #f5f5f7;
+  --pearl: #fafafc;
+  --hairline: #e0e0e0;
+  --chip: #d2d2d7;
+  --normal: #14573c;
+  --normal-bg: #e3f4ec;
+  --mild: #704800;
+  --mild-bg: #fff4d6;
+  --stamp: #b3261e;
+  --ear-r: #c0392b;
+  --ear-l: #1f4e8c;
+  --r-sm: 8px;
+  --r-md: 11px;
+  --r-lg: 18px;
+  --r-pill: 9999px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--parchment);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+  font-size: 18px;
+  line-height: 1.55;
+}
+p { margin: 0; }
+a { color: var(--primary); text-decoration: none; }
+button { font: inherit; cursor: pointer; }
+
+/* Comparison switcher bar */
+.top-bar {
+  position: sticky; top: 0; z-index: 40;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--hairline);
+  padding: 14px 16px;
+}
+.top-bar-in {
+  max-width: 68rem; margin: 0 auto;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+}
+.top-bar h1 { margin: 0; font-size: 20px; font-weight: 700; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.tab {
+  min-height: 44px; padding: 6px 16px; border-radius: var(--r-pill);
+  border: 1px solid var(--hairline); background: #fff; color: var(--ink); font-weight: 600; font-size: 16px;
+}
+.tab[aria-selected="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+.vp-switch { display: flex; gap: 6px; }
+.vp-btn {
+  min-height: 40px; padding: 4px 14px; border-radius: var(--r-pill);
+  border: 1px solid var(--hairline); background: var(--parchment); color: var(--ink-80); font-size: 15px; font-weight: 600;
+}
+.vp-btn[aria-pressed="true"] { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+.stage {
+  max-width: 44rem; margin: 32px auto 80px; padding: 0 16px;
+  transition: max-width 0.2s ease;
+}
+.stage.is-mobile { max-width: 422px; }
+.stage.is-mobile .panel {
+  border: 8px solid #1d1d1f; border-radius: 36px; overflow: hidden;
+  background: var(--parchment); padding: 28px 16px 36px;
+}
+
+.panel[hidden] { display: none; }
+.plan-meta {
+  background: #fff; border: 1px solid var(--hairline); border-radius: var(--r-lg);
+  padding: 18px 22px; margin-bottom: 24px;
+}
+.plan-meta h2 { margin: 0 0 6px; font-size: 22px; font-weight: 700; }
+.plan-meta p { color: var(--muted); font-size: 17px; }
+.pros-cons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.tag {
+  display: inline-flex; padding: 3px 12px; border-radius: var(--r-pill);
+  font-size: 15px; font-weight: 600; background: var(--parchment); color: var(--ink-80);
+}
+.tag.good { background: var(--normal-bg); color: var(--normal); }
+.tag.note { background: var(--mild-bg); color: var(--mild); }
+
+.sec-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  margin-bottom: 18px;
+}
+.sec-title { margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -0.02em; }
+.sec-sub { color: var(--muted); font-size: 17px; font-weight: 600; }
+
+/* Shared inner elements: Done Stamp, Audiogram mini card, Entry button */
+.done-stamp {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 2px 12px; border: 2.5px solid var(--stamp); border-radius: 8px;
+  outline: 1px solid var(--stamp); outline-offset: 2px;
+  color: var(--stamp); font-weight: 700; letter-spacing: 0.16em;
+  transform: rotate(-5deg); margin: 4px 0 12px; font-size: 17px;
+}
+.now-pill {
+  display: inline-flex; align-items: center; padding: 2px 12px; border-radius: var(--r-pill);
+  background: var(--primary); color: #fff; font-size: 15px; font-weight: 700;
+}
+.entry-btn {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 54px; padding: 12px 16px; margin-top: 10px;
+  border: 1px solid var(--hairline); border-radius: var(--r-md);
+  background: var(--pearl); color: var(--ink); font-weight: 600;
+  transition: transform 0.18s ease-out, box-shadow 0.18s ease-out, border-color 0.18s;
+}
+@media (hover: hover) {
+  .entry-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(29,29,31,0.08); border-color: var(--primary); background: #fff; }
+}
+.entry-btn .chev { color: var(--primary); font-size: 24px; line-height: 1; }
+.ag-mini {
+  display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px;
+}
+.ag-ear {
+  flex: 1 1 140px; padding: 10px 12px; border-radius: var(--r-md); background: var(--parchment);
+  display: flex; flex-direction: column; gap: 4px;
+}
+.ag-r { color: var(--ear-r); font-weight: 700; }
+.ag-l { color: var(--ear-l); font-weight: 700; }
+.badge-mild { display: inline-block; align-self: flex-start; padding: 2px 10px; border-radius: 9999px; background: var(--mild-bg); color: var(--mild); font-weight: 700; font-size: 15px; }
+
+/* ========================================================= */
+/* Option A: Horizontal 7-Segment Track + Floating Step Cards */
+/* ========================================================= */
+.a-track {
+  background: #fff; border: 1px solid var(--hairline); border-radius: var(--r-lg);
+  padding: 18px 20px; margin-bottom: 16px;
+}
+.a-track-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+.a-track-top strong { font-size: 18px; }
+.a-track-top span { color: var(--primary); font-weight: 700; }
+.a-segs { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.a-seg { height: 8px; border-radius: 9999px; background: var(--chip); }
+.a-seg.done { background: var(--primary); opacity: 0.45; }
+.a-seg.now { background: var(--primary); }
+
+.a-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.a-card {
+  background: #fff; border: 1px solid var(--hairline); border-radius: var(--r-lg);
+  overflow: hidden; transition: transform 0.18s ease-out, box-shadow 0.18s ease-out, border-color 0.18s;
+}
+.a-card.is-now { border: 2px solid var(--primary); background: #fff; }
+.a-card.is-later { background: var(--pearl); }
+@media (hover: hover) {
+  .a-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(29,29,31,0.08); border-color: var(--primary); }
+}
+.a-card summary {
+  display: flex; align-items: center; gap: 14px; padding: 16px 20px; min-height: 68px;
+  cursor: pointer; list-style: none;
+}
+.a-card summary::-webkit-details-marker { display: none; }
+.a-num {
+  flex: none; width: 36px; height: 36px; border-radius: 50%;
+  display: grid; place-items: center; font-weight: 700; font-size: 16px;
+}
+.a-card.is-done .a-num { background: var(--primary-soft); color: var(--primary); }
+.a-card.is-now .a-num { background: var(--primary); color: #fff; }
+.a-card.is-later .a-num { background: var(--parchment); color: var(--muted); border: 1px solid var(--chip); }
+.a-main { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.a-title { font-weight: 700; font-size: 19px; color: var(--ink); }
+.a-card.is-later .a-title { color: var(--muted); font-weight: 600; }
+.a-date { color: var(--muted); font-size: 16px; margin-left: auto; }
+.a-chev { color: var(--primary); font-size: 24px; transition: transform 0.15s; flex: none; }
+.a-card details[open] .a-chev { transform: rotate(90deg); }
+.a-body { padding: 0 20px 18px 70px; color: var(--ink-80); }
+.stage.is-mobile .a-body { padding-left: 20px; }
+
+/* ========================================================= */
+/* Option B: Grouped Focus (Now -> Next -> Completed Fold)   */
+/* ========================================================= */
+.b-group-label {
+  font-size: 16px; font-weight: 700; color: var(--muted); margin: 22px 0 10px; letter-spacing: 0.02em;
+}
+.b-group-label:first-of-type { margin-top: 0; }
+.b-now-card {
+  background: #fff; border: 2px solid var(--primary); border-radius: var(--r-lg);
+  padding: 22px 24px;
+}
+.b-now-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.b-now-title { font-size: 22px; font-weight: 700; margin: 0 0 8px; }
+.b-now-desc { color: var(--ink-80); }
+
+.b-box {
+  background: #fff; border: 1px solid var(--hairline); border-radius: var(--r-lg); overflow: hidden;
+}
+.b-row { border-bottom: 1px solid var(--hairline); }
+.b-row:last-child { border-bottom: 0; }
+.b-row summary {
+  display: flex; align-items: center; gap: 12px; padding: 16px 20px; min-height: 60px;
+  cursor: pointer; list-style: none;
+}
+.b-row summary::-webkit-details-marker { display: none; }
+.b-step-chip {
+  flex: none; padding: 2px 10px; border-radius: var(--r-pill);
+  background: var(--parchment); color: var(--muted); font-size: 15px; font-weight: 700;
+}
+.b-step-chip.done { background: var(--primary-soft); color: var(--primary); }
+.b-row-title { font-weight: 600; font-size: 18px; flex: 1; }
+.b-row-body { padding: 0 20px 16px; color: var(--ink-80); }
+
+.b-done-fold {
+  background: #fff; border: 1px solid var(--hairline); border-radius: var(--r-lg); overflow: hidden;
+}
+.b-done-fold > summary {
+  display: flex; align-items: center; gap: 12px; padding: 16px 20px; min-height: 64px;
+  cursor: pointer; list-style: none; font-weight: 700; color: var(--ink);
+}
+.b-done-fold > summary::-webkit-details-marker { display: none; }
+.b-done-count {
+  padding: 3px 12px; border-radius: var(--r-pill); background: var(--normal-bg); color: var(--normal); font-size: 15px; font-weight: 700;
+}
+.b-done-inner { border-top: 1px solid var(--hairline); }
+
+/* ========================================================= */
+/* Option C: Refined Apple Vertical Timeline                 */
+/* ========================================================= */
+.c-shell {
+  background: #fff; border: 1px solid var(--hairline); border-radius: var(--r-lg);
+  padding: 8px 22px;
+}
+.c-list { list-style: none; margin: 0; padding: 0; }
+.c-item {
+  position: relative; display: flex; gap: 16px;
+}
+.c-item:not(:last-child) .c-fold { border-bottom: 1px solid var(--hairline); }
+.c-rail {
+  position: relative; flex: none; width: 34px; display: flex; justify-content: center; padding-top: 18px;
+}
+.c-item:not(:last-child) .c-rail::after {
+  content: ""; position: absolute; top: 52px; bottom: -18px; left: 50%; width: 2px;
+  transform: translateX(-50%); background: var(--hairline);
+}
+.c-item.walked:not(:last-child) .c-rail::after { background: var(--primary); }
+.c-dot {
+  position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 15px; font-weight: 700;
+  background: #fff; border: 2px solid var(--chip); color: var(--muted);
+}
+.c-item.done .c-dot { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+.c-item.now .c-dot {
+  border-color: var(--primary); background: var(--primary); color: #fff;
+  box-shadow: 0 0 0 5px rgba(0, 102, 204, 0.16);
+}
+.c-fold { flex: 1; min-width: 0; }
+.c-fold summary {
+  display: flex; align-items: center; gap: 10px; min-height: 68px; padding: 14px 4px;
+  cursor: pointer; list-style: none;
+}
+.c-fold summary::-webkit-details-marker { display: none; }
+.c-name { font-size: 19px; font-weight: 700; color: var(--ink); }
+.c-item.later .c-name { color: var(--muted); font-weight: 500; }
+.c-meta { margin-left: auto; color: var(--muted); font-size: 16px; white-space: nowrap; }
+.c-chev { color: var(--primary); font-size: 22px; flex: none; }
+.c-body { padding: 0 4px 18px; color: var(--ink-80); }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="top-bar-in">
+    <h1>照顧旅程（7 步）改版設計比較</h1>
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab" role="tab" aria-selected="true" data-target="plan-a">方案 A：進度條＋獨立步驟卡</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-target="plan-b">方案 B：聚焦現在＋已完成收合</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-target="plan-c">方案 C：精修垂直時間軸</button>
+    </div>
+    <div class="vp-switch">
+      <button type="button" class="vp-btn" aria-pressed="true" data-vp="desktop">電腦版</button>
+      <button type="button" class="vp-btn" aria-pressed="false" data-vp="mobile">手機 390px</button>
+    </div>
+  </div>
+</div>
+
+<main class="stage" id="stage">
+
+  <!-- ==================== 方案 A ==================== -->
+  <section class="panel" id="plan-a" role="tabpanel">
+    <div class="plan-meta">
+      <h2>方案 A：頂部進度條＋獨立步驟白卡（最貼近 Apple 卡片風格）</h2>
+      <p>把原本黏在一起的垂直線改成頂部 7 格進度條，下方每一步各自一張細框白卡；「現在這一步」用 Action Blue 外框高亮，滑鼠移過去會微微浮起。</p>
+      <div class="pros-cons">
+        <span class="tag good">視覺最乾淨、卡片感跟上方 4 格完全一致</span>
+        <span class="tag good">每一步點擊範圍超大，長輩好點</span>
+        <span class="tag note">垂直長度略高一點（7 張獨立卡片）</span>
+      </div>
+    </div>
+
+    <div class="sec-head">
+      <h2 class="sec-title">照顧旅程</h2>
+      <span class="sec-sub">已完成 4／7 步</span>
+    </div>
+
+    <div class="a-track">
+      <div class="a-track-top">
+        <strong>目前在第 5 步</strong>
+        <span>申請補助與配戴助聽器</span>
+      </div>
+      <div class="a-segs" aria-hidden="true">
+        <span class="a-seg done"></span><span class="a-seg done"></span><span class="a-seg done"></span><span class="a-seg done"></span>
+        <span class="a-seg now"></span><span class="a-seg"></span><span class="a-seg"></span>
+      </div>
+    </div>
+
+    <ol class="a-list">
+      <li class="a-card is-done">
+        <details>
+          <summary>
+            <span class="a-num">✓</span>
+            <span class="a-main"><span class="a-title">填生活影響問卷</span><span class="a-date">2026/10/26</span></span>
+            <span class="a-chev">›</span>
+          </summary>
+          <div class="a-body">
+            <span class="done-stamp">已完成</span>
+            <p>已記錄 HHIE-S（12 分，輕到中度影響）。</p>
+          </div>
+        </details>
+      </li>
+      <li class="a-card is-done">
+        <details>
+          <summary>
+            <span class="a-num">✓</span>
+            <span class="a-main"><span class="a-title">到醫院進行聽力檢查</span><span class="a-date">2026/11/17</span></span>
+            <span class="a-chev">›</span>
+          </summary>
+          <div class="a-body"><span class="done-stamp">已完成</span></div>
+        </details>
+      </li>
+      <li class="a-card is-done">
+        <details>
+          <summary>
+            <span class="a-num">✓</span>
+            <span class="a-main"><span class="a-title">記錄聽力圖</span><span class="a-date">2026/11/17</span></span>
+            <span class="a-chev">›</span>
+          </summary>
+          <div class="a-body">
+            <span class="done-stamp">已完成</span>
+            <div class="ag-mini">
+              <div class="ag-ear"><span class="ag-r">○ 右耳</span><span class="badge-mild">輕度</span><span>平均 35 dB</span></div>
+              <div class="ag-ear"><span class="ag-l">× 左耳</span><span class="badge-mild">中度</span><span>平均 48 dB</span></div>
+            </div>
+            <a class="entry-btn" href="#"><span>看語言香蕉區</span><span class="chev">›</span></a>
+          </div>
+        </details>
+      </li>
+      <li class="a-card is-done">
+        <details>
+          <summary>
+            <span class="a-num">✓</span>
+            <span class="a-main"><span class="a-title">了解助聽器選配與補助</span><span class="a-date">2026/11/21</span></span>
+            <span class="a-chev">›</span>
+          </summary>
+          <div class="a-body"><span class="done-stamp">已完成</span></div>
+        </details>
+      </li>
+      <li class="a-card is-now">
+        <details open>
+          <summary>
+            <span class="a-num">5</span>
+            <span class="a-main"><span class="a-title">申請補助與配戴助聽器</span><span class="now-pill">現在</span></span>
+            <span class="a-chev">›</span>
+          </summary>
+          <div class="a-body">
+            <p>記下開始配戴助聽器的日期，滿一週後就能再做問卷對照戴上前後的差別。</p>
+            <a class="entry-btn" href="#"><span>填寫開始配戴日期</span><span class="chev">›</span></a>
+          </div>
+        </details>
+      </li>
+      <li class="a-card is-later">
+        <details>
+          <summary>
+            <span class="a-num">6</span>
+            <span class="a-main"><span class="a-title">配戴後成效驗證</span></span>
+            <span class="a-chev">›</span>
+          </summary>
+          <div class="a-body"><p>配戴滿一段時間後，用問卷確認助聽器在日常對話帶來的改善。</p></div>
+        </details>
+      </li>
+      <li class="a-card is-later">
+        <details>
+          <summary>
+            <span class="a-num">7</span>
+            <span class="a-main"><span class="a-title">半年定期追蹤</span></span>
+            <span class="a-chev">›</span>
+          </summary>
+          <div class="a-body"><p>每半年定期追蹤聽力與配戴感受，長期守護聽力健康。</p></div>
+        </details>
+      </li>
+    </ol>
+  </section>
+
+  <!-- ==================== 方案 B ==================== -->
+  <section class="panel" id="plan-b" role="tabpanel" hidden>
+    <div class="plan-meta">
+      <h2>方案 B：聚焦現在＋「已完成」預設收合（最省捲動）</h2>
+      <p>把「正在做的這一步」放最上面、下面列出「接下來 2 步」，過去已經完成的 4 步收在底部一張「已完成 4 步」展開卡裡，想回顧印章或聽力圖再點開。</p>
+      <div class="pros-cons">
+        <span class="tag good">首頁大幅變短，一眼就看到現在與未來</span>
+        <span class="tag good">資訊負擔最低，長輩不用每次掃過已做完的 4 步</span>
+        <span class="tag note">不再一次展開全部 7 步順序（但展開已完成即可看全貌）</span>
+      </div>
+    </div>
+
+    <div class="sec-head">
+      <h2 class="sec-title">照顧旅程</h2>
+      <span class="sec-sub">第 5 步，共 7 步</span>
+    </div>
+
+    <p class="b-group-label">正在進行</p>
+    <div class="b-now-card">
+      <div class="b-now-head"><span class="now-pill">第 5 步・現在</span></div>
+      <h3 class="b-now-title">申請補助與配戴助聽器</h3>
+      <p class="b-now-desc">記下開始配戴助聽器的日期，滿一週後就能再做問卷對照戴上前後的差別。</p>
+      <a class="entry-btn" href="#"><span>填寫開始配戴日期</span><span class="chev">›</span></a>
+    </div>
+
+    <p class="b-group-label">接下來（2 步）</p>
+    <div class="b-box">
+      <details class="b-row">
+        <summary><span class="b-step-chip">第 6 步</span><span class="b-row-title">配戴後成效驗證</span><span class="c-chev">›</span></summary>
+        <div class="b-row-body"><p>配戴滿一段時間後，用問卷確認助聽器在日常對話帶來的改善。</p></div>
+      </details>
+      <details class="b-row">
+        <summary><span class="b-step-chip">第 7 步</span><span class="b-row-title">半年定期追蹤</span><span class="c-chev">›</span></summary>
+        <div class="b-row-body"><p>每半年定期追蹤聽力與配戴感受，長期守護聽力健康。</p></div>
+      </details>
+    </div>
+
+    <p class="b-group-label">回顧過去的紀錄</p>
+    <details class="b-done-fold">
+      <summary>
+        <span class="b-done-count">✓ 已完成 4 步</span>
+        <span style="flex:1;">查看已完成的步驟與印章</span>
+        <span class="c-chev">›</span>
+      </summary>
+      <div class="b-done-inner">
+        <details class="b-row">
+          <summary><span class="b-step-chip done">✓ 第 1 步</span><span class="b-row-title">填生活影響問卷</span><span class="c-meta">2026/10/26</span></summary>
+          <div class="b-row-body"><span class="done-stamp">已完成</span><p>HHIE-S 12 分（輕到中度影響）。</p></div>
+        </details>
+        <details class="b-row">
+          <summary><span class="b-step-chip done">✓ 第 2 步</span><span class="b-row-title">到醫院進行聽力檢查</span><span class="c-meta">2026/11/17</span></summary>
+          <div class="b-row-body"><span class="done-stamp">已完成</span></div>
+        </details>
+        <details class="b-row">
+          <summary><span class="b-step-chip done">✓ 第 3 步</span><span class="b-row-title">記錄聽力圖</span><span class="c-meta">2026/11/17</span></summary>
+          <div class="b-row-body">
+            <span class="done-stamp">已完成</span>
+            <div class="ag-mini">
+              <div class="ag-ear"><span class="ag-r">○ 右耳</span><span class="badge-mild">輕度</span><span>平均 35 dB</span></div>
+              <div class="ag-ear"><span class="ag-l">× 左耳</span><span class="badge-mild">中度</span><span>平均 48 dB</span></div>
+            </div>
+          </div>
+        </details>
+        <details class="b-row">
+          <summary><span class="b-step-chip done">✓ 第 4 步</span><span class="b-row-title">了解助聽器選配與補助</span><span class="c-meta">2026/11/21</span></summary>
+          <div class="b-row-body"><span class="done-stamp">已完成</span></div>
+        </details>
+      </div>
+    </details>
+  </section>
+
+  <!-- ==================== 方案 C ==================== -->
+  <section class="panel" id="plan-c" role="tabpanel" hidden>
+    <div class="plan-meta">
+      <h2>方案 C：精修 Apple 垂直時間軸（保留熟悉結構，大幅提升精緻度）</h2>
+      <p>維持 1→7 由上而下的經典旅程感，將每列間距拉開、加入髮絲分隔線、把「現在」改成實心藍點帶淡藍光環、右側對齊日期與箭頭，且所有既有測試與進場動畫 100% 沿用。</p>
+      <div class="pros-cons">
+        <span class="tag good">既有使用者零重新學習成本</span>
+        <span class="tag good">完整保留 1→7 旅程脈絡與既有進場動畫</span>
+        <span class="tag note">與現有 HTML 結構最相近、維護成本最低</span>
+      </div>
+    </div>
+
+    <div class="sec-head">
+      <h2 class="sec-title">照顧旅程</h2>
+      <span class="sec-sub">第 5 步，共 7 步</span>
+    </div>
+
+    <div class="c-shell">
+      <ol class="c-list">
+        <li class="c-item done walked">
+          <div class="c-rail"><span class="c-dot">✓</span></div>
+          <details class="c-fold">
+            <summary><span class="c-name">填生活影響問卷</span><span class="c-meta">2026/10/26</span><span class="c-chev">›</span></summary>
+            <div class="c-body"><span class="done-stamp">已完成</span><p>HHIE-S 12 分（輕到中度影響）。</p></div>
+          </details>
+        </li>
+        <li class="c-item done walked">
+          <div class="c-rail"><span class="c-dot">✓</span></div>
+          <details class="c-fold">
+            <summary><span class="c-name">到醫院進行聽力檢查</span><span class="c-meta">2026/11/17</span><span class="c-chev">›</span></summary>
+            <div class="c-body"><span class="done-stamp">已完成</span></div>
+          </details>
+        </li>
+        <li class="c-item done walked">
+          <div class="c-rail"><span class="c-dot">✓</span></div>
+          <details class="c-fold">
+            <summary><span class="c-name">記錄聽力圖</span><span class="c-meta">2026/11/17</span><span class="c-chev">›</span></summary>
+            <div class="c-body">
+              <span class="done-stamp">已完成</span>
+              <div class="ag-mini">
+                <div class="ag-ear"><span class="ag-r">○ 右耳</span><span class="badge-mild">輕度</span><span>平均 35 dB</span></div>
+                <div class="ag-ear"><span class="ag-l">× 左耳</span><span class="badge-mild">中度</span><span>平均 48 dB</span></div>
+              </div>
+              <a class="entry-btn" href="#"><span>看語言香蕉區</span><span class="chev">›</span></a>
+            </div>
+          </details>
+        </li>
+        <li class="c-item done walked">
+          <div class="c-rail"><span class="c-dot">✓</span></div>
+          <details class="c-fold">
+            <summary><span class="c-name">了解助聽器選配與補助</span><span class="c-meta">2026/11/21</span><span class="c-chev">›</span></summary>
+            <div class="c-body"><span class="done-stamp">已完成</span></div>
+          </details>
+        </li>
+        <li class="c-item now">
+          <div class="c-rail"><span class="c-dot">5</span></div>
+          <details class="c-fold" open>
+            <summary><span class="c-name">申請補助與配戴助聽器</span><span class="now-pill">現在</span><span class="c-chev">›</span></summary>
+            <div class="c-body">
+              <p>記下開始配戴助聽器的日期，滿一週後就能再做問卷對照戴上前後的差別。</p>
+              <a class="entry-btn" href="#"><span>填寫開始配戴日期</span><span class="chev">›</span></a>
+            </div>
+          </details>
+        </li>
+        <li class="c-item later">
+          <div class="c-rail"><span class="c-dot">6</span></div>
+          <details class="c-fold">
+            <summary><span class="c-name">配戴後成效驗證</span><span class="c-chev">›</span></summary>
+            <div class="c-body"><p>配戴滿一段時間後，用問卷確認助聽器在日常對話帶來的改善。</p></div>
+          </details>
+        </li>
+        <li class="c-item later">
+          <div class="c-rail"><span class="c-dot">7</span></div>
+          <details class="c-fold">
+            <summary><span class="c-name">半年定期追蹤</span><span class="c-chev">›</span></summary>
+            <div class="c-body"><p>每半年定期追蹤聽力與配戴感受，長期守護聽力健康。</p></div>
+          </details>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+</main>
+
+<script>
+const tabs = document.querySelectorAll('.tab');
+const panels = document.querySelectorAll('.panel');
+tabs.forEach((tab) => {
+  tab.addEventListener('click', () => {
+    tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+    panels.forEach((p) => { p.hidden = p.id !== tab.dataset.target; });
+  });
+});
+const vpBtns = document.querySelectorAll('.vp-btn');
+const stage = document.getElementById('stage');
+vpBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    vpBtns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    stage.classList.toggle('is-mobile', btn.dataset.vp === 'mobile');
+  });
+});
+</script>
+</body>
+</html>

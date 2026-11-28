@@ -1,33 +1,65 @@
 {% extends "screening/layout.html" %}
+
 {% block title %}助聽器滿意度結果｜聽伴{% endblock %}
+
+{% block main_class %}apple-page{% endblock %}
+
 {% block body %}
 {% with satisfaction=submission.result.satisfaction %}
-{% include "screening/result_header.html" %}
-{# #461 (the #460 mockup R1): no levels, so a pale grey block instead of a level's colour (ADR 0007); how to read it is the one sentence. #}
-<div class="result-summary">
-    <p class="result-score">整體滿意度：<span class="result-number">{{ satisfaction.overall }}</span> 分（滿分 7）</p>
-    {% include "screening/result_scale.html" with low="1 分" high="7 分" %}
-</div>
-<p class="result-one-line">{{ submission.questionnaire.definition.result_note }}</p>
-{% include "screening/result_next.html" %}
-<div class="result-list">
-<details class="result-details">
-    {% include "screening/result_details_summary.html" %}
-    <div class="result-details-body">
-        <h2 class="h4">四個面向</h2>
-        <ul class="list-unstyled">{% for subscale in satisfaction.subscales %}
-            <li class="mb-3">
-                <div class="score-card-head"><h3 class="h4 mb-0">{{ subscale.name }}</h3><span class="score-chip">{{ subscale.score }} 分</span></div>
-                <p class="mb-0">{{ subscale.explanation }}</p>
-            </li>{% endfor %}
-        </ul>
-        {% if satisfaction.not_applicable %}
-        <p>第 {% for number in satisfaction.not_applicable %}{{ number }}{% if not forloop.last %}、{% endif %}{% endfor %} 題選了「不適用」，沒有算進分數。</p>
-        {% endif %}
+<section class="apple-tile apple-tile-first apple-tile-center">
+    <div class="apple-tile-in">
+        {% include "screening/result_header.html" %}
+        <div class="result-summary">
+            <p class="result-score">整體滿意度：<span class="result-number">{{ satisfaction.overall }}</span> 分（滿分 7）</p>
+            {% include "screening/result_scale.html" with low="1 分" high="7 分" %}
+        </div>
     </div>
-</details>
-{% include "screening/result_rows.html" %}
-</div>
+</section>
+
+<section class="apple-tile apple-tile-white apple-tile-center">
+    <div class="apple-tile-narrow">
+        <h2 class="apple-display">這代表什麼</h2>
+        <p class="result-one-line">{{ submission.questionnaire.definition.result_note }}</p>
+    </div>
+</section>
+
+<section class="apple-tile apple-tile-dark apple-tile-center">
+    <div class="apple-tile-narrow">
+        {% include "screening/result_next.html" %}
+    </div>
+</section>
+
+<section class="apple-tile apple-tile-parchment">
+    <div class="apple-tile-in">
+        <h2 class="apple-section-title">想知道更多</h2>
+        <div class="apple-stack">
+            <details class="result-details">
+                {% include "screening/result_details_summary.html" %}
+                <div class="result-details-body">
+                    <h2 class="h4">四個面向</h2>
+                    <ul class="list-unstyled">{% for subscale in satisfaction.subscales %}
+                        <li class="mb-3">
+                            <div class="score-card-head"><h3 class="h4 mb-0">{{ subscale.name }}</h3><span class="score-chip">{{ subscale.score }} 分</span></div>
+                            <p class="mb-0">{{ subscale.explanation }}</p>
+                        </li>{% endfor %}
+                    </ul>
+                    {% if satisfaction.not_applicable %}
+                    <p>第 {% for number in satisfaction.not_applicable %}{{ number }}{% if not forloop.last %}、{% endif %}{% endfor %} 題選了「不適用」，沒有算進分數。</p>
+                    {% endif %}
+                </div>
+            </details>
+        </div>
+    </div>
+</section>
+
+<section class="apple-tile apple-tile-white">
+    <div class="apple-tile-in">
+        <h2 class="apple-section-title">還可以做的事</h2>
+        <div class="result-list">
+            {% include "screening/result_rows.html" %}
+        </div>
+        <div class="mt-8">{% include submission.questionnaire.definition.source_template %}</div>
+    </div>
+</section>
 {% endwith %}
-{% include submission.questionnaire.definition.source_template %}
 {% endblock %}

@@ -3,41 +3,47 @@
 
 {% block title %}聽力圖｜聽伴{% endblock %}
 
+{% block main_class %}apple-page{% endblock %}
+
 {% block extra_head %}
-{# Before the first paint: a slow page whose switch is not parsed yet skips the pill's slide (#334). #}
 <script src="{% static 'screening/switch-reveal.js' %}"></script>
-{# A slow phone painted before the switch was parsed, so the slide was skipped; the first paint now waits for the blue pill itself, as Chrome can let the paint through at the switch's opening tag (Chrome 124+; other browsers keep the skip above). #}
 <link rel="expect" href="#records-switch-current" blocking="render">
 {% endblock %}
 
 {% block body %}
-{% include "screening/bird_dialogue.html" with title="我的紀錄" %}
-{% include "screening/records_switch.html" with side="audiograms" %}
-{# #465 (the #464 mockup 2A): adding is the page's one solid button, comparing the outlined one under it. #}
-<a class="btn btn-primary btn-lg w-full" href="{% url 'audiogram_new' %}">記錄聽力圖</a>
-{# Spec #702 (#703 mockup 1C): an Apple hearing test's PDF comes in from here too. #}
-<a class="btn btn-outline-primary btn-lg w-full mt-3" href="{% url 'audiogram_import' %}">從 iPhone 匯入</a>
-{% if audiograms|length >= 2 %}
-<a class="btn btn-outline-primary btn-lg w-full mt-3" href="{% url 'audiogram_compare' %}">比較聽力圖</a>
-{% else %}
-<button type="button" class="btn btn-outline-primary btn-lg w-full mt-3" disabled aria-describedby="compare-needs-two">比較聽力圖</button>
-<p id="compare-needs-two" class="mt-2">要有兩張聽力圖才能比較</p>
-{% endif %}
-{# The owner's 2026-11-27 walkthrough (note #044d2ecb): the newest audiogram's speech banana, outlined as comparing. #}
-{% if banana_audiogram %}<a class="btn btn-outline-primary btn-lg w-full mt-3" href="{% url 'audiogram_speech_banana' banana_audiogram.id %}">看語言香蕉區</a>{% endif %}
-<div class="mt-6">
-    {% for audiogram in recent %}{% include "screening/audiogram_list_row.html" %}{% endfor %}
-    {% if older %}
-    {# #465 (the #464 mockup 8E): the newest three above, the rest here. #}
-    <details class="result-details">
-        {% include "screening/records_fold_summary.html" with icon="clock" title=older.title subtitle=older.dates %}
-        <div class="result-details-body records-fold-rows">
-            {% for audiogram in older.rows %}{% include "screening/audiogram_list_row.html" %}{% endfor %}
+<section class="apple-tile apple-tile-first apple-tile-center">
+    <div class="apple-tile-in">
+        {% include "screening/bird_dialogue.html" with title="我的紀錄" %}
+        {% include "screening/records_switch.html" with side="audiograms" %}
+        <div class="apple-tile-narrow">
+            <a class="btn btn-primary btn-lg w-full" href="{% url 'audiogram_new' %}">記錄聽力圖</a>
+            <a class="btn btn-outline-primary btn-lg w-full mt-3" href="{% url 'audiogram_import' %}">從 iPhone 匯入</a>
+            {% if audiograms|length >= 2 %}
+            <a class="btn btn-outline-primary btn-lg w-full mt-3" href="{% url 'audiogram_compare' %}">比較聽力圖</a>
+            {% else %}
+            <button type="button" class="btn btn-outline-primary btn-lg w-full mt-3" disabled aria-describedby="compare-needs-two">比較聽力圖</button>
+            <p id="compare-needs-two" class="mt-2 text-(--color-muted)">要有兩張聽力圖才能比較</p>
+            {% endif %}
+            {% if banana_audiogram %}<a class="btn btn-outline-primary btn-lg w-full mt-3" href="{% url 'audiogram_speech_banana' banana_audiogram.id %}">看語言香蕉區</a>{% endif %}
         </div>
-    </details>
-    {% endif %}
-</div>
-{% if not audiograms %}
-{% include "screening/empty_state.html" with icon="audiogram" title="還沒有聽力圖" text="拿著醫院的聽力檢查報告，按上面的「記錄聽力圖」把它描進來。" %}
-{% endif %}
+    </div>
+</section>
+<section class="apple-tile apple-tile-white">
+    <div class="apple-tile-in">
+        <div class="apple-stack">
+            {% for audiogram in recent %}{% include "screening/audiogram_list_row.html" %}{% endfor %}
+            {% if older %}
+            <details class="result-details">
+                {% include "screening/records_fold_summary.html" with icon="clock" title=older.title subtitle=older.dates %}
+                <div class="result-details-body records-fold-rows">
+                    {% for audiogram in older.rows %}{% include "screening/audiogram_list_row.html" %}{% endfor %}
+                </div>
+            </details>
+            {% endif %}
+        </div>
+        {% if not audiograms %}
+        {% include "screening/empty_state.html" with icon="audiogram" title="還沒有聽力圖" text="拿著醫院的聽力檢查報告，按上面的「記錄聽力圖」把它描進來。" %}
+        {% endif %}
+    </div>
+</section>
 {% endblock %}
