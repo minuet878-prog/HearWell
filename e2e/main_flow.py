@@ -428,7 +428,7 @@ class NewUserScreeningTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTest
             self.main().get_by_role("button", name="送出").click()
             expect(self.page.get_by_text("總分 20 分")).to_be_visible()
             expect(
-                self.page.locator(".result-banner").get_by_text("輕度到中度影響")
+                self.page.locator(".result-banner").get_by_text("輕度到中度影響", exact=True)
             ).to_be_visible()
             # Text-heavy pages tidy-up: said under the steps, outside the folded full advice.
             expect(self.main().locator(".source-note")).to_contain_text("不能判定聽損程度")
@@ -458,7 +458,9 @@ class NewUserScreeningTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTest
             ).check()
         self.main().get_by_role("button", name="送出").click()
         expect(self.page.get_by_text("總分 20 分")).to_be_visible()
-        expect(self.page.locator(".result-banner").get_by_text("輕度到中度影響")).to_be_visible()
+        expect(
+            self.page.locator(".result-banner").get_by_text("輕度到中度影響", exact=True)
+        ).to_be_visible()
 
     def test_ssq12_scale_draft_and_average(self):
         """#79: range input, N/A, zero and draft restoration in a real browser."""
@@ -827,7 +829,9 @@ class NewUserScreeningTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTest
         # Every answer 有時 (2 points) x 10, question 1 counted with its changed answer.
         expect(self.page.get_by_text("總分 20 分")).to_be_visible()
         # The banner only: the score bar below it repeats the level name (ticket #158).
-        expect(self.page.locator(".result-banner").get_by_text("輕度到中度影響")).to_be_visible()
+        expect(
+            self.page.locator(".result-banner").get_by_text("輕度到中度影響", exact=True)
+        ).to_be_visible()
         # Spec #741's 實作中本人補充: just sent, the green line and 做完了; opened again, neither.
         saved = self.main().locator(".result-saved")
         expect(saved).to_have_text("做完了，已存到我的紀錄。")
@@ -14805,8 +14809,9 @@ class TabBarHidesOnScrollT457Test(SavesFailureArtifacts, LayoutOnAPhone, StaticL
             self.page.mouse.wheel(0, 600)
             self.wait_for_bar("hidden")
             scrolled = self.scroll_y()
-            brand = self.page.locator(".site-header-start a").last
-            brand.evaluate("el => el.focus({preventScroll: true})")
+            expect(self.page.locator(".site-brand")).to_be_hidden()
+            back = self.page.locator(".site-header-start a.site-back")
+            back.evaluate("el => el.focus({preventScroll: true})")
             self.page.keyboard.press("Tab")
             first_tab = self.page.get_by_role("navigation", name="主要導覽").get_by_role(
                 "link", name="首頁"

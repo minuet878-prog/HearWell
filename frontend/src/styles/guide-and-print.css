@@ -43,6 +43,7 @@
   /* The comparison's number tables keep their words whole and scroll in their own box (#204,
      #344), as they did in a box dropdown: breaking anywhere would squeeze the dates instead. */
   .result-details-body .scroll-box {
+    margin-inline: calc(var(--card-x) * -1);
     overflow-wrap: normal;
   }
 
