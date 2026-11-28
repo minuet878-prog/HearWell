@@ -146,13 +146,6 @@
     font-weight: 700;
   }
 
-  .result-one-line {
-    margin: 1rem 0 0;
-    font-size: 1.2778rem;
-    line-height: 1.55;
-    color: var(--color-body);
-  }
-
   .result-advice {
     margin-top: 1.25rem;
     color: var(--color-heading);
@@ -169,13 +162,6 @@
     margin-top: 0;
     color: var(--color-heading);
     overflow-wrap: anywhere;
-  }
-
-  .score-explain > .score-explain-advice {
-    margin: 1rem 0 0;
-    font-size: 1.2778rem;
-    line-height: 1.55;
-    color: var(--color-body);
   }
 
   .score-ruler {
@@ -301,10 +287,6 @@
     color: var(--color-heading);
     list-style: none;
     cursor: pointer;
-  }
-
-  .score-impact > summary::-webkit-details-marker {
-    display: none;
   }
 
   .score-impact > summary::after {
@@ -464,10 +446,6 @@
     list-style: none;
   }
 
-  .result-details > summary::-webkit-details-marker {
-    display: none;
-  }
-
   .result-details > summary > span:not([class]) {
     flex: 1;
   }
@@ -485,7 +463,8 @@
 
   /* A blue chevron at the row's end, as the rows' arrows: down while folded, swapped (not
      turned) for an up one when open, as the dropdowns' chevrons, so nothing moves (ADR 0006). */
-  .result-details-arrow {
+  .result-details-arrow,
+  .fold-row > summary::after {
     flex: none;
     width: 1.5rem;
     height: 1.5rem;
@@ -493,22 +472,26 @@
     mask: var(--icon-chevron-down) center / contain no-repeat;
   }
 
-  .result-details[open] .result-details-arrow {
+  .result-details[open] .result-details-arrow,
+  .fold-row[open] > summary::after {
     mask-image: var(--icon-chevron-up);
   }
 
   /* A fold changes colour only, never position (ADR 0006). */
   @media (hover: hover) and (pointer: fine) {
-    .result-details > summary:hover {
+    .result-details > summary:hover,
+    .fold-row > summary:hover {
       background-color: var(--color-brand-soft);
     }
   }
 
-  .result-details > summary:active {
+  .result-details > summary:active,
+  .fold-row > summary:active {
     background-color: var(--color-brand-selected);
   }
 
-  .result-details > summary:focus-visible {
+  .result-details > summary:focus-visible,
+  .fold-row > summary:focus-visible {
     outline: 0.25rem solid var(--color-primary);
     outline-offset: 0.125rem;
   }
@@ -835,37 +818,9 @@
     cursor: pointer;
   }
 
-  .fold-row > summary::-webkit-details-marker {
-    display: none;
-  }
-
   .fold-row > summary::after {
     content: "";
-    flex: none;
-    width: 1.5rem;
-    height: 1.5rem;
     margin-left: auto;
-    background-color: var(--color-primary);
-    mask: var(--icon-chevron-down) center / contain no-repeat;
-  }
-
-  .fold-row[open] > summary::after {
-    mask-image: var(--icon-chevron-up);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .fold-row > summary:hover {
-      background-color: var(--color-brand-soft);
-    }
-  }
-
-  .fold-row > summary:active {
-    background-color: var(--color-brand-selected);
-  }
-
-  .fold-row > summary:focus-visible {
-    outline: 0.25rem solid var(--color-primary);
-    outline-offset: 0.125rem;
   }
 
   .fold-row-title {
@@ -917,17 +872,5 @@
      margin when it is the box's last element, so its line does not grow. */
   .tip-box > .inline-link:last-child {
     margin-bottom: -0.6rem;
-  }
-
-  /* On paper a level stays the plain bordered word it was before the badges: the frame is gone on
-     screen (spec #741), but paper, often black and white, keeps it (#149; the owner, 2026-11-21). */
-  @media print {
-    .health-report .level-badge {
-      padding: 0 0.4rem;
-      border: 2px solid currentColor;
-      border-radius: var(--radius-small);
-      background: none;
-      color: inherit;
-    }
   }
 }

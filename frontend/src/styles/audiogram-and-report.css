@@ -3,11 +3,16 @@
   /* A chart's drawing area (ADR 0022): white like a sheet of paper, a thin border, no shadow and
      a small radius, so it never looks like a card to tap. The trend chart, and the audiogram and
      IOI-HA frames below. */
+  .chart-canvas,
   .audiogram-chart,
   .ioi-chart {
     border: 1px solid var(--color-line);
     border-radius: var(--radius-small);
     background-color: #fff;
+  }
+
+  .chart-canvas {
+    padding: 1rem;
   }
 
   /* The audiogram and IOI-HA frames (#137): their side padding and border are pushed out by an
@@ -527,55 +532,6 @@
   @media print {
     .scroll-box { background: none; }
     .scroll-hint { display: none; }
-  }
-
-  /* Right and left ear: two links in one pill (#202), the same as 我的紀錄's switch (#465).
-     The speech banana page has buttons instead, since it stays on the page (#441). */
-  .ear-switch {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.25rem;
-    max-width: 20rem;
-    margin: 0 auto 1.5rem;
-    padding: 0.25rem;
-    border-radius: var(--radius-pill);
-    background-color: #e5e5ea;
-  }
-
-  .ear-switch :is(a, button) {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--spacing-touch);
-    border: 0;
-    border-radius: var(--radius-pill);
-    background-color: transparent;
-    color: var(--color-ink-80);
-    font-weight: 600;
-    text-decoration: none;
-    cursor: pointer;
-  }
-
-  .ear-switch :is(a[aria-current="true"], button[aria-pressed="true"]) {
-    background-color: #fff;
-    color: var(--color-heading);
-    font-weight: 700;
-  }
-
-  .ear-switch button:focus-visible {
-    outline: 3px solid var(--color-primary);
-    outline-offset: 2px;
-  }
-
-  /* #328 (A2): as 我的紀錄's switch. */
-  @media (hover: hover) and (pointer: fine) {
-    .ear-switch :is(a:not([aria-current]), button[aria-pressed="false"]):hover {
-      background-color: var(--color-brand-soft);
-    }
-  }
-
-  .ear-switch :is(a:not([aria-current]), button[aria-pressed="false"]):active {
-    background-color: var(--color-brand-soft-deep);
   }
 
   /* Health report (spec phase8_c3_report.md): readable on screen, and on paper in black and white. */

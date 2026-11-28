@@ -58,18 +58,36 @@ export function setUpGuideSplit(row) {
     arrow.setAttribute("aria-hidden", "true");
     arrow.textContent = "›";
     button.append(num, label, arrow);
-    button.addEventListener("click", () => select(index));
+    button.addEventListener("click", () => select(index, true));
+    button.addEventListener("keydown", (event) => {
+      let next = null;
+      if (event.key === "ArrowDown" || event.key === "ArrowRight") next = (index + 1) % cards.length;
+      else if (event.key === "ArrowUp" || event.key === "ArrowLeft") next = (index - 1 + cards.length) % cards.length;
+      if (next === null) return;
+      event.preventDefault();
+      select(next, true);
+      buttons[next].focus();
+    });
     item.append(button);
     nav.append(item);
     return button;
   });
 
-  function select(activeIndex) {
+  function select(activeIndex, reveal = false) {
+    if (reveal) row.setAttribute("data-in-view", "");
     cards.forEach((card, index) => {
       const active = index === activeIndex;
       card.hidden = !active;
-      if (active) buttons[index].setAttribute("aria-current", "step");
-      else buttons[index].removeAttribute("aria-current");
+      if (active) {
+        buttons[index].setAttribute("aria-current", "step");
+        if (reveal) {
+          for (const el of card.querySelectorAll("[data-play-in-view]")) {
+            el.setAttribute("data-in-view", "");
+          }
+        }
+      } else {
+        buttons[index].removeAttribute("aria-current");
+      }
     });
   }
 

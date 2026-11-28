@@ -87,9 +87,7 @@
     padding-inline: 0;
   }
 
-  .dropdown-box > summary::-webkit-details-marker,
-  .dropdown-line > summary::-webkit-details-marker,
-  .report-fold > summary::-webkit-details-marker { display: none; }
+  summary::-webkit-details-marker { display: none; }
 
   /* A chevron at the right edge, in the text colour: down when closed, swapped (not turned) for
      an up one when open, so nothing moves (ADR 0006). */
@@ -226,7 +224,8 @@
     background-color: var(--color-brand-selected);
   }
 
-  .records-switch {
+  .records-switch,
+  .ear-switch {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
     gap: 0.25rem;
@@ -237,33 +236,47 @@
     background-color: #e5e5ea;
   }
 
-  .records-switch a {
+  .ear-switch {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .records-switch a,
+  .ear-switch :is(a, button) {
     display: flex;
     align-items: center;
     justify-content: center;
     min-height: var(--spacing-touch);
     padding: 0.25rem 1rem;
+    border: 0;
     border-radius: var(--radius-pill);
+    background-color: transparent;
     color: var(--color-ink-80);
     font-weight: 600;
     text-decoration: none;
+    cursor: pointer;
   }
 
-  .records-switch a[aria-current="page"] {
+  .records-switch a[aria-current="page"],
+  .ear-switch :is(a[aria-current="true"], button[aria-pressed="true"]) {
     background-color: #fff;
     color: var(--color-heading);
     font-weight: 700;
   }
 
-  /* #328 (A2): the other half sits on the pale grey track, so it turns pale blue under a mouse
-     and deeper while pressed, either way apart from the track; colour only. */
+  .ear-switch button:focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
   @media (hover: hover) and (pointer: fine) {
-    .records-switch a:not([aria-current]):hover {
+    .records-switch a:not([aria-current]):hover,
+    .ear-switch :is(a:not([aria-current]), button[aria-pressed="false"]):hover {
       background-color: var(--color-brand-soft);
     }
   }
 
-  .records-switch a:not([aria-current]):active {
+  .records-switch a:not([aria-current]):active,
+  .ear-switch :is(a:not([aria-current]), button[aria-pressed="false"]):active {
     background-color: var(--color-brand-soft-deep);
   }
 

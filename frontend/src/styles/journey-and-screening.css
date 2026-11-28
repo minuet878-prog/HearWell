@@ -317,10 +317,6 @@
     list-style: none;
   }
 
-  .journey-about > summary::-webkit-details-marker {
-    display: none;
-  }
-
   .journey-about > summary .journey-step-body {
     flex: 1;
     padding-top: 0;
@@ -1102,10 +1098,6 @@
     text-align: left;
     list-style: none;
     cursor: pointer;
-  }
-
-  .questionnaire-fold > summary::-webkit-details-marker {
-    display: none;
   }
 
   .questionnaire-fold > summary > span:not([class]), .answer-about-title {

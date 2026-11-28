@@ -179,7 +179,7 @@
 
   .care-steps {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
     margin: 0;
     padding: 0;
@@ -190,7 +190,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.625rem;
-    padding: 1.125rem;
+    padding: 1.125rem var(--card-x);
     border: 1px solid var(--color-line);
     border-radius: var(--radius-large);
     background-color: #fff;
@@ -228,7 +228,8 @@
     padding-block: 0.6rem;
   }
 
-  .care-drawing {
+  .care-drawing,
+  .import-drawing {
     display: block;
     width: 100%;
     max-width: 15rem;
@@ -236,7 +237,13 @@
     margin-bottom: 0.5rem;
   }
 
-  .care-drawing * {
+  .import-drawing {
+    max-width: 12rem;
+    margin: 0.5rem 0 0;
+  }
+
+  .care-drawing *,
+  .import-drawing * {
     fill: none;
     stroke: var(--color-primary);
     stroke-width: 2.4;
@@ -250,51 +257,24 @@
   .talk-tips .care-drawing .thick { stroke-width: 3; }
 
   .care-drawing .soft { fill: var(--color-pull); }
-  .care-drawing .thin { stroke-width: 1.6; }
-  .care-drawing .thick { stroke-width: 4; }
+  .care-drawing .thin,
+  .import-drawing .thin { stroke-width: 1.6; }
+  .care-drawing .thick,
+  .import-drawing .tap { stroke-width: 4; }
   .care-drawing .dot { fill: var(--color-primary); stroke: none; }
   .care-drawing .tube { stroke-width: 8; }
   .care-drawing .tube-in { stroke: var(--color-pull); stroke-width: 3.6; }
   .care-drawing .lens { fill: var(--color-pull); fill-opacity: 0.25; }
-  /* 怎麼戴上、拿下 (#504, the #503 drawings): the fingertips white under their lines, the aids'
-     parts deeper blue, and 分左右's marks and words. The fingertips reach past the frame on
-     purpose: keep the drawing's overflow hidden. */
   .care-drawing .paper { fill: #fff; stroke: none; }
   .care-drawing .part { fill: var(--color-aid-part); }
   .care-drawing .mark-right { fill: var(--color-aid-right); stroke: none; }
   .care-drawing .mark-left { fill: var(--color-primary); stroke: none; }
   .care-drawing text { fill: var(--color-primary); stroke: none; font-weight: 700; }
-  /* 看動作 (#519, the #520 mockup's B): wear-motion.js puts it under a drawing that moves. */
   .care-motion-play { margin-bottom: 0.5rem; }
 
-  /* #709 (the owner's mockup A, after Age UK East London's NHS App guide): each 從 iPhone 匯入
-     step's phone in the site's blue lines, the screen in pale blocks, the place to tap framed
-     thick with a fingertip under it. Its words are only a picture's: the step says them. */
-  .import-drawing {
-    display: block;
-    width: 100%;
-    max-width: 12rem;
-    height: auto;
-    margin-top: 0.5rem;
-  }
-
-  .import-drawing * {
-    fill: none;
-    stroke: var(--color-primary);
-    stroke-width: 2.4;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    vector-effect: non-scaling-stroke;
-  }
-
-  .import-drawing .frame,
-  .import-drawing .field { fill: #fff; }
+  .import-drawing :is(.frame, .field, .finger) { fill: #fff; }
   .import-drawing .soft { fill: var(--color-pull); stroke: none; }
-  .import-drawing .dot { fill: #fff; stroke-width: 1.6; }
-  .import-drawing .sheet { fill: #fff; stroke-width: 1.6; }
-  .import-drawing .thin { stroke-width: 1.6; }
-  .import-drawing .tap { stroke-width: 4; }
-  .import-drawing .finger { fill: #fff; }
+  .import-drawing :is(.dot, .sheet) { fill: #fff; stroke-width: 1.6; }
   .import-drawing text { stroke: none; fill: var(--color-primary); font-family: inherit; }
   .import-drawing .strong { font-weight: 700; }
   .import-drawing .dim { fill: var(--color-muted); }
@@ -338,29 +318,39 @@
     align-items: flex-start;
     gap: 0.75rem;
     height: 100%;
+    padding: 1rem 1.125rem;
   }
 
   .qa-topic-phrase {
     display: inline-block;
   }
 
-  .settings-group {
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
+  .settings-group,
+  .account-card,
+  .reminder-box {
     border: 1px solid var(--color-line);
     border-radius: var(--radius-large);
     background-color: #fff;
   }
 
-  .settings-row {
+  .settings-group {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .settings-row,
+  .sign-in-method {
     display: flex;
-    flex-direction: column;
-    justify-content: center;
     min-height: 4.25rem;
-    padding: 1rem 1.25rem;
+    padding: 1rem var(--card-x);
     border-bottom: 1px solid var(--color-line);
     background-color: #fff;
+  }
+
+  .settings-row {
+    flex-direction: column;
+    justify-content: center;
     overflow-wrap: anywhere;
   }
 
@@ -426,35 +416,9 @@
      name and state in the middle, the one thing to do with it on the right; at large text sizes
      the action drops under the words. */
   .sign-in-method {
-    display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.75rem;
-    min-height: 4.25rem;
-    padding: 1rem 1.25rem;
-    border-bottom: 1px solid var(--color-line);
-    background-color: #fff;
-  }
-
-  .sign-in-method-icon {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 2.6667rem;
-    height: 2.6667rem;
-    border-radius: 50%;
-    background-color: var(--color-brand-soft);
-  }
-
-  .sign-in-method-icon svg {
-    width: 1.5rem;
-    height: 1.5rem;
-    fill: none;
-    stroke: var(--color-primary);
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
   }
 
   /* Google's G and LINE's icon keep their own colours, on white with a thin frame (the #539
@@ -498,9 +462,6 @@
     align-items: center;
     gap: 0.7778rem;
     padding: 1.25rem;
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-large);
-    background-color: #fff;
   }
 
   .account-avatar {
@@ -546,9 +507,6 @@
 
   .reminder-box {
     padding: 1.25rem;
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-large);
-    background-color: #fff;
   }
 
   .reminder-head {
@@ -584,16 +542,6 @@
     height: var(--spacing-touch);
     border-radius: 50%;
     background-color: #fff;
-  }
-
-  .reminder-bell svg {
-    width: 1.5rem;
-    height: 1.5rem;
-    fill: none;
-    stroke: var(--color-primary);
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
   }
 
   /* While on, a small blue round tick at the bell's bottom right. */
@@ -634,15 +582,7 @@
   }
 
   .continue-notice-icon {
-    flex: none;
-    width: 1.5rem;
-    height: 1.5rem;
     margin-top: 0.125rem;
-    fill: none;
-    stroke: var(--color-primary);
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
   }
 
   .continue-notice a {
@@ -652,14 +592,6 @@
 
   .questionnaire-icon {
     position: relative;
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 2.6667rem;
-    height: 2.6667rem;
-    border-radius: 50%;
-    background-color: var(--color-brand-soft);
   }
 
   /* The ring a hovered card's icon sends out once (#141); invisible at rest. */
@@ -670,17 +602,6 @@
     border-radius: 50%;
     box-shadow: 0 0 0 0.25rem rgba(31, 78, 140, 0.4);
     opacity: 0;
-  }
-
-  /* E (#454): the brand blue on the pale blue circle, as the action cards' icons. */
-  .questionnaire-icon svg {
-    width: 1.5rem;
-    height: 1.5rem;
-    fill: none;
-    stroke: var(--color-primary);
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
   }
 
   /* Audiogram list thumbnail (spec phase9_ui_refresh_4c_audiogram_thumbnails.md 4.1). */
@@ -813,37 +734,6 @@
     overflow-wrap: anywhere;
   }
 
-  @media print {
-    .health-report .report-answers > ol {
-      display: block !important;
-    }
-
-    .health-report .report-answers::details-content {
-      content-visibility: visible;
-    }
-
-    /* On paper the answers read as before the pages tidy-up: no box, the browser's own marker. */
-    .health-report .report-answers.dropdown-box {
-      border: 0;
-      background: none;
-    }
-
-    .health-report .report-answers.dropdown-box > summary {
-      display: list-item;
-      padding: 0.5rem 0;
-      background: none;
-      list-style: revert;
-    }
-
-    .health-report .report-answers.dropdown-box > summary::after {
-      content: none;
-    }
-
-    .health-report .report-answers.dropdown-box > :not(summary) {
-      margin-inline: 0;
-    }
-  }
-
   /* #314 (ADR 0024): on screen the report folds by part. #471 (mockup #470 B): each fold is a
      list row (E), its icon, its title and the summary line under it in the muted grey, a blue
      chevron at the end, a thin line under it; what opens below is flat. Its row already names
@@ -907,8 +797,6 @@
       margin-top: 0;
     }
 
-    /* Visually hidden on screen (summary shows the same title), kept in the accessibility tree
-       for heading navigation and shown on paper. */
     .report-fold-body > section:first-child > :is(h2, h3):first-child {
       position: absolute;
       width: 1px;
@@ -920,27 +808,7 @@
       white-space: nowrap;
       border: 0;
     }
-  }
 
-  @media print {
-    .health-report .report-fold,
-    .health-report .report-fold::details-content,
-    .health-report .report-fold-body {
-      display: contents;
-    }
-
-    .health-report .report-fold::details-content {
-      content-visibility: visible;
-    }
-
-    .health-report .report-fold > summary {
-      display: none;
-    }
-  }
-
-  /* #315: on screen a report table's columns take the room their text needs, and neither a date
-     nor a column's name breaks. Paper keeps its equal columns. */
-  @media screen {
     .health-report .table {
       table-layout: auto;
     }
@@ -949,11 +817,6 @@
       white-space: nowrap;
     }
 
-    /* Where a table does not fit (16rem, about what the four columns need: 200% text on a
-       phone, or a 320px phone), each record stacks into a block of its own: each value after its
-       column's name, a line between two records. The header row stays for screen readers only,
-       and the tables' role attributes keep them tables there (Safari drops a table's semantics
-       when its display changes); the names in front of the values are not read. */
     .health-report .report-fold-body {
       container-type: inline-size;
     }
@@ -983,7 +846,6 @@
         border-top: 1px solid var(--color-line);
       }
 
-      /* The value goes beside its name, or whole onto the next line when it does not fit. */
       .health-report .table > tbody > tr > td {
         display: flex;
         flex-wrap: wrap;
@@ -999,6 +861,54 @@
         font-size: 1rem;
         font-weight: 700;
       }
+    }
+  }
+
+  @media print {
+    .health-report .report-answers > ol {
+      display: block !important;
+    }
+
+    .health-report :is(.report-answers, .report-fold)::details-content {
+      content-visibility: visible;
+    }
+
+    .health-report .report-answers.dropdown-box {
+      border: 0;
+      background: none;
+    }
+
+    .health-report .report-answers.dropdown-box > summary {
+      display: list-item;
+      padding: 0.5rem 0;
+      background: none;
+      list-style: revert;
+    }
+
+    .health-report .report-answers.dropdown-box > summary::after {
+      content: none;
+    }
+
+    .health-report .report-answers.dropdown-box > :not(summary) {
+      margin-inline: 0;
+    }
+
+    .health-report .report-fold,
+    .health-report .report-fold::details-content,
+    .health-report .report-fold-body {
+      display: contents;
+    }
+
+    .health-report .report-fold > summary {
+      display: none;
+    }
+
+    .health-report .level-badge {
+      padding: 0 0.4rem;
+      border: 2px solid currentColor;
+      border-radius: var(--radius-small);
+      background: none;
+      color: inherit;
     }
   }
 }

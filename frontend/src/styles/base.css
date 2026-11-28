@@ -1,6 +1,6 @@
 /* Apple-inspired gallery tokens adapted for 65+ readers (1rem = 18px, WCAG AA/AAA, ADR 0007). */
 @theme static {
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC",
+  --font-sans: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC",
     "Microsoft JhengHei", Roboto, Helvetica, Arial, sans-serif;
   --color-primary: #0066cc;
   --color-primary-hover: #0052a3;
@@ -92,6 +92,13 @@
   --icon-chevron-up: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 15l6-6 6 6'/%3E%3C/svg%3E");
   --warning-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v6M12 16.5v.5'/%3E%3C/svg%3E");
   --icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}
+
+:root {
+  --card-x: min(1.5rem, 4vw);
+  --tile-x: min(1rem, 4vw);
+  --tile-l: max(var(--tile-x), env(safe-area-inset-left));
+  --tile-r: max(var(--tile-x), env(safe-area-inset-right));
 }
 
 /* Restore the element defaults the site used before Preflight. Named components follow as
@@ -265,7 +272,8 @@
     --btn-padding-y: 0.5rem;
     --btn-font-size: var(--text-button);
   }
-  .btn-primary {
+  .btn-primary,
+  .btn-hero {
     --btn-color: #fff;
     --btn-bg: var(--color-primary);
     --btn-border-color: transparent;
@@ -589,22 +597,26 @@
     padding-left: 2.75rem;
     font-weight: 700;
   }
-  .alert-warning::before, .alert-danger::before {
+  .alert-warning::before, .alert-danger::before, .field-error::before, .error-box::before {
     content: "";
-    position: absolute;
-    top: 1.15rem;
-    left: 1rem;
     width: 1.25rem;
     height: 1.25rem;
     background-color: currentColor;
     -webkit-mask: var(--warning-mark) center / contain no-repeat;
     mask: var(--warning-mark) center / contain no-repeat;
   }
+  .alert-warning::before, .alert-danger::before {
+    position: absolute;
+    top: 1.15rem;
+    left: 1rem;
+  }
   .alert-warning { color: var(--color-mild); background-color: var(--color-mild-bg); border-color: var(--color-mild-bg-deep); }
   .alert-danger { color: var(--color-severe); background-color: var(--color-severe-bg); border-color: var(--color-severe-bg-deep); }
   .list-unstyled { padding-left: 0; list-style: none; }
 
-  .visually-hidden, .visually-hidden-focusable:not(:focus):not(:focus-within) {
+  .visually-hidden,
+  .visually-hidden-focusable:not(:focus):not(:focus-within),
+  .apple-settings-page > .bird-dialogue {
     width: 1px !important;
     height: 1px !important;
     padding: 0 !important;
@@ -615,7 +627,8 @@
     border: 0 !important;
   }
   .visually-hidden:not(caption),
-  .visually-hidden-focusable:not(:focus):not(:focus-within):not(caption) {
+  .visually-hidden-focusable:not(:focus):not(:focus-within):not(caption),
+  .apple-settings-page > .bird-dialogue {
     position: absolute !important;
   }
   .visually-hidden *, .visually-hidden-focusable:not(:focus):not(:focus-within) * {

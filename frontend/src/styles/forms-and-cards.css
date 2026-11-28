@@ -51,7 +51,7 @@
     gap: 0.75rem;
     min-height: 4.75rem;
     margin: 0;
-    padding: 1.125rem 1.25rem;
+    padding: 1.125rem min(1.25rem, 4vw);
     border: 1px solid var(--color-line);
     border-radius: var(--radius-large);
     background-color: #fff;
@@ -114,7 +114,9 @@
 
   /* Action card: a link-card that leads somewhere else (report, share, home), with its icon in a
      pale blue circle in front. */
-  .action-card-icon {
+  .action-card-icon,
+  .sign-in-method-icon,
+  .questionnaire-icon {
     display: flex;
     flex: none;
     align-items: center;
@@ -122,10 +124,21 @@
     width: 2.6667rem;
     height: 2.6667rem;
     border-radius: 50%;
+    background-color: var(--color-brand-soft);
+  }
+
+  .action-card-icon {
     background-color: var(--color-surface);
   }
 
-  .action-card-icon svg {
+  .action-card-icon svg,
+  .sign-in-method-icon svg,
+  .reminder-bell svg,
+  .questionnaire-icon svg,
+  .chapter-tile svg,
+  .continue-notice-icon,
+  .site-account-item svg {
+    flex: none;
     width: 1.5rem;
     height: 1.5rem;
     fill: none;
@@ -272,7 +285,8 @@
      fields stay on these two pages; the rest of the site keeps the plain .form-control. #471
      (mockup #470 D1 B) took away the banner and the card laid over it: the form is on the white
      page under a plain title. */
-  .auth-form label { font-weight: 700; color: var(--color-heading); }
+  .auth-form label,
+  .register-form label { font-weight: 700; color: var(--color-heading); }
   .auth-field:focus-within label { color: var(--color-primary); }
   .auth-field:has([aria-invalid="true"]) label { color: var(--color-severe); }
   /* Twice the width of the site's field edge (#272 gave every field its colour). */
@@ -302,7 +316,7 @@
      (double text size, a narrow phone), so what is seen keeps the order Tab goes in. In the row
      it is the box's height. */
   .password-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-  .password-row > .auth-input { flex: 1 1 12rem; min-width: 0; }
+  .password-row > .auth-input { flex: 1 1 10.5rem; min-width: 0; }
   .password-row > .password-toggle { flex: none; }
   /* #332 (spec #326 D5): the eye beside 顯示／隱藏, the size of the words, on their line. */
   .password-toggle > svg {
@@ -656,12 +670,6 @@
     margin: -0.6rem 0;
     color: var(--color-primary);
     text-decoration-line: underline;
-  }
-
-  /* Register form: labels bold, each field's help in the muted grey, at the body size (#357). */
-  .register-form label {
-    font-weight: 700;
-    color: var(--color-heading);
   }
 
   .field-help {

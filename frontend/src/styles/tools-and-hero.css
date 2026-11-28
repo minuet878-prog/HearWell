@@ -698,19 +698,6 @@
     margin-left: 0.3333rem;
     stroke-width: 2.5;
   }
-
-  .btn-hero {
-    --btn-color: #fff;
-    --btn-bg: var(--color-primary);
-    --btn-border-color: transparent;
-    --btn-hover-color: #fff;
-    --btn-hover-bg: var(--color-primary-hover);
-    --btn-hover-border-color: transparent;
-    --btn-focus-ring: rgba(0, 102, 204, 0.4);
-    --btn-active-color: #fff;
-    --btn-active-bg: var(--color-primary-active);
-    --btn-active-border-color: transparent;
-  }
 }
 
 /* #753 (spec #741 P3, P4; the canvas's ProScreening): 幫我選 in the bird's bubble, and the

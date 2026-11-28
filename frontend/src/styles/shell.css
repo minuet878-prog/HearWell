@@ -14,15 +14,8 @@
     font-weight: 700;
   }
   .field-error::before, .error-box::before {
-    content: "";
     flex: none;
-    width: 1.25rem;
-    height: 1.25rem;
     margin-top: 0.15rem;
-    background-color: currentColor;
-    /* Prefixed too: iPhones before iOS 15.4 only read -webkit-mask. */
-    -webkit-mask: var(--warning-mark) center / contain no-repeat;
-    mask: var(--warning-mark) center / contain no-repeat;
   }
 
   /* The first keyboard stop bypasses shared navigation. */
@@ -43,6 +36,7 @@
      and stays clickable there. Without JavaScript nothing floats, so it scrolls away with the
      page. */
   .site-header {
+    container-type: inline-size;
     background-color: transparent;
     color: var(--color-primary);
     /* viewport-fit=cover (layout.html) lets the page run under the iPhone's status bar; the
@@ -352,6 +346,18 @@
     min-width: 0;
   }
 
+  @container (width < 10.75rem) {
+    .site-back + .site-brand {
+      display: none;
+    }
+  }
+
+  @container (width < 13rem) {
+    .site-header-bar:has(.site-login) .site-back + .site-brand {
+      display: none;
+    }
+  }
+
   @media (max-width: 47.99em) {
     .site-header[data-scrolled] .site-brand {
       opacity: 0;
@@ -452,14 +458,8 @@
   }
 
   .site-account-item svg {
-    flex: none;
     width: 1.3333rem;
     height: 1.3333rem;
-    fill: none;
-    stroke: var(--color-primary);
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
   }
 
   /* The owner's pick: 登出 in the dark red of the delete buttons. */
@@ -496,7 +496,6 @@
 
   .site-login {
     flex: none;
-    min-height: var(--spacing-touch);
     padding: 0.25rem 1.25rem;
     border-width: 1.5px;
     border-radius: var(--radius-pill);
