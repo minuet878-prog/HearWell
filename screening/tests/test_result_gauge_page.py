@@ -21,7 +21,7 @@ TAIPEI = timezone.get_fixed_timezone(8 * 60)
 BLOCK = re.compile(
     r'<div class="result-banner result-banner-([a-z_]+)">(.*?)<section class="score-explain"', re.S
 )
-# The unified horizontal scale's bands and dots (Apple 5-tile redesign).
+# The unified horizontal scale's bands and dots (five-band layout).
 BAND = re.compile(
     r'<span class="score-ruler-band score-ruler-band-([a-z_]+)([^"]*)" style="width: [\d.]+%">'
 )
@@ -85,8 +85,8 @@ class ResultGaugePageTests(TestCase):
             ],
         )
         self.assertIn(
-            '<p class="apple-hero-score" aria-hidden="true">'
-            '12<span class="apple-hero-score-unit">分</span></p>',
+            '<p class="band-hero-score" aria-hidden="true">'
+            '12<span class="band-hero-score-unit">分</span></p>',
             block,
         )
         self.assertIn('<p class="result-level-short" aria-hidden="true">輕到中度</p>', block)

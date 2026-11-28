@@ -167,7 +167,7 @@ class ScoreExplainTests(TestCase):
         )
         # Only one open at a time where the browser can (details name).
         self.assertEqual(main.count('name="score-impact"'), 2)
-        # In Apple 5-tile order: Tile 2 first step, Tile 3 next step, Tile 4 impact parts + caveat.
+        # In five-band order: Band 2 first step, Band 3 next step, Band 4 impact parts + caveat.
         order = [
             hhie_s.NEXT_STEPS["mild_to_moderate"][0]["text"],
             "建議您下一步",

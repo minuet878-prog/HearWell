@@ -3,7 +3,7 @@
 
 {% block title %}我的紀錄｜聽伴{% endblock %}
 
-{% block main_class %}apple-page{% endblock %}
+{% block main_class %}band-page{% endblock %}
 
 {% block extra_head %}
 {# Before the first paint: a slow page whose switch is not parsed yet skips the pill's slide (#334). #}
@@ -16,8 +16,8 @@
 {% endblock %}
 
 {% block body %}
-<section class="apple-tile apple-tile-first apple-tile-center">
-    <div class="apple-tile-in">
+<section class="band-tile band-tile-first band-tile-center">
+    <div class="band-tile-in">
         {% include "screening/bird_dialogue.html" with title="我的紀錄" %}
         {% include "screening/records_switch.html" with side="questionnaires" %}
         {% if questionnaires|length > 1 %}
@@ -61,9 +61,9 @@
 </section>
 
 {% if ioi_ha_chart or trend_chart %}
-<section class="apple-tile apple-tile-white">
-    <div class="apple-tile-in">
-        <div class="apple-surface-card">
+<section class="band-tile band-tile-white">
+    <div class="band-tile-in">
+        <div class="band-surface-card">
             {% if ioi_ha_chart %}
             {% include "screening/ioi_ha_chart.html" with chart=ioi_ha_chart %}
             {% elif trend_chart %}
@@ -74,8 +74,8 @@
 </section>
 {% endif %}
 
-<section class="apple-tile apple-tile-parchment">
-    <div class="apple-tile-in">
+<section class="band-tile band-tile-parchment">
+    <div class="band-tile-in">
         {% if submissions %}
         <h2 id="records-title" class="h4">歷史</h2>
         {% if current.definition.records_note %}<p>{{ current.definition.records_note }}</p>{% endif %}
@@ -89,7 +89,7 @@
         </details>
         {% endif %}
         {% endif %}
-        <div class="apple-stack mt-6">
+        <div class="band-stack mt-6">
             {% if not submissions or user_state.retest_due %}{% include "screening/records_report_row.html" %}{% endif %}
             <a class="link-card action-card" href="{% url 'share_report' %}">
                 {% include "screening/action_icon.html" with icon="share" %}
@@ -114,9 +114,9 @@
 </section>
 
 {% if submissions and not user_state.retest_due %}
-<section class="apple-tile apple-tile-dark apple-tile-center">
-    <div class="apple-tile-narrow">
-        <p class="apple-lead mt-0">整理問卷分數與趨勢，帶去看診或給家人參考</p>
+<section class="band-tile band-tile-dark band-tile-center">
+    <div class="band-tile-narrow">
+        <p class="band-lead mt-0">整理問卷分數與趨勢，帶去看診或給家人參考</p>
         <a class="btn btn-primary btn-lg w-full mt-6 mb-4" href="{% url 'health_report' %}">看／印聽力報告</a>
     </div>
 </section>

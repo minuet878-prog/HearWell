@@ -2,27 +2,27 @@
 {% load custom_filters %}
 
 
-{% block main_class %}apple-page{% endblock %}
+{% block main_class %}band-page{% endblock %}
 
 {% block body %}
 {# #397 (spec #396, prototype #373 C): the urgent answer first. The owner's call (2026-10-27): then the topics, then 大家常問. #}
-<div class="apple-tile apple-tile-first">
-<div class="apple-tile-in">
+<div class="band-tile band-tile-first">
+<div class="band-tile-in">
 {% include "screening/bird_dialogue.html" with lead="qa_home"|page_lead title="問答小助手" %}
 {% include "screening/qa/urgent_box.html" %}
 </div>
 </div>
-<div class="apple-tile apple-tile-white">
-<div class="apple-tile-in">
-<h2 class="h4 apple-section-title">依主題找</h2>
+<div class="band-tile band-tile-white">
+<div class="band-tile-in">
+<h2 class="h4 band-section-title">依主題找</h2>
 {# #398: each topic is a page of its questions. #}
 {% include "screening/qa/topic_tiles.html" %}
 </div>
 </div>
-<div class="apple-tile apple-tile-parchment">
-<div class="apple-tile-in">
-<h2 class="h4 apple-section-title">大家常問</h2>
-<ul class="list-unstyled mb-0 apple-stack">
+<div class="band-tile band-tile-parchment">
+<div class="band-tile-in">
+<h2 class="h4 band-section-title">大家常問</h2>
+<ul class="list-unstyled mb-0 band-stack">
     {% for faq in popular %}
     {% include "screening/qa/question_link.html" %}
     {% endfor %}

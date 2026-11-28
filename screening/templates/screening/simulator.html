@@ -2,7 +2,7 @@
 {% load static custom_filters %}
 
 
-{% block main_class %}apple-page{% endblock %}
+{% block main_class %}band-page{% endblock %}
 
 {% block extra_head %}
 <script type="module" src="{% static 'screening/frontend/simulator.js' %}"></script>
@@ -10,10 +10,10 @@
 
 {% block body %}
 {# #487 (spec #484, the #485 mockup E1 + V1, ADR 0053): the degrees, the dark player and the hint are React's; without JavaScript the sentences and the hint are here instead. #}
-<section class="apple-tile apple-tile-dark apple-tile-center">
-<div class="apple-tile-narrow">
+<section class="band-tile band-tile-dark band-tile-center">
+<div class="band-tile-narrow">
 {% include "screening/bird_dialogue.html" with lead="hearing_loss_simulator"|page_lead title="聽損模擬" %}
-<p class="apple-lead">聽聽看他聽到的聲音：選一種程度，按播放，播放時可以切到「正常聽」比一比。</p>
+<p class="band-lead">聽聽看他聽到的聲音：選一種程度，按播放，播放時可以切到「正常聽」比一比。</p>
 {{ data|json_script:"simulator-data" }}
 <div id="simulator"></div>
 <noscript>
@@ -31,10 +31,10 @@
 </noscript>
 </div>
 </section>
-<section class="apple-tile apple-tile-parchment">
-<div class="apple-tile-in">
-<h2 class="h4 apple-section-title">接下來</h2>
-<ul class="list-unstyled text-balance apple-grid-2 m-0">
+<section class="band-tile band-tile-parchment">
+<div class="band-tile-in">
+<h2 class="h4 band-section-title">接下來</h2>
+<ul class="list-unstyled text-balance band-grid-2 m-0">
     <li><a class="link-card action-card" href="{% url 'family_talk' %}">
         {% include "screening/action_icon.html" with icon="family" %}
         <span class="link-card-body">
