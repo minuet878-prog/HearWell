@@ -3,15 +3,20 @@
 
 {% block title %}意見回饋｜聽伴{% endblock %}
 
+{% block main_class %}apple-page{% endblock %}
+
 {% block extra_head %}
 <script defer src="{% static 'screening/password-count.js' %}"></script>
 {% endblock %}
 
 {% block body %}
 {# Spec #633 (#636), C6: one pale anonymous-storage line above the form, urgent box below the submit button. #}
+<div class="apple-tile apple-tile-first">
+<div class="apple-tile-in">
 <div class="narrow-form">
     {% include "screening/bird_dialogue.html" with lead="feedback"|page_lead title="意見回饋" %}
     <p class="text-(--color-muted) mb-4">內容匿名保存 90 天</p>
+    <div class="apple-form-box">
     {# #637: refused, in the login page's red box above the form; the words stay in the box. #}
     {% if too_many == "hour" %}<div class="error-box" role="alert">{{ too_many_an_hour }}</div>{% endif %}
     {% if too_many == "day" %}<div class="error-box wrap-anywhere" role="alert"><span>今天收到的意見太多了，請明天再試，或寫信到 <a class="inline-link" href="mailto:hearwellweb@gmail.com">hearwellweb@gmail.com</a>。您寫的字還在下面。</span></div>{% endif %}
@@ -39,6 +44,9 @@
         </div>
         <button type="submit" class="btn btn-primary btn-lg w-full">送出</button>
     </form>
-    {% include "screening/qa/urgent_box.html" %}
+    </div>
+    <div class="mt-6">{% include "screening/qa/urgent_box.html" %}</div>
+</div>
+</div>
 </div>
 {% endblock %}

@@ -10,12 +10,12 @@ from django.urls import reverse
 from screening.models import Answer, Category, Question, Questionnaire, Submission
 from screening.tests.helpers import consented_user, fake_definition, register
 
-ARC = re.compile(r'<path class="gauge-arc ([^"]+)" d="([^"]+)"')
-KNOB = re.compile(r'<circle class="gauge-knob" cx="([\d.]+)" cy="([\d.]+)"')
+BAND = re.compile(r'<span class="score-ruler-band ([^"]+)" style="width: ([\d.]+)%"></span>')
+DOT = re.compile(r'<span class="score-ruler-dot" style="left: ([\d.]+)%"></span>')
 
 
 def result_box(page):
-    """The result box: the gauge, the score, the level and the line against last time."""
+    """The result box: score, level, unified horizontal scale and line against last time."""
     return page[page.index('<div class="result-banner') : page.index('<section class="hero-card"')]
 
 
@@ -71,19 +71,12 @@ class GaugeTests(TestCase):
         return self.client.get(reverse("result", args=[submission.id])).content.decode()
 
     def test_the_knob_is_where_the_score_is_on_the_arc(self):
-        # The canvas's own drawing: 12 of 40 sits at (86.1, 49.7); 0 and 40 at the arc's feet,
-        # half the full score at its top.
-        for total, knob in (
-            (12, ("86.1", "49.7")),
-            (0, ("35.0", "150.0")),
-            (20, ("159.0", "26.0")),
-            (40, ("283.0", "150.0")),
-        ):
+        # Unified horizontal scale: dot sits at score / ceiling %.
+        for total, percent in ((12, "30.00"), (0, "0.00"), (20, "50.00"), (40, "100.00")):
             with self.subTest(total=total):
-                self.assertEqual(KNOB.findall(self._get(self._hhie_s(total))), [knob])
+                self.assertEqual(DOT.findall(self._get(self._hhie_s(total))), [percent])
 
     def test_each_level_s_arc_runs_between_its_thresholds(self):
-        # Two levels of 10 and 20 meet at the top: each arc stops a little short of it.
         questionnaire = Questionnaire.objects.create(questionnaire_name="假問卷", code="fake-level")
         question = Question.objects.create(
             questionnaire=questionnaire, question_text="第一題", question_number=1
@@ -96,26 +89,20 @@ class GaugeTests(TestCase):
         with register(definition):
             page = self._get(self._submit(questionnaire, [question], [5]))
         self.assertEqual(
-            ARC.findall(page),
+            BAND.findall(page),
             [
-                (
-                    "gauge-arc-low gauge-arc-current play-once-gauge",
-                    "M35.0 150.0A124 124 0 0 1 154.3 26.1",
-                ),
-                ("gauge-arc-high", "M163.7 26.1A124 124 0 0 1 283.0 150.0"),
+                ("score-ruler-band-low score-ruler-band-current", "50.00"),
+                ("score-ruler-band-high", "50.00"),
             ],
         )
-        # The definition's own top score at the scale's end.
-        self.assertIn('<span class="gauge-end">0</span><span class="gauge-end">20</span>', page)
+        self.assertIn("分數尺從 0 到 20 分，您 5 分", page)
 
     def test_hhia_s_uses_its_own_thresholds(self):
-        # HHIA-S's own definition, not HHIE-S's (same numbers, but read independently).
         page = self._get(self._submit(self.hhia_s, self.hhia_questions, [4, 4, 2, 2] + [0] * 6))
-        self.assertEqual(KNOB.findall(result_box(page)), [("86.1", "49.7")])
-        self.assertIn('<span class="gauge-end">40</span>', page)
+        self.assertEqual(DOT.findall(result_box(page)), ["30.00"])
+        self.assertIn("分數尺從 0 到 40 分", page)
 
     def test_second_of_two_levels_sharing_a_colour_is_the_deeper_shade(self):
-        # THI's five levels in three colours: five arcs, not three.
         questionnaire = Questionnaire.objects.create(questionnaire_name="假問卷", code="fake-shade")
         question = Question.objects.create(
             questionnaire=questionnaire, question_text="第一題", question_number=1
@@ -129,11 +116,11 @@ class GaugeTests(TestCase):
         with register(definition):
             page = self._get(self._submit(questionnaire, [question], [4]))
         self.assertEqual(
-            [classes for classes, _ in ARC.findall(page)],
+            [classes for classes, _ in BAND.findall(page)],
             [
-                "gauge-arc-normal",
-                "gauge-arc-normal gauge-arc-deep",
-                "gauge-arc-severe gauge-arc-current play-once-gauge",
+                "score-ruler-band-normal",
+                "score-ruler-band-normal score-ruler-band-deep",
+                "score-ruler-band-severe score-ruler-band-current",
             ],
         )
 
@@ -141,23 +128,20 @@ class GaugeTests(TestCase):
         submission = self._submit(self.unknown, [self.unknown_question], [4])
         with self.assertLogs("screening.scoring", "ERROR"):
             page = self._get(submission)
-        self.assertNotIn('class="gauge"', page)
+        self.assertNotIn('class="score-ruler"', page)
 
     def test_no_gauge_when_the_score_is_outside_the_thresholds(self):
-        # HHIE-S has thresholds, but 10 points an item (100) is out of range: 「無法判讀」.
         submission = self._submit(self.hhie_s, self.hhie_questions, [10] * 10)
         with self.assertLogs("screening.scoring", "ERROR"):
             page = self._get(submission)
         self.assertIn(
             '<h2 class="result-block-level" aria-describedby="result-score">無法判讀</h2>', page
         )
-        self.assertNotIn('class="gauge"', page)
+        self.assertNotIn('class="score-ruler"', page)
 
     def test_gauge_is_hidden_from_assistive_technology(self):
         page = self._get(self._hhie_s(12))
-        self.assertIn('<svg class="gauge-arcs" viewBox="0 0 318 164" aria-hidden="true"', page)
-        self.assertIn('<span class="gauge-ends" aria-hidden="true">', page)
-        # The level and score text, read normally, stay outside the hidden drawing.
+        self.assertIn('<div class="score-ruler" aria-hidden="true">', page)
         self.assertIn(
             '<h2 class="result-block-level visually-hidden" aria-describedby="result-score">'
             "輕度到中度影響</h2>",

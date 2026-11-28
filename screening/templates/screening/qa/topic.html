@@ -3,6 +3,7 @@
 
 {% block title %}{{ name }}｜問答小助手｜聽伴{% endblock %}
 
+{% block main_class %}apple-page apple-doc-page{% endblock %}
 {% block body %}
 {# #398 (spec #396, prototype #373): a topic's questions, each on its own answer page. #}
 <p class="mt-2"><a href="{% url 'qa_home' %}"><span aria-hidden="true">‹</span> 回問答小助手</a></p>

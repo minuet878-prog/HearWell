@@ -28,21 +28,6 @@
     line-height: 1.4;
   }
 
-  /* With the gauge: the score as large as ever, the level's short name large (P11). */
-  .gauge-score-line {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    column-gap: 0.3em;
-  }
-
-  .gauge-score {
-    font-size: 2.6667rem;
-    font-weight: 700;
-    line-height: 1.05;
-    font-variant-numeric: tabular-nums;
-  }
-
   .result-level-short {
     margin: 0;
     font-size: var(--text-page-title);
@@ -50,75 +35,18 @@
     line-height: 1.3;
   }
 
-  /* #750 (spec #741 acceptance 48, canvas ProResult): the gauge and the score and the level in
-     words. Kept tight so the 建議下一步's button stays on a phone's first screen (the owner's pick
-     A, 2026-11-16). */
-  /* Its corners stay a 提示框's (ADR 0043 P3). */
-  .result-banner:has(> .result-gauge-row) {
-    padding: 0.625rem 1rem;
-  }
-
-  /* All of it in the level's text colour, the canvas's, not the heading's of other blocks. */
-  .result-banner > div:is(.result-gauge-row, .result-since-last) {
-    color: inherit;
-  }
-
-  /* The owner (2026-11-21, 黃色卡片用置中): all of it in the middle, the gauge, under it the score
-     and the level's short name, then the tag against last time and a changed level; the bars
-     stay full width, their names left and their scores right. */
-  .result-gauge-row {
-    container-type: inline-size;
-    text-align: center;
-  }
-
-  .result-gauge-row > .gauge {
-    width: 12rem;
-    max-width: 100%;
-    margin-inline: auto;
-  }
-
-  .result-gauge-row .gauge-score-line {
-    justify-content: center;
-  }
-
-  .result-banner:has(> .result-gauge-row) .result-since-last {
-    text-align: center;
-  }
-
-  .result-banner:has(> .result-gauge-row) .result-bars {
-    text-align: start;
-  }
-
-  /* Where the gauge has its full 12rem, the score sits inside its bowl, as the canvas's: its line
-     pulled up over the gauge to stop above the scale's ends (1.2rem, .gauge-ends), and the level
-     under the gauge. At 200% text the bowl is too small for it: the score goes under the gauge. */
-  @container (min-width: 12rem) {
-    .result-gauge-row .gauge-score-line {
-      margin-top: -4rem;
-    }
-
-    .result-gauge-row .result-level-short {
-      margin-top: 1.2rem;
-    }
-  }
-
-  /* The green line on top of a saved record's result page: just done (ADR 0028's green). */
   .result-saved {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    /* Close under the header, as the canvas's, into the page's top margin. */
-    margin: -0.75rem 0 0;
-    padding: 0.25rem 0.75rem;
-    border-radius: var(--radius-medium);
+    justify-content: center;
+    gap: 0.375rem;
+    margin: 0 auto 1rem;
+    padding: 0.25rem 0.875rem;
+    border-radius: var(--radius-pill);
     background-color: var(--color-normal-bg);
     color: var(--color-normal);
-    font-weight: 700;
-  }
-
-  /* The done pages' (spec #741's 實作中本人補充), under the bird's bubble: a paragraph's gap. */
-  .bird-dialogue + .result-saved {
-    margin: 0 0 1rem;
+    font-size: 1rem;
+    font-weight: 600;
   }
 
   .result-saved svg {
@@ -159,62 +87,26 @@
     font-weight: 700;
   }
 
-  /* Last time's total and this one's as bars, each its share of the full score: last time's
-     outlined, this one's solid, both in this level's colour. */
-  .result-bars {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0.125rem 0.625rem;
-    margin-top: 0.125rem;
-  }
-
-  .result-bar {
-    height: 0.8889rem;
-    border-radius: var(--radius-pill);
-    background-color: #fff;
-  }
-
-  .result-bar-fill {
-    display: block;
-    height: 100%;
-    border-radius: var(--radius-pill);
-    background-color: currentColor;
-  }
-
-  .result-bar-fill-last {
-    border: 2px solid currentColor;
-    background-color: color-mix(in srgb, currentColor 25%, #fff);
-  }
-
-  .result-bar-value {
-    font-weight: 700;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* Not graded: a 提示框's pale grey (P3), the words in the heading colour. */
-  /* An ungraded result's block (SSQ12-TW, SADL, IOI-HA): pale blue since the owner's 2026-11-28
-     pick (the result page mockup's 4A), no level's colour as it has no grade. */
   .result-summary {
-    padding: 1rem 1.25rem;
-    border-radius: var(--radius-medium);
-    background-color: var(--color-brand-soft);
+    padding: 0;
+    border-radius: 0;
+    background-color: transparent;
     color: var(--color-heading);
+    text-align: center;
   }
 
-  /* Its score on a bar from the scale's lowest to its highest: filled in the brand blue to the
-     score, a white dot ringed blue at it, the ends' words under it. */
   .result-scale {
-    margin-top: 1.25rem;
+    max-width: 31.1111rem;
+    margin: 2rem auto 0;
+    text-align: left;
   }
 
   .result-scale-bar {
     position: relative;
     display: block;
-    height: 0.75rem;
+    height: 0.7778rem;
     border-radius: 0.75rem;
-    background-color: #fff;
+    background-color: var(--color-chip-border);
   }
 
   .result-scale-fill {
@@ -228,9 +120,9 @@
   .result-scale-dot {
     position: absolute;
     top: 50%;
-    width: 1.25rem;
-    height: 1.25rem;
-    border: 0.1875rem solid var(--color-primary);
+    width: 1.5556rem;
+    height: 1.5556rem;
+    border: 0.3889rem solid var(--color-heading);
     border-radius: 50%;
     background-color: #fff;
     transform: translate(-50%, -50%);
@@ -240,8 +132,8 @@
     display: flex;
     justify-content: space-between;
     gap: 1rem;
-    margin-top: 0.5rem;
-    color: var(--color-muted);
+    margin-top: 0.625rem;
+    color: var(--color-ink-80);
     font-size: 1rem;
   }
 
@@ -256,44 +148,39 @@
 
   .result-one-line {
     margin: 1rem 0 0;
-    color: var(--color-heading);
+    font-size: 1.2778rem;
+    line-height: 1.55;
+    color: var(--color-body);
   }
 
-  /* The 2026-11-14 walkthrough (mockup 3A): a guest's advice to have the hearing checked, a bar
-     in its level's colour beside it. Not a card: nothing but its link is clickable. */
   .result-advice {
-    margin-top: 1rem;
-    padding: 0.75rem 1rem;
-    border-left: 0.3125rem solid var(--color-primary);
-    border-radius: var(--radius-small);
-    background-color: var(--color-surface);
+    margin-top: 1.25rem;
     color: var(--color-heading);
-    font-weight: 700;
   }
 
   .result-advice > p:first-child {
     margin-top: 0;
+    font-size: 1.2778rem;
+    line-height: 1.55;
+    color: var(--color-body);
   }
 
-  /* 這個分數怎麼算, open between the score block and the 建議下一步 (spec #741, the owner
-     2026-11-21, compare-impact.html's A): a titled part flat on the white page, no box
-     (ADR 0043). */
   .score-explain {
-    margin-top: 1.5rem;
+    margin-top: 0;
     color: var(--color-heading);
     overflow-wrap: anywhere;
   }
 
   .score-explain > .score-explain-advice {
-    margin-top: 1rem;
+    margin: 1rem 0 0;
+    font-size: 1.2778rem;
+    line-height: 1.55;
+    color: var(--color-body);
   }
 
-  /* The ruler: each level a band in its colour as the gauge's arcs (the score's level solid), a
-     white dot with a blue ring fixed at the score, 「您 N 分」 over it and the short names under
-     the bands. Drawn only; nothing moves or can be dragged. */
   .score-ruler {
     display: block;
-    margin: 0.75rem 0 0.25rem;
+    margin: 0;
   }
 
   .score-ruler-you-row {
@@ -307,21 +194,22 @@
 
   .score-ruler-you {
     flex: none;
-    color: var(--color-primary);
-    font-weight: 700;
+    color: var(--color-heading);
+    font-weight: 600;
     white-space: nowrap;
   }
 
   .score-ruler-track {
     position: relative;
     display: flex;
-    height: 0.875rem;
+    height: 0.7778rem;
+    gap: 0.1667rem;
   }
 
   .score-ruler-band {
     height: 100%;
     background-color: var(--color-normal);
-    opacity: 0.4;
+    opacity: 0.3;
   }
 
   .score-ruler-band:first-child {
@@ -329,14 +217,9 @@
     border-end-start-radius: var(--radius-pill);
   }
 
-  /* The last band: the dot comes after the bands. */
   .score-ruler-band:nth-last-child(2) {
     border-start-end-radius: var(--radius-pill);
     border-end-end-radius: var(--radius-pill);
-  }
-
-  .score-ruler-band + .score-ruler-band {
-    border-left: 2px solid #fff;
   }
 
   .score-ruler-band-mild_to_moderate {
@@ -347,9 +230,8 @@
     background-color: var(--color-severe);
   }
 
-  /* The higher of two levels sharing a colour (Definition.shade), as the gauge's. */
   .score-ruler-band-deep {
-    opacity: 0.6;
+    opacity: 0.52;
   }
 
   .score-ruler-band-current {
@@ -359,9 +241,10 @@
   .score-ruler-dot {
     position: absolute;
     top: 50%;
-    width: 1.375rem;
-    height: 1.375rem;
-    border: 0.1875rem solid var(--color-primary);
+    z-index: 2;
+    width: 1.5556rem;
+    height: 1.5556rem;
+    border: 0.3889rem solid var(--color-heading);
     border-radius: 50%;
     background-color: #fff;
     transform: translate(-50%, -50%);
@@ -369,9 +252,15 @@
 
   .score-ruler-names {
     display: flex;
-    margin-top: 0.5rem;
-    color: var(--color-body);
+    margin-top: 0.625rem;
+    color: var(--color-ink-80);
+    font-size: 1rem;
     text-align: center;
+  }
+
+  .score-ruler-names .is-current {
+    color: var(--color-heading);
+    font-weight: 600;
   }
 
   .score-ruler-names > span {
@@ -394,15 +283,21 @@
     margin-top: 0.5rem;
   }
 
+  .score-impact {
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-large);
+    background-color: #fff;
+  }
+
   .score-impact > summary {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem 0.75rem;
     min-height: var(--spacing-touch);
-    padding: 0.625rem 0.75rem;
-    border-radius: var(--radius-medium);
-    background-color: var(--color-surface);
+    padding: 1rem 1.25rem;
+    background-color: #fff;
     color: var(--color-heading);
     list-style: none;
     cursor: pointer;
@@ -418,16 +313,16 @@
     width: 1.25rem;
     height: 1.25rem;
     background-color: var(--color-primary);
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: var(--icon-chevron-down) center / contain no-repeat;
   }
 
   .score-impact[open] > summary {
     background-color: var(--color-brand-soft);
-    box-shadow: inset 0 0 0 0.1875rem var(--color-primary);
+    box-shadow: inset 0 -1px 0 var(--color-line);
   }
 
   .score-impact[open] > summary::after {
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 15l6-6 6 6'/%3E%3C/svg%3E");
+    mask-image: var(--icon-chevron-up);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -467,8 +362,8 @@
   }
 
   .score-impact-answers {
-    margin: 0.5rem 0 0.75rem;
-    padding-left: 1.25rem;
+    margin: 0;
+    padding: 0.75rem 1.25rem 1.25rem 2.25rem;
   }
 
   .score-impact-answers > li + li {
@@ -488,18 +383,6 @@
 
   .score-explain > .text-black {
     margin-top: 0.5rem;
-  }
-
-  .result-advice-normal {
-    border-left-color: var(--color-normal);
-  }
-
-  .result-advice-mild_to_moderate {
-    border-left-color: var(--color-mild);
-  }
-
-  .result-advice-severe {
-    border-left-color: var(--color-severe);
   }
 
   /* Pale blue, no frame: the 現在這一步's card (ADR 0043); only its button is clickable. */
@@ -529,12 +412,10 @@
     overflow-wrap: anywhere;
   }
 
-  /* #661 (the #657 mockup's result page B): the email 重測提醒 under the 現在這一步, white in a
-     pale blue frame, so it reads as its own box beside the card above it. */
   .result-reminder {
-    margin-top: 1rem;
-    padding: 1rem 1.125rem;
-    border: 2px solid var(--color-brand-soft);
+    margin-top: 0;
+    padding: 1.25rem;
+    border: 1px solid var(--color-line);
     border-radius: var(--radius-large);
     background-color: #fff;
   }
@@ -560,34 +441,25 @@
     stroke-linejoin: round;
   }
 
-  .result-list {
-    margin: 1.25rem 0 1.5rem;
-  }
-
-  /* 看完整說明 is a list row too (E): icon, title, arrow, a line above and below. */
   .result-details {
-    border-top: 1px solid var(--color-line);
-    border-bottom: 1px solid var(--color-line);
-  }
-
-  .result-list .result-details + .link-card {
-    border-top: 0;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-large);
+    background-color: #fff;
   }
 
   .result-rows-note {
     margin: 1rem 0 0.5rem;
   }
 
-  /* Its own container, as an action card is: at large text sizes the words drop under the icon
-     and the arrow stays on the icon's row, the same as the rows below it. */
   .result-details > summary {
     container-type: inline-size;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.75rem;
-    min-height: 4rem;
-    padding: 0.875rem 0.25rem;
+    min-height: 4.75rem;
+    padding: 1.125rem 1.25rem;
+    border-radius: var(--radius-large);
     color: var(--color-heading);
     list-style: none;
   }
@@ -618,11 +490,11 @@
     width: 1.5rem;
     height: 1.5rem;
     background-color: var(--color-primary);
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: var(--icon-chevron-down) center / contain no-repeat;
   }
 
   .result-details[open] .result-details-arrow {
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 15l6-6 6 6'/%3E%3C/svg%3E");
+    mask-image: var(--icon-chevron-up);
   }
 
   /* A fold changes colour only, never position (ADR 0006). */
@@ -642,7 +514,7 @@
   }
 
   .result-details-body {
-    padding: 0 0.25rem 1rem;
+    padding: 0 1.25rem 1.25rem;
     overflow-wrap: anywhere;
   }
 
@@ -937,16 +809,16 @@
     color: inherit;
   }
 
-  /* A list row that opens (E): the privacy notice's sections and the phones on 加到主畫面. The
-     row's words in the heading colour, a blue chevron at its end, down while folded and swapped
-     (not turned) for an up one when open, so nothing moves (ADR 0006); a thin line under each
-     row and over the first. */
   .fold-rows {
-    border-top: 1px solid var(--color-line);
+    display: grid;
+    gap: 0.75rem;
   }
 
   .fold-row {
-    border-bottom: 1px solid var(--color-line);
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-large);
+    background-color: #fff;
   }
 
   .fold-row > summary {
@@ -956,7 +828,7 @@
     align-items: center;
     gap: 0.75rem;
     min-height: 3.75rem;
-    padding: 0.75rem 0.25rem;
+    padding: 0.875rem 1.25rem;
     color: var(--color-heading);
     font-weight: 700;
     list-style: none;
@@ -974,11 +846,11 @@
     height: 1.5rem;
     margin-left: auto;
     background-color: var(--color-primary);
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: var(--icon-chevron-down) center / contain no-repeat;
   }
 
   .fold-row[open] > summary::after {
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 15l6-6 6 6'/%3E%3C/svg%3E");
+    mask-image: var(--icon-chevron-up);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -1021,8 +893,14 @@
     }
   }
 
+  .fold-row[open] > summary {
+    border-bottom: 1px solid var(--color-line);
+    background-color: var(--color-brand-soft);
+    color: var(--color-primary);
+  }
+
   .fold-row-body {
-    padding: 0 0.25rem 1rem;
+    padding: 1rem 1.25rem 1.25rem;
   }
 
   .fold-row-body > :last-child {

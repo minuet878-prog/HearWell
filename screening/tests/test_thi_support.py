@@ -66,8 +66,8 @@ class ThiSupportResultTests(test_thi.ThiTestCase):
         banner_end = main.index('<p id="result-score"')
         support = main.index(SUPPORT)
         self.assertLess(banner_end, support)
-        self.assertIn('<div class="gauge"', test_result_gauge.result_box(main))
-        self.assertLess(main.index('<div class="gauge"'), support)
+        self.assertIn('<div class="score-ruler"', test_result_gauge.result_box(main))
+        self.assertLess(main.index('<div class="score-ruler"'), support)
         self.assertLess(support, main.index('<section class="hero-card">'))
 
     def test_item_11_or_item_23_alone_often_shows_the_support_message(self):

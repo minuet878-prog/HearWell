@@ -2,61 +2,104 @@
 
 {% block title %}{{ submission.questionnaire.questionnaire_name }} 結果｜聽伴{% endblock %}
 
+{% block main_class %}apple-page{% endblock %}
+
 {% block body %}
-{% include "screening/result_header.html" %}
-{# #461 (the #460 mockup R1): the opening conclusion in a pale grey block, no level colour (ADR 0007); the items wait behind 看完整說明. #}
-<div class="result-summary">
-    {% if grouped %}
-    <p class="result-summary-lead">{{ items|length }} 項中，有 {{ below|length }} 項{{ below_text }}</p>
-    {% else %}
-    <p class="result-summary-lead">需要一筆完整有效的未配戴 HHIA-S／HHIE-S 紀錄，才能跟常模比較。</p>
-    {% endif %}
-</div>
-{% if since_last %}{% include "screening/ioi_ha_since_last.html" %}{% endif %}
-{% include "screening/result_next.html" %}
-<div class="result-list">
-<details class="result-details">
-    {% include "screening/result_details_summary.html" %}
-    <div class="result-details-body">
-        {% if grouped %}
-        <p>比較對象：一般助聽器使用者中，中間一半的人（常模）。</p>
-        {% with basis=submission.norm_basis %}
-        <p>分組依據：{{ basis.created_at|date:"Y/m/d" }} 沒戴助聽器時填的 {{ basis.questionnaire }}，{{ basis.result.total }} 分。這是常模比較的分組，不代表聽損程度。</p>
-        {% endwith %}
-        {% endif %}
-        <ul class="trend-legend" aria-hidden="true">
-            {% if grouped %}<li><span class="ioi-legend-band"></span>一般使用者的範圍（常模）</li>{% endif %}
-            <li><span class="ioi-legend-latest"></span>您的回答</li>
-        </ul>
-        {% if grouped %}
-        {% if below %}
-        <section class="ioi-below" aria-labelledby="ioi-below-title">
-            <h2 id="ioi-below-title" class="h4">{{ below_text }}的 {{ below|length }} 項</h2>
-            <ol class="ioi-items">
-                {% for item in below %}{% include "screening/ioi_ha_item.html" with heading=3 hide_versus=True %}{% endfor %}
-            </ol>
-        </section>
-        {% endif %}
-        {% if others %}
-        <details class="ioi-others dropdown-line">
-            <summary><h2 class="ioi-others-title">其他 {{ others|length }} 項</h2></summary>
-            <ol class="ioi-items">
-                {% for item in others %}{% include "screening/ioi_ha_item.html" with heading=3 %}{% endfor %}
-            </ol>
-        </details>
-        {% endif %}
-        <section class="my-6" aria-labelledby="ioi-next-title">
-            <h2 id="ioi-next-title" class="h4">可以帶去跟聽力師討論</h2>
-            <p class="mb-0">如有多項低於常模，可以帶這份結果跟您的聽力師討論。</p>
-        </section>
-        {% else %}
-        <ol class="ioi-items">
-            {% for item in items %}{% include "screening/ioi_ha_item.html" with heading=2 %}{% endfor %}
-        </ol>
-        {% endif %}
+<section class="apple-tile apple-tile-first apple-tile-center">
+    <div class="apple-tile-in">
+        {% include "screening/result_header.html" %}
+        {% if grouped %}<p class="apple-hero-score" aria-hidden="true">{{ below|length }}<span class="apple-hero-score-unit">/ {{ items|length }} 項</span></p>{% endif %}
+        <div class="result-summary">
+            {% if grouped %}
+            <p class="result-summary-lead apple-hero-sub">{{ items|length }} 項中，有 {{ below|length }} 項{{ below_text }}</p>
+            {% else %}
+            <p class="result-summary-lead">需要一筆完整有效的未配戴 HHIA-S／HHIE-S 紀錄，才能跟常模比較。</p>
+            {% endif %}
+        </div>
+        <div class="apple-ioi-overview" aria-hidden="true">
+            {% for item in items %}
+            <div class="apple-ioi-row">
+                <span class="apple-ioi-name{% if item.comparison_code == 'below' %} is-below{% endif %}">{{ item.name }}</span>
+                <div class="apple-ioi-cells">{% for cell in item.cells %}<span class="apple-ioi-cell{% if cell.band %} is-band{% endif %}">{% if cell.mine %}<span class="apple-ioi-dot{% if item.comparison_code == 'below' %} is-below{% endif %}"></span>{% endif %}</span>{% endfor %}</div>
+            </div>
+            {% endfor %}
+            <div class="apple-ioi-ends"><span></span><div><span>{{ scale_ends.0 }}</span><span>{{ scale_ends.1 }}</span></div></div>
+            <ul class="apple-scale-key">
+                {% if grouped %}<li><span class="apple-key-swatch apple-key-band"></span>一般使用者的範圍（常模）</li>{% endif %}
+                <li><span class="apple-key-swatch apple-key-dot"></span>您的回答</li>
+            </ul>
+        </div>
     </div>
-</details>
-{% include "screening/result_rows.html" %}
-</div>
-{% include "screening/ioi_ha_source.html" with with_norms=True with_notes=True %}
+</section>
+
+{% if since_last %}
+<section class="apple-tile apple-tile-white">
+    <div class="apple-tile-narrow">
+        {% include "screening/ioi_ha_since_last.html" %}
+    </div>
+</section>
+{% endif %}
+
+<section class="apple-tile apple-tile-dark apple-tile-center">
+    <div class="apple-tile-narrow">
+        {% include "screening/result_next.html" %}
+    </div>
+</section>
+
+<section class="apple-tile apple-tile-parchment">
+    <div class="apple-tile-in">
+        <div class="apple-stack">
+            <details class="result-details">
+                {% include "screening/result_details_summary.html" %}
+                <div class="result-details-body">
+                    {% if grouped %}
+                    <p>比較對象：一般助聽器使用者中，中間一半的人（常模）。</p>
+                    {% with basis=submission.norm_basis %}
+                    <p>分組依據：{{ basis.created_at|date:"Y/m/d" }} 沒戴助聽器時填的 {{ basis.questionnaire }}，{{ basis.result.total }} 分。這是常模比較的分組，不代表聽損程度。</p>
+                    {% endwith %}
+                    {% endif %}
+                    <ul class="trend-legend" aria-hidden="true">
+                        {% if grouped %}<li><span class="ioi-legend-band"></span>一般使用者的範圍（常模）</li>{% endif %}
+                        <li><span class="ioi-legend-latest"></span>您的回答</li>
+                    </ul>
+                    {% if grouped %}
+                    {% if below %}
+                    <section class="ioi-below" aria-labelledby="ioi-below-title">
+                        <h2 id="ioi-below-title" class="h4">{{ below_text }}的 {{ below|length }} 項</h2>
+                        <ol class="ioi-items">
+                            {% for item in below %}{% include "screening/ioi_ha_item.html" with heading=3 hide_versus=True %}{% endfor %}
+                        </ol>
+                    </section>
+                    {% endif %}
+                    {% if others %}
+                    <details class="ioi-others dropdown-line">
+                        <summary><h2 class="ioi-others-title">其他 {{ others|length }} 項</h2></summary>
+                        <ol class="ioi-items">
+                            {% for item in others %}{% include "screening/ioi_ha_item.html" with heading=3 %}{% endfor %}
+                        </ol>
+                    </details>
+                    {% endif %}
+                    <section class="my-6" aria-labelledby="ioi-next-title">
+                        <h2 id="ioi-next-title" class="h4">可以帶去跟聽力師討論</h2>
+                        <p class="mb-0">如有多項低於常模，可以帶這份結果跟您的聽力師討論。</p>
+                    </section>
+                    {% else %}
+                    <ol class="ioi-items">
+                        {% for item in items %}{% include "screening/ioi_ha_item.html" with heading=2 %}{% endfor %}
+                    </ol>
+                    {% endif %}
+                </div>
+            </details>
+        </div>
+    </div>
+</section>
+
+<section class="apple-tile apple-tile-white">
+    <div class="apple-tile-in">
+        <div class="result-list">
+            {% include "screening/result_rows.html" %}
+        </div>
+        <div class="mt-8">{% include "screening/ioi_ha_source.html" with with_norms=True with_notes=True %}</div>
+    </div>
+</section>
 {% endblock %}

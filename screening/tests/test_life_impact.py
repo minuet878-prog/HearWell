@@ -125,10 +125,14 @@ class LevelColorTests(TestCase):
 
     def test_gauge_arcs_take_the_level_colours(self):
         page = self.client.get(reverse("result", args=[self._submit(4).pk])).content.decode()
+        pattern = (
+            r'<span class="score-ruler-band '
+            r"score-ruler-band-([\w-]+(?: score-ruler-band-deep)?)"
+        )
         self.assertEqual(
-            re.findall(r'<path class="gauge-arc gauge-arc-([\w-]+(?: gauge-arc-deep)?)', page),
+            re.findall(pattern, page),
             # The second of two levels in one colour is the deeper shade (Definition.shade).
-            ["normal", "mild_to_moderate", "mild_to_moderate gauge-arc-deep"],
+            ["normal", "mild_to_moderate", "mild_to_moderate score-ruler-band-deep"],
         )
 
     def test_history_badges_take_the_level_colours(self):

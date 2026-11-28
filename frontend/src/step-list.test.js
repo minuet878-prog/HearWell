@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { openOneAtATime, playOnceATab, playOnceOpened } from "./step-list.js";
+import { openOneAtATime, playOnceATab, playOnceOpened, syncSplitStepper } from "./step-list.js";
 
 // Steps on a line: the home page's 照顧旅程 (#459) and my guide's 選配路線 (#467), the owner's
 // pick I1 + I2 on the step interactions page (ADR 0028's 2026-11-12 exception).
@@ -127,5 +127,73 @@ describe("playOnceOpened", () => {
   it("leaves them to play until then", () => {
     expect(stamp().classList.contains("play-once-stamp")).toBe(true);
     expect(arc().classList.contains("play-once-ring")).toBe(true);
+  });
+});
+
+describe("syncSplitStepper", () => {
+  function setup(wide) {
+    let listener = null;
+    const mql = {
+      matches: wide,
+      addEventListener: (_type, fn) => {
+        listener = fn;
+      },
+    };
+    window.matchMedia = () => mql;
+    document.body.innerHTML = `
+      <ol class="journey-steps">
+        <li class="journey-step is-done">
+          <details class="journey-about">
+            <summary><span class="journey-step-body"><span>填生活影響問卷</span></span></summary>
+            <div class="journey-about-body"><p>第一步內容</p></div>
+          </details>
+        </li>
+        <li class="journey-step is-current">
+          <details class="journey-about">
+            <summary><span class="journey-step-body"><span>到醫院進行聽力檢查</span></span></summary>
+            <div class="journey-about-body"><p>第二步內容</p></div>
+          </details>
+        </li>
+      </ol>`;
+    syncSplitStepper(window, document, ".journey-steps", ".journey-about");
+    return {
+      mql,
+      triggerResize: (nextWide) => {
+        mql.matches = nextWide;
+        listener?.();
+      },
+      items: () => [...document.querySelectorAll(".journey-about")],
+    };
+  }
+
+  it("opens the current step and stamps headings on desktop", () => {
+    const { items } = setup(true);
+    expect(items().map((d) => d.open)).toEqual([false, true]);
+    expect(items()[0].querySelector(".journey-about-body").dataset.stepHeading).toBe(
+      "第 1 步｜填生活影響問卷",
+    );
+    expect(items()[1].querySelector(".journey-about-body").dataset.stepHeading).toBe(
+      "第 2 步｜到醫院進行聽力檢查",
+    );
+  });
+
+  it("keeps the active step open when clicked again on desktop", () => {
+    const { items } = setup(true);
+    const event = new MouseEvent("click", { bubbles: true, cancelable: true });
+    items()[1].querySelector("summary").dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it("leaves steps closed and collapsible on mobile", () => {
+    const { items, triggerResize } = setup(false);
+    expect(items().map((d) => d.open)).toEqual([false, false]);
+    items()[0].open = true;
+    const event = new MouseEvent("click", { bubbles: true, cancelable: true });
+    items()[0].querySelector("summary").dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+
+    items()[0].open = false;
+    triggerResize(true);
+    expect(items().map((d) => d.open)).toEqual([false, true]);
   });
 });

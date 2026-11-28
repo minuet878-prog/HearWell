@@ -177,16 +177,47 @@
     }
   }
 
-  /* 日常保養 (#435): each step a line drawing above its words and box. The list keeps its numbers
-     in the words, which take the whole row beside the box. */
   .care-steps {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
+  .care-steps > li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    padding: 1.125rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-large);
+    background-color: #fff;
+  }
+
+  .care-steps .care-drawing {
+    max-width: none;
+    padding: 0.75rem;
+    border-radius: var(--radius-medium);
+    background-color: var(--color-brand-soft);
+    margin-bottom: 0;
+  }
+
   .care-steps .visit-check {
     align-items: flex-start;
+  }
+
+  @media (min-width: 44em) {
+    .care-steps {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 62em) {
+    section[aria-labelledby="wear-title"] .care-steps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
   }
 
   /* The reviewed drawings' strokes (batch-3-drawings.html), in the site's blue. They fill the row
@@ -214,30 +245,9 @@
     vector-effect: non-scaling-stroke;
   }
 
-  /* Readability batch 2 (the owner's A): 怎麼跟他說話's tips, each drawing 96px wide at the left
-     of its words, its lines a little lighter at that size. Where the list is under 15rem wide
-     (large text sizes) the drawing stays over the words, as the care steps' are. */
-  .talk-tips {
-    container-type: inline-size;
-  }
-
-  @container (min-width: 15rem) {
-    .talk-tips > li {
-      display: grid;
-      grid-template-columns: 5.3333rem 1fr;
-      column-gap: 0.75rem;
-      align-items: start;
-    }
-
-    .talk-tips .care-drawing {
-      grid-row: span 2;
-      margin-bottom: 0;
-    }
-
-    .talk-tips .care-drawing * { stroke-width: 1.8; }
-    .talk-tips .care-drawing .thin { stroke-width: 1.2; }
-    .talk-tips .care-drawing .thick { stroke-width: 3; }
-  }
+  .talk-tips .care-drawing * { stroke-width: 1.8; }
+  .talk-tips .care-drawing .thin { stroke-width: 1.2; }
+  .talk-tips .care-drawing .thick { stroke-width: 3; }
 
   .care-drawing .soft { fill: var(--color-pull); }
   .care-drawing .thin { stroke-width: 1.6; }
@@ -317,45 +327,46 @@
   .qa-topics {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(7.5rem, 100%), 1fr));
-    gap: 0.75rem;
+    gap: 0.875rem;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  /* Tiles side by side: each keeps the line above it, as the first row of a list does. */
   .qa-topics .qa-topic.link-card {
     flex-direction: column;
     align-items: flex-start;
     gap: 0.75rem;
     height: 100%;
-    border-top: 1px solid var(--color-line);
   }
 
-  /* A topic name's phrase stays on one line when it fits; the name breaks between phrases. */
   .qa-topic-phrase {
     display: inline-block;
   }
 
-  /* Account settings (#195; #303, #298's pick, ADR 0022): the account details are flat rows with
-     a thin line between them; each link row is a clickable card (.link-card). */
   .settings-group {
     margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-large);
+    background-color: #fff;
   }
 
-  /* At 200% text a date or an address wraps instead of widening the page. The account rows are a
-     list of terms: the value under its label. */
   .settings-row {
     display: flex;
     flex-direction: column;
     justify-content: center;
     min-height: 4.25rem;
-    padding: 0.75rem 0;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--color-line);
+    background-color: #fff;
     overflow-wrap: anywhere;
   }
 
-  .settings-group > * + * {
-    border-top: 1px solid var(--color-line);
+  .settings-row:last-child,
+  .sign-in-method:last-child {
+    border-bottom: 0;
   }
 
   .settings-row dd {
@@ -420,7 +431,9 @@
     align-items: center;
     gap: 0.75rem;
     min-height: 4.25rem;
-    padding: 0.75rem 0;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--color-line);
+    background-color: #fff;
   }
 
   .sign-in-method-icon {
@@ -480,15 +493,14 @@
     stroke: var(--color-severe);
   }
 
-  /* #757 (spec #741 P19, the canvas's ProAccount): the account's name in a pale blue block
-     beside a larger copy of the header's avatar (.site-avatar), on the brand's deep gradient. */
   .account-card {
     display: flex;
     align-items: center;
     gap: 0.7778rem;
-    padding: 0.8889rem;
+    padding: 1.25rem;
+    border: 1px solid var(--color-line);
     border-radius: var(--radius-large);
-    background-color: var(--color-brand-soft);
+    background-color: #fff;
   }
 
   .account-avatar {
@@ -532,12 +544,11 @@
     border-radius: var(--radius-pill);
   }
 
-  /* The email 重測提醒 in one grey block: the bell in a white circle beside the title and one
-     short line saying whether it is on (spec #741, compare-reminder.html C). */
   .reminder-box {
-    padding: 0.8889rem;
+    padding: 1.25rem;
+    border: 1px solid var(--color-line);
     border-radius: var(--radius-large);
-    background-color: var(--color-surface);
+    background-color: #fff;
   }
 
   .reminder-head {

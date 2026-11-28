@@ -3,6 +3,8 @@
 
 {% block title %}聽伴聽力報告{% endblock %}
 
+{% block main_class %}apple-page{% endblock %}
+
 {% block extra_head %}
 {% if has_records %}<script defer src="{% static 'screening/print-button.js' %}"></script>{% endif %}
 {% if audiogram %}<script type="module" src="{% static 'screening/frontend/audiogram-view.js' %}"></script>{% endif %}
@@ -10,6 +12,8 @@
 
 {% block body %}
 <article class="health-report">
+<div class="apple-tile apple-tile-first apple-tile-center">
+<div class="apple-tile-in">
 {% include "screening/bird_dialogue.html" with title="聽伴聽力報告" %}
 {% if not has_records %}
 {% include "screening/empty_state.html" with icon="report" title="還沒有報告" text="做完第一份問卷或記錄聽力圖，報告就會有內容，可以印出來給醫師看。" button="去做問卷" href=first_questionnaire_href %}
@@ -22,9 +26,16 @@
 <p class="report-handwrite mt-2">姓名：<span></span></p>
 {# #471 (mockup #470 B): the one thing to do here, right under the title. #}
 <p class="no-print mt-4"><button id="print-button" type="button" class="btn btn-primary btn-lg w-full">列印或存成 PDF</button></p>
-
+{% endif %}
+</div>
+</div>
+{% if has_records %}
+<div class="apple-tile apple-tile-white">
+<div class="apple-tile-in">
+<div class="report-paper">
 {% include "screening/report_content.html" with manage_comparisons=True %}
-<ul class="list-unstyled no-print mt-6">
+</div>
+<ul class="list-unstyled no-print mt-6 apple-grid-2">
     <li><a class="link-card action-card" href="{% url 'share_report' %}" id="report-share">
         {% include "screening/action_icon.html" with icon="share" %}
         <span class="link-card-body"><span class="link-card-title">分享報告給家人</span></span>
@@ -37,6 +48,8 @@
     </a></li>
 </ul>
 <p class="report-disclaimer">這是使用者在聽伴自己作答與輸入的結果，是自我篩檢結果，不是醫療診斷。</p>
+</div>
+</div>
 {% endif %}
 </article>
 {% endblock %}

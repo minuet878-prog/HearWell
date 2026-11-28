@@ -1,42 +1,72 @@
 {% extends "screening/layout.html" %}
+
 {% block title %}日常聆聽能力結果｜聽伴{% endblock %}
+
+{% block main_class %}apple-page{% endblock %}
+
 {% block body %}
-{% include "screening/result_header.html" %}
-{# #461 (the #460 mockup R1): no levels, so a pale grey block instead of a level's colour (ADR 0007), and no 與上次比較 (spec #453 acceptance 25). #}
-<div class="result-summary">
-    {% if submission.result.average is not None %}
-    <p class="result-score">整體平均 <span class="result-number">{{ submission.result.average }}</span> 分（滿分 10）</p>
-    {% include "screening/result_scale.html" with low="0 完全不行" high="10 輕鬆做到" %}
-    {% else %}
-    <p class="result-summary-lead">{{ submission.result.unavailable_reason }}</p>
-    {% endif %}
-</div>
-<p class="result-one-line">分數越高，代表您回報的聆聽能力越好。</p>
-{% include "screening/result_comparison_door.html" %}
-{% include "screening/result_next.html" %}
-<div class="result-list">
-<details class="result-details">
-    {% include "screening/result_details_summary.html" %}
-    <div class="result-details-body">
-        {% with lowest=submission.result.lowest_answers %}
-        {% if lowest %}
-        {# #363: the questions in normal weight, so each item's score tag stands out most. #}
-        <section aria-labelledby="ssq-lowest-title">
-            <h2 id="ssq-lowest-title" class="h4">分數最低的 {{ lowest|length }} 題</h2>
-            <ul class="list-unstyled">{% for answer in lowest %}
-                <li class="mb-3"><div class="score-card-head"><span class="tint-subhead font-normal mb-0">{{ answer.question.question_text }}</span><span class="score-chip">{{ answer.score }} 分</span></div></li>{% endfor %}
-            </ul>
-        </section>
-        {% endif %}
-        {% endwith %}
-        <details class="dropdown-line">
-            <summary>看全部 {{ answers|length }} 題的回答</summary>
-            <ol>{% for answer in answers %}<li class="mb-4">{{ answer.question.question_text }}<br><strong>{{ answer.get_answer_display }}</strong></li>{% endfor %}</ol>
-        </details>
+<section class="apple-tile apple-tile-first apple-tile-center">
+    <div class="apple-tile-in">
+        {% include "screening/result_header.html" %}
+        <div class="result-summary">
+            {% if submission.result.average is not None %}
+            <p class="result-score">整體平均 <span class="result-number">{{ submission.result.average }}</span> 分（滿分 10）</p>
+            {% include "screening/result_scale.html" with low="0 完全不行" high="10 輕鬆做到" %}
+            {% else %}
+            <p class="result-summary-lead">{{ submission.result.unavailable_reason }}</p>
+            {% endif %}
+        </div>
     </div>
-</details>
-{% include "screening/result_rows.html" %}
-</div>
-{# #363: a record without hearing aids says nothing of their benefit. #}
-<p class="mt-6">這份紀錄不能代替專業評估{% if submission.wearing_hearing_aid is False %}。{% else %}，也不代表助聽器效益合格與否。{% endif %}</p>
+</section>
+
+<section class="apple-tile apple-tile-white apple-tile-center">
+    <div class="apple-tile-narrow">
+        <h2 class="apple-display">這代表什麼</h2>
+        <p class="result-one-line">分數越高，代表您回報的聆聽能力越好。</p>
+        {% if comparison_pair %}<div class="mt-6 text-left">{% include "screening/result_comparison_door.html" %}</div>{% endif %}
+    </div>
+</section>
+
+<section class="apple-tile apple-tile-dark apple-tile-center">
+    <div class="apple-tile-narrow">
+        {% include "screening/result_next.html" %}
+    </div>
+</section>
+
+<section class="apple-tile apple-tile-parchment">
+    <div class="apple-tile-in">
+        <h2 class="apple-section-title">想知道更多</h2>
+        <div class="apple-stack">
+            <details class="result-details">
+                {% include "screening/result_details_summary.html" %}
+                <div class="result-details-body">
+                    {% with lowest=submission.result.lowest_answers %}
+                    {% if lowest %}
+                    <section aria-labelledby="ssq-lowest-title">
+                        <h2 id="ssq-lowest-title" class="h4">分數最低的 {{ lowest|length }} 題</h2>
+                        <ul class="list-unstyled">{% for answer in lowest %}
+                            <li class="mb-3"><div class="score-card-head"><span class="tint-subhead font-normal mb-0">{{ answer.question.question_text }}</span><span class="score-chip">{{ answer.score }} 分</span></div></li>{% endfor %}
+                        </ul>
+                    </section>
+                    {% endif %}
+                    {% endwith %}
+                    <details class="dropdown-line">
+                        <summary>看全部 {{ answers|length }} 題的回答</summary>
+                        <ol>{% for answer in answers %}<li class="mb-4">{{ answer.question.question_text }}<br><strong>{{ answer.get_answer_display }}</strong></li>{% endfor %}</ol>
+                    </details>
+                </div>
+            </details>
+        </div>
+    </div>
+</section>
+
+<section class="apple-tile apple-tile-white">
+    <div class="apple-tile-in">
+        <h2 class="apple-section-title">還可以做的事</h2>
+        <div class="result-list">
+            {% include "screening/result_rows.html" %}
+        </div>
+        <p class="mt-6">這份紀錄不能代替專業評估{% if submission.wearing_hearing_aid is False %}。{% else %}，也不代表助聽器效益合格與否。{% endif %}</p>
+    </div>
+</section>
 {% endblock %}

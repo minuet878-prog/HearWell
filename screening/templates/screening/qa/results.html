@@ -3,6 +3,7 @@
 
 {% block title %}打字問的結果｜聽伴{% endblock %}
 
+{% block main_class %}apple-page apple-doc-page{% endblock %}
 {% block body %}
 {# #399 (spec #396, prototype #373 B): the questions a typed question matched, from the session; the question itself is not kept. #}
 {% include "screening/bird_dialogue.html" with lead="qa_results"|page_lead title="打字問的結果" %}

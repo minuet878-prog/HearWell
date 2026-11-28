@@ -3,6 +3,8 @@
 
 {% block title %}註冊｜聽伴{% endblock %}
 
+{% block main_class %}apple-page{% endblock %}
+
 {% block extra_head %}
 <script defer src="{% static 'screening/password-toggle.js' %}"></script>
 <script defer src="{% static 'screening/register-checks.js' %}"></script>
@@ -13,6 +15,8 @@
 
 {% block body %}
 {# #471 (mockup #470 D1 B): the title on the white page; the step bar on white as on the answer page. #}
+<div class="apple-tile apple-tile-first">
+<div class="apple-tile-in">
 <div class="narrow-form">
     {% include "screening/bird_dialogue.html" with title="註冊" %}
     {# Issue #151: register and consent are steps 1 and 2 of 2, numbered apart from the wizard. #}
@@ -81,5 +85,7 @@
     </div>
     {# Issue #151 put this first; the owner moved it under the form in the pages tidy-up (2026-10-23). #}
     <a class="w-full btn btn-lg btn-outline-primary mt-4" href="{% url 'login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">已經有帳號？登入</a>
+</div>
+</div>
 </div>
 {% endblock %}

@@ -3,13 +3,21 @@
 
 {% block title %}加到主畫面｜聽伴{% endblock %}
 
-{% block body %}
-{% include "screening/bird_dialogue.html" with lead="add_to_home"|page_lead title="把聽伴加到手機主畫面" %}
-<p>加到主畫面後，聽伴會像其他 app 一樣出現在手機桌面上，點一下就能打開，不用每次輸入網址。</p>
-<p>這些步驟要在手機上做。如果您現在用電腦，請用手機打開聽伴。</p>
+{% block main_class %}apple-page{% endblock %}
 
+{% block body %}
+<section class="apple-tile apple-tile-first apple-tile-center">
+<div class="apple-tile-narrow">
+{% include "screening/bird_dialogue.html" with lead="add_to_home"|page_lead title="把聽伴加到手機主畫面" %}
+<p class="apple-lead">加到主畫面後，聽伴會像其他 app 一樣出現在手機桌面上，點一下就能打開，不用每次輸入網址。</p>
+<p class="mt-3 mb-0">這些步驟要在手機上做。如果您現在用電腦，請用手機打開聽伴。</p>
+</div>
+</section>
+
+<section class="apple-tile apple-tile-white">
+<div class="apple-tile-narrow">
 {# #471 (mockup #470 group 9): each phone a folded list row (E), its steps numbered dots (N3); the words are as they were. #}
-<div class="fold-rows mt-6">
+<div class="fold-rows">
     <details class="fold-row">
         <summary><span class="action-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10.5 4.5h3M10 19h4"/></svg></span><span class="fold-row-text"><span>我用 iPhone</span><span class="phone-choice-brands">蘋果手機</span></span></summary>
         <div class="fold-row-body">
@@ -35,5 +43,7 @@
     </details>
 </div>
 
-<p class="mt-6">從主畫面打開時，請用畫面下方的「首頁、問卷、紀錄、了解」切換頁面。</p>
+<p class="mt-6 mb-0 text-center">從主畫面打開時，請用畫面下方的「首頁、問卷、紀錄、了解」切換頁面。</p>
+</div>
+</section>
 {% endblock %}

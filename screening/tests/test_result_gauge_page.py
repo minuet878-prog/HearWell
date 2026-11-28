@@ -21,9 +21,12 @@ TAIPEI = timezone.get_fixed_timezone(8 * 60)
 BLOCK = re.compile(
     r'<div class="result-banner result-banner-([a-z_]+)">(.*?)<section class="score-explain"', re.S
 )
-# The gauge's arcs: each level's, the latest's drawn once in view (play-once-gauge).
-ARC = re.compile(r'<path class="gauge-arc gauge-arc-([a-z_]+)([^"]*)" d="M[^"]+"')
-BAR = re.compile(r'<span class="result-bar-fill[^"]*" style="width: ([\d.]+)%"></span>')
+# The unified horizontal scale's bands and dots (Apple 5-tile redesign).
+BAND = re.compile(
+    r'<span class="score-ruler-band score-ruler-band-([a-z_]+)([^"]*)" style="width: [\d.]+%">'
+)
+LAST_DOT = re.compile(r'<span class="score-ruler-dot-last" style="left: ([\d.]+)%"></span>')
+NOW_DOT = re.compile(r'<span class="score-ruler-dot" style="left: ([\d.]+)%"></span>')
 # A row's title: a link's, or a fold's after its icon.
 ROW_TITLE = re.compile(
     r'(?:<span class="link-card-title[^"]*">|<summary>\s*<span class="action-card-icon".*?</svg>'
@@ -74,21 +77,19 @@ class ResultGaugePageTests(TestCase):
         colour, block = BLOCK.search(main).groups()
         self.assertEqual(colour, "mild_to_moderate")
         self.assertEqual(
-            ARC.findall(block),
+            BAND.findall(block),
             [
                 ("normal", ""),
-                ("mild_to_moderate", " gauge-arc-current play-once-gauge"),
+                ("mild_to_moderate", " score-ruler-band-current"),
                 ("severe", ""),
             ],
         )
-        self.assertIn('pathLength="1"', block)
-        # The ends of the scale, and the score in its bowl, not counted up (ADR 0077, 2026-11-21).
-        self.assertIn('<span class="gauge-end">0</span><span class="gauge-end">40</span>', block)
-        shown = '<p class="result-score gauge-score-line" aria-hidden="true">'
-        shown += '<span class="gauge-score">12</span><span>分</span></p>'
-        self.assertIn(shown, block)
+        self.assertIn(
+            '<p class="apple-hero-score" aria-hidden="true">'
+            '12<span class="apple-hero-score-unit">分</span></p>',
+            block,
+        )
         self.assertIn('<p class="result-level-short" aria-hidden="true">輕到中度</p>', block)
-        # Read in its place: the score out of the full score, then the level.
         self.assertIn(
             '<p id="result-score" class="visually-hidden">'
             '總分 <span class="result-number">12</span> 分（滿分 40）</p>',
@@ -98,7 +99,7 @@ class ResultGaugePageTests(TestCase):
     def test_five_levels_draw_five_arcs(self):
         main = self.main(self.record(thi.CODE, [2] * 21 + [0] * 4, (2026, 11, 12)))  # 42
         self.assertEqual(
-            [colour for colour, _ in ARC.findall(BLOCK.search(main).group(2))],
+            [colour for colour, _ in BAND.findall(BLOCK.search(main).group(2))],
             ["normal", "mild_to_moderate", "mild_to_moderate", "severe", "severe"],
         )
 
@@ -106,29 +107,25 @@ class ResultGaugePageTests(TestCase):
         self.record(hhie_s.CODE, [4, 4, 4, 4, 2] + [0] * 5, (2026, 3, 26))  # 18
         latest = self.record(hhie_s.CODE, [4, 4, 4, 2] + [0] * 6, (2026, 11, 12))  # 14
         block = BLOCK.search(self.main(latest)).group(2)
-        # Out of 40: 18 is 45%, 14 is 35%.
-        self.assertEqual(BAR.findall(block), ["45.00", "35.00"])
+        # Out of 40: last time 18 is 45%, this time 14 is 35% on the unified scale.
+        self.assertEqual(LAST_DOT.findall(block), ["45.00"])
+        self.assertEqual(NOW_DOT.findall(block), ["35.00"])
         since = block[block.index('<div class="result-since-last">') :]
-        self.assertEqual(
-            text(since),
-            # The line a screen reader reads, then the bars it skips; the label went in the
-            # owner's 2026-11-28 walkthrough.
-            "上次 2026/03/26 是 18 分 上一次 18 分 這一次 14 分",
-        )
+        self.assertEqual(text(since), "上次 2026/03/26 是 18 分")
         self.assertNotIn("change-label", since)
 
     def test_the_first_record_has_no_bars(self):
         main = self.main(self.record(hhie_s.CODE, [2] * 10, (2026, 11, 12)))
-        self.assertNotIn("result-bar", main)
+        self.assertNotIn("score-ruler-dot-last", main)
 
     def test_the_blue_card_then_the_rows_then_the_extras(self):
         main = self.main(self.record(hhie_s.CODE, [4, 4, 2, 2] + [0] * 6, (2026, 11, 12)))
         card = main.index('<section class="hero-card"')
         self.assertIsNotNone(BLOCK.search(main))
         self.assertIn("建議您下一步", main[card : main.index("</section>", card)])
-        rows = main[main.index('<div class="result-list">') :]
+        after_next = main[main.index("</section>", card) :]
         self.assertEqual(
-            ROW_TITLE.findall(rows),
+            ROW_TITLE.findall(after_next),
             [
                 "看每一題的回答",
                 "印聽力報告",

@@ -372,10 +372,8 @@ class GuestResultPageTests(GuestTestCase):
         html = self.section(scores)
         self.assertIn('總分 <span class="result-number">16</span> 分（滿分 40）', html)
         self.assertIn(">輕度到中度影響</h2>", html)
-        self.assertIn('<svg class="gauge-arcs" viewBox="0 0 318 164" aria-hidden="true"', html)
-        self.assertEqual(shown_on_the_result_page(html)[1:3], (12, 4))
-        # 這個分數怎麼算 (spec #741, 2026-11-21): the ruler and where the impact is.
         self.assertIn('<div class="score-ruler" aria-hidden="true">', html)
+        self.assertEqual(shown_on_the_result_page(html)[1:3], (12, 4))
         self.assertIn("聽力問題影響在哪裡", html)
         self.assertIn("助聽器：沒戴", html)
         # Step 1, and since the owner's acceptance (2026-11-21) not the whole advice.

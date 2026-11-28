@@ -13,6 +13,7 @@
 @import "./styles/guide-and-print.css";
 @import "./styles/journey-and-screening.css";
 @import "./styles/tools-and-hero.css";
+@import "./styles/apple-tiles.css";
 
 @source "../../screening/templates";
 @source "../../screening/*.py";

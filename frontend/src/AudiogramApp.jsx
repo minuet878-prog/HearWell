@@ -427,71 +427,73 @@ export default function AudiogramApp({
 
       {ear && (
         <>
-          {/* Editing (pages tidy-up): said on the ear steps, where the saved marks are in sight. */}
-          {audiogramId != null && <p className="tip-box">原本標的點已經放在圖上，照報告移動、刪除或補上，再按存檔。</p>}
-          {/* #465 (the #464 mockup 5A, 5B): shown on a new audiogram's first ear, folded under
-              怎麼標記 on the second ear and while editing, so the chart comes up sooner. */}
-          {audiogramId == null && step === 2 ? (
-            <section className="mb-4">{howTo}</section>
-          ) : (
-            <details className="result-details mb-4">
-              <FoldSummary icon="info" title="怎麼標記" />
-              <div className="result-details-body">{howTo}</div>
-            </details>
-          )}
-          <div className="audiogram-symbols" role="group" aria-label="要標記的符號">
-            {earSymbols.map((s) => (
-              <button
-                key={s.key}
-                type="button"
-                className={`btn audiogram-symbol ear-${s.ear}`}
-                aria-pressed={s.key === symbolKey}
-                onClick={() => setSymbolKey(s.key)}
-              >
-                {s.label} <span aria-hidden="true">{masked ? s.maskedMark : s.mark}</span>
-              </button>
-            ))}
-          </div>
-          {/* #333 (D4): a switch read as 遮蔽; a button, so the space bar toggles it. 開／關 is
-              hidden from screen readers, which say the state from aria-checked. */}
-          <button
-            type="button"
-            role="switch"
-            className="btn btn-lg w-full mb-2 audiogram-mask-switch"
-            aria-checked={masked}
-            onClick={() => setMasked(!masked)}
-          >
-            遮蔽
-            {/* One piece, so at large text it wraps under 遮蔽 as a whole. */}
-            <span className="audiogram-mask-value" aria-hidden="true">
-              <span className="audiogram-mask-track">
-                <span className="audiogram-mask-knob" />
+          <div className="audiogram-panel">
+            {/* Editing (pages tidy-up): said on the ear steps, where the saved marks are in sight. */}
+            {audiogramId != null && <p className="tip-box">原本標的點已經放在圖上，照報告移動、刪除或補上，再按存檔。</p>}
+            {/* #465 (the #464 mockup 5A, 5B): shown on a new audiogram's first ear, folded under
+                怎麼標記 on the second ear and while editing, so the chart comes up sooner. */}
+            {audiogramId == null && step === 2 ? (
+              <section className="audiogram-howto-box mb-4">{howTo}</section>
+            ) : (
+              <details className="result-details mb-4">
+                <FoldSummary icon="info" title="怎麼標記" />
+                <div className="result-details-body">{howTo}</div>
+              </details>
+            )}
+            <div className="audiogram-symbols" role="group" aria-label="要標記的符號">
+              {earSymbols.map((s) => (
+                <button
+                  key={s.key}
+                  type="button"
+                  className={`btn audiogram-symbol ear-${s.ear}`}
+                  aria-pressed={s.key === symbolKey}
+                  onClick={() => setSymbolKey(s.key)}
+                >
+                  {s.label} <span aria-hidden="true">{masked ? s.maskedMark : s.mark}</span>
+                </button>
+              ))}
+            </div>
+            {/* #333 (D4): a switch read as 遮蔽; a button, so the space bar toggles it. 開／關 is
+                hidden from screen readers, which say the state from aria-checked. */}
+            <button
+              type="button"
+              role="switch"
+              className="btn btn-lg w-full mb-2 audiogram-mask-switch"
+              aria-checked={masked}
+              onClick={() => setMasked(!masked)}
+            >
+              遮蔽
+              {/* One piece, so at large text it wraps under 遮蔽 as a whole. */}
+              <span className="audiogram-mask-value" aria-hidden="true">
+                <span className="audiogram-mask-track">
+                  <span className="audiogram-mask-knob" />
+                </span>
+                <span className="audiogram-mask-state">{masked ? "開" : "關"}</span>
               </span>
-              <span className="audiogram-mask-state">{masked ? "開" : "關"}</span>
-            </span>
-          </button>
-          {/* Under the switch, where the eyes are when deciding whether to turn it on. */}
-          <div className="tip-box">
-            <p className="font-bold mb-1">報告上是這些符號，就打開遮蔽再標：</p>
-            <table className="audiogram-mask-table">
-              <thead>
-                <tr>
-                  <td />
-                  <th scope="col">沒遮蔽</th>
-                  <th scope="col">有遮蔽</th>
-                </tr>
-              </thead>
-              <tbody>
-                {earSymbols.map((s) => (
-                  <tr key={s.key}>
-                    <th scope="row">{CONDUCTION_LABEL[s.conduction]}</th>
-                    <td>{s.mark}</td>
-                    <td className="audiogram-mask-mark">{s.maskedMark}</td>
+            </button>
+            {/* Under the switch, where the eyes are when deciding whether to turn it on. */}
+            <div className="tip-box">
+              <p className="font-bold mb-1">報告上是這些符號，就打開遮蔽再標：</p>
+              <table className="audiogram-mask-table">
+                <thead>
+                  <tr>
+                    <td />
+                    <th scope="col">沒遮蔽</th>
+                    <th scope="col">有遮蔽</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-            <p>遮蔽是檢查時在另一耳放雜音，不讓另一耳幫忙聽，結果比較準。</p>
+                </thead>
+                <tbody>
+                  {earSymbols.map((s) => (
+                    <tr key={s.key}>
+                      <th scope="row">{CONDUCTION_LABEL[s.conduction]}</th>
+                      <td>{s.mark}</td>
+                      <td className="audiogram-mask-mark">{s.maskedMark}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p>遮蔽是檢查時在另一耳放雜音，不讓另一耳幫忙聽，結果比較準。</p>
+            </div>
           </div>
           {/* #617 (K1): right over the chart, the point being dragged or else this step's last. */}
           <p className="visually-hidden" role="status">{screenReaderText}</p>
@@ -512,24 +514,28 @@ export default function AudiogramApp({
 
       {step === 4 && (
         <>
-          <p className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-bold">哪一種：{SOURCE_NAMES[source] ?? "未選"}</span>
-            <button type="button" className="btn btn-link" onClick={() => goTo(1)}>改哪一種</button>
-          </p>
-          <p className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-bold">日期：{testedOn ? testedOn.replaceAll("-", "/") : testedOn === null ? "日期不對" : "未填"}</span>
-            <button type="button" className="btn btn-link" onClick={() => goTo(1)}>改日期</button>
-          </p>
+          <div className="audiogram-confirm-meta">
+            <p className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold">哪一種：{SOURCE_NAMES[source] ?? "未選"}</span>
+              <button type="button" className="btn btn-link" onClick={() => goTo(1)}>改哪一種</button>
+            </p>
+            <p className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold">日期：{testedOn ? testedOn.replaceAll("-", "/") : testedOn === null ? "日期不對" : "未填"}</span>
+              <button type="button" className="btn btn-link" onClick={() => goTo(1)}>改日期</button>
+            </p>
+          </div>
           {/* Both ears, read only: nothing to mark with and no reading before saving. */}
           <div className="audiogram-chart">
             <AudiogramChart points={Object.values(points)} />
           </div>
-          {["right", "left"].map((side) => (
-            <p key={side} className="flex flex-wrap items-center justify-between gap-2">
-              <span>{`${EAR_LABEL[side]}：${hasMarks(points, side) ? earCount(points, side) : "還沒有標任何點"}`}</span>
-              <button type="button" className="btn btn-link" onClick={() => goTo(EAR_STEP[side])}>{`改${EAR_LABEL[side]}`}</button>
-            </p>
-          ))}
+          <div className="audiogram-confirm-ears">
+            {["right", "left"].map((side) => (
+              <p key={side} className="flex flex-wrap items-center justify-between gap-2">
+                <span>{`${EAR_LABEL[side]}：${hasMarks(points, side) ? earCount(points, side) : "還沒有標任何點"}`}</span>
+                <button type="button" className="btn btn-link" onClick={() => goTo(EAR_STEP[side])}>{`改${EAR_LABEL[side]}`}</button>
+              </p>
+            ))}
+          </div>
           {missedTip}
           {errorList}
           <button type="button" className={`btn btn-primary btn-lg w-full mb-2${saved ? " is-sent" : ""}`} disabled={sending} onClick={save}>

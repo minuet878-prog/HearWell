@@ -25,14 +25,7 @@
     }
   }
 
-  /* Folds among list rows share the rows' lines: one line between two, never two. */
-  .link-card + .result-details,
-  .result-details + .result-details,
   #speech-banana:not(:empty) + .speech-banana-read {
-    border-top: 0;
-  }
-
-  .result-details + .link-card {
     border-top: 0;
   }
 
@@ -57,14 +50,27 @@
     margin-top: 1rem;
   }
 
-  /* 3A: each ear a block in its degree's colours (L1), side by side; at 200% text one under the
-     other instead of widening a phone page. */
   .audiogram-ear-blocks {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
-    gap: 0.75rem;
-    margin-bottom: 1rem;
+    gap: 1rem;
+    max-width: 40rem;
+    margin: 1.5rem auto 0;
   }
+
+  .audiogram-ear-block {
+    padding: 1.25rem;
+    border: 1px solid var(--color-line);
+    border-top-width: 0.25rem;
+    border-radius: var(--radius-large);
+    background-color: #fff;
+    text-align: left;
+  }
+
+  .audiogram-ear-block.result-banner-normal { border-top-color: var(--color-normal); }
+  .audiogram-ear-block.result-banner-mild_to_moderate { border-top-color: var(--color-mild); }
+  .audiogram-ear-block.result-banner-severe { border-top-color: var(--color-severe); }
+  .audiogram-ear-block.result-banner-unknown { border-top-color: var(--color-line-strong); }
 
   .audiogram-ear-block > p {
     margin: 0;
@@ -108,221 +114,257 @@
    章節磚 (#779, in place of the route), the audiogram's subheads, the chapters' key cards and
    folds, and source links tall enough to tap. */
 @layer components {
-  /* #779 (spec #774, ADR 0083, the owner's 版 1): the five 引導卡 in a row that scrolls
-     sideways and snaps to each card, with no JavaScript; nothing turns by itself. Each card
-     is most of the row's width, so adjacent cards peek in at either edge. The row scrolls
-     within itself and keeps its scrollbar. */
-  .guide-card-controls {
-    --guide-card-width: 84%;
-    --guide-card-edge: calc((100% - var(--guide-card-width)) / 2);
-    --guide-arrow-width: clamp(44px, var(--spacing-touch), 56px);
-    position: relative;
-  }
-
-  .guide-card-arrows:not([hidden]) {
-    position: absolute;
-    z-index: 1;
-    top: var(--guide-card-center-y);
-    inset-inline: var(--guide-card-edge);
-    display: flex;
-    justify-content: space-between;
-    transform: translateY(-50%);
-    pointer-events: none;
-  }
-
-  .guide-card-arrow {
-    display: grid;
-    place-items: center;
-    flex: 0 0 var(--guide-arrow-width);
-    height: clamp(56px, 3.5rem, 72px);
-    border: 1px solid var(--color-brand-soft-deep);
-    background-color: var(--color-brand-soft);
-    color: var(--color-primary);
-    box-shadow: 0 2px 5px rgba(18, 47, 85, 0.24);
-    cursor: pointer;
-    pointer-events: auto;
-    touch-action: manipulation;
-  }
-
-  .guide-card-arrow::before {
-    content: "";
-    width: 0.65rem;
-    height: 0.65rem;
-    border-top: 0.125rem solid currentColor;
-    border-right: 0.125rem solid currentColor;
-    transform: translateX(-0.125rem) rotate(45deg);
-  }
-
-  .guide-card-prev {
-    border-inline-start: 0;
-    border-start-end-radius: var(--radius-button);
-    border-end-end-radius: var(--radius-button);
-  }
-
-  .guide-card-next {
-    border-inline-end: 0;
-    border-start-start-radius: var(--radius-button);
-    border-end-start-radius: var(--radius-button);
-  }
-
-  .guide-card-prev::before {
-    transform: translateX(0.125rem) rotate(-135deg);
-  }
-
-  .guide-card-arrow:active {
-    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.24);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .guide-card-arrows[data-guide-scrolling] .guide-card-arrow:not(:active, :focus-visible) {
-      opacity: 0.38;
-      transition: opacity 100ms ease-out;
-    }
-
-    .guide-card-arrow:active {
-      transform: translateY(2px) scale(0.94);
-    }
-  }
-
-  .guide-card-arrow:focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: -5px;
-  }
-
-  @media (pointer: fine) {
-    [data-guide-controls] .guide-cards {
-      cursor: grab;
-      user-select: none;
-    }
-  }
-
-  .guide-cards[data-dragging] {
-    cursor: grabbing;
-  }
-
-  .guide-cards:is([data-dragging], [data-guide-sliding]) {
-    scroll-snap-type: none;
-  }
-
+  /* Apple split master-detail stepper for the five 選配路線 guide cards (matching Home's Care Journey).
+     Without JavaScript, the five cards render cleanly as a vertical white-card stack. */
   .guide-cards {
-    --guide-card-gap: min(0.75rem, 2.5vw);
-    position: relative;
-    display: flex;
-    gap: var(--guide-card-gap);
+    display: grid;
+    gap: 1rem;
     margin: 0;
-    padding: 0 0 0.75rem;
+    padding: 0;
     list-style: none;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
   }
 
-  [data-guide-controls] .guide-cards {
-    mask-image: linear-gradient(
-      to right,
-      rgba(0, 0, 0, 0.28),
-      rgba(0, 0, 0, 0.52) calc(var(--guide-card-edge) - 4px),
-      #000 var(--guide-card-edge),
-      #000 calc(100% - var(--guide-card-edge)),
-      rgba(0, 0, 0, 0.52) calc(100% - var(--guide-card-edge) + 4px),
-      rgba(0, 0, 0, 0.28)
-    );
-  }
-
-  .guide-cards::before,
-  .guide-cards::after {
-    content: "";
-    flex: 0 0 calc((100% - var(--guide-card-width)) / 2 - var(--guide-card-gap));
-  }
-
-  :is(.guide-card, .guide-card-preview) {
-    flex: 0 0 var(--guide-card-width);
+  .guide-card {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    align-items: flex-start;
+    gap: 0.875rem;
     min-width: 0;
-    padding: 1.125rem 1rem 1rem;
+    padding: 1.5rem 1.25rem;
+    border: 1px solid var(--color-line);
     border-radius: var(--radius-large);
-    background-image: linear-gradient(160deg, var(--color-primary), var(--color-primary-hover));
-    color: #fff;
-    text-align: center;
-    scroll-snap-align: center;
+    background-color: #fff;
+    color: var(--color-body);
+    text-align: left;
     overflow-wrap: anywhere;
   }
 
-  .guide-card-preview[data-guide-buffer] {
-    scroll-snap-align: none;
+  .guide-card[hidden] {
+    display: none;
   }
 
-  .guide-card-preview .play-once-stamp {
-    animation: none;
-  }
-
-  :is(.guide-card, .guide-card-preview) > * {
+  .guide-card > * {
     margin: 0;
-  }
-
-  .guide-card :focus-visible {
-    outline-color: #fff;
   }
 
   .guide-card-top {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    min-height: 2.75rem;
+    gap: 0.625rem;
+    width: 100%;
   }
 
   .guide-card-step {
-    padding: 0.1rem 0.75rem;
+    padding: 0.2rem 0.8rem;
     border-radius: var(--radius-pill);
-    background-color: rgba(255, 255, 255, 0.18);
+    background-color: var(--color-brand-soft);
+    color: var(--color-primary);
     font-weight: 700;
   }
 
-  /* ADR 0075's stamp, on white so its vermilion reads on the blue (6.5:1). */
-  :is(.guide-card, .guide-card-preview) .done-stamp {
+  .guide-card .done-stamp {
     margin: 0;
-    background-color: #fff;
+  }
+
+  .guide-card-art {
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: var(--radius-medium);
+    background-color: var(--color-brand-soft);
+    color: var(--color-primary);
   }
 
   .guide-card-art svg {
     display: block;
-    width: min(4.5rem, 36%);
-    height: auto;
-    margin: 0.25rem auto;
+    width: 2rem;
+    height: 2rem;
     fill: none;
     stroke: currentColor;
-    stroke-width: 1.5;
+    stroke-width: 1.75;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
 
   .guide-card-title {
-    color: #fff;
-    font-size: var(--text-page-title);
-    font-weight: 700;
+    color: var(--color-heading);
+    font-size: 1.5rem;
+    font-weight: 600;
     line-height: 1.3;
+    letter-spacing: -0.015em;
   }
 
-  [data-guide-controls] :is(.guide-card-title, .guide-card-point) {
-    padding-inline: calc(var(--guide-arrow-width) - 0.625rem);
+  .guide-card-point {
+    color: var(--color-muted);
+    font-size: 1.0556rem;
+    line-height: 1.65;
+    max-width: 34rem;
   }
 
-  /* The button sits at the card's foot, level across the cards whatever their words. */
   .guide-card-button {
-    width: 100%;
-    margin-top: auto;
+    width: auto;
+    margin-top: 0.5rem;
   }
 
-  /* #779: the 章節磚, two by two by three: an icon and the chapter's short name. A tile only
-     changes colour under a mouse or when pressed (ADR 0006). */
+  .guide-card-controls[data-guide-split] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+  }
+
+  .guide-split-nav {
+    display: flex;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.125rem 0.125rem 0.375rem;
+    list-style: none;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
+  .guide-split-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    flex: none;
+    min-height: var(--spacing-touch);
+    padding: 0.5rem 0.9rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-pill);
+    background-color: #fff;
+    color: var(--color-ink-80);
+    font-size: 1rem;
+    font-weight: 500;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+  }
+
+  .guide-split-btn:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .guide-split-btn[aria-current="step"] {
+    border-color: var(--color-primary);
+    background-color: var(--color-brand-soft);
+    color: var(--color-primary);
+    font-weight: 700;
+  }
+
+  .guide-split-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 2px solid var(--color-line-strong);
+    border-radius: 50%;
+    background-color: #fff;
+    color: var(--color-muted);
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .guide-split-btn[data-done] .guide-split-num {
+    border-color: var(--color-normal);
+    background-color: var(--color-normal);
+    color: #fff;
+  }
+
+  .guide-split-btn[aria-current="step"]:not([data-done]) .guide-split-num {
+    border-color: var(--color-primary);
+    background-color: var(--color-primary);
+    color: #fff;
+    box-shadow: 0 0 0 0.2rem rgba(0, 102, 204, 0.16);
+  }
+
+  .guide-split-arrow {
+    display: none;
+  }
+
+  @media (min-width: 48em) {
+    .guide-card-controls[data-guide-split] {
+      display: grid;
+      grid-template-columns: 19rem minmax(0, 1fr);
+      gap: 0;
+      border: 1px solid var(--color-line);
+      border-radius: var(--radius-large);
+      background-color: #fff;
+      overflow: hidden;
+    }
+
+    .guide-split-nav {
+      flex-direction: column;
+      gap: 0.25rem;
+      padding: 0.75rem;
+      border-right: 1px solid var(--color-line);
+      background-color: var(--color-pearl);
+      overflow: visible;
+    }
+
+    .guide-split-btn {
+      width: 100%;
+      min-height: 3.125rem;
+      padding: 0.625rem 0.75rem;
+      border: 0;
+      border-radius: var(--radius-medium);
+      background-color: transparent;
+      white-space: normal;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .guide-split-btn:not([aria-current="step"]):hover {
+        background-color: rgba(29, 29, 31, 0.045);
+      }
+    }
+
+    .guide-split-btn[aria-current="step"] {
+      background-color: #fff;
+      color: var(--color-heading);
+      box-shadow: 0 1px 4px rgba(29, 29, 31, 0.08), 0 0 0 1px var(--color-line);
+    }
+
+    .guide-split-arrow {
+      display: inline;
+      margin-left: auto;
+      color: var(--color-muted);
+      font-size: 1.25rem;
+      line-height: 1;
+    }
+
+    .guide-split-btn[aria-current="step"] .guide-split-arrow {
+      color: var(--color-primary);
+    }
+
+    .guide-card-controls[data-guide-split] .guide-cards {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .guide-card-controls[data-guide-split] .guide-card {
+      padding: 2.25rem 2.5rem;
+      border: 0;
+      border-radius: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .guide-split-btn {
+      transition: none;
+    }
+  }
+
   .chapter-tiles {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
+    gap: 0.875rem;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -335,12 +377,14 @@
     height: 100%;
     min-height: var(--spacing-button);
     padding: 0.625rem 0.75rem;
-    border-radius: var(--radius-medium);
-    background-color: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-large);
+    background-color: #fff;
     color: var(--color-heading);
     font-weight: 700;
     text-decoration: none;
     overflow-wrap: anywhere;
+    transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
   }
 
   .chapter-tile svg {
@@ -356,12 +400,20 @@
 
   @media (hover: hover) and (pointer: fine) {
     .chapter-tile:hover {
-      background-color: var(--color-brand-soft);
+      transform: translateY(-0.2rem);
+      box-shadow: 0 0.625rem 1.5rem rgba(29, 29, 31, 0.1);
+      border-color: var(--color-primary);
+      background-color: #fff;
     }
   }
 
   .chapter-tile:active {
     background-color: var(--color-brand-selected);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .chapter-tile { transition: none; }
+    .chapter-tile:hover { transform: none; }
   }
 
   /* A stop question's choices in the fields' edge, 4.7:1 on white (the owner's decision of
@@ -403,14 +455,15 @@
   .guide-tags {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 0.5rem;
-    margin: 0 0 1rem;
+    margin: 1.125rem 0 0;
     padding: 0;
     list-style: none;
   }
 
   .guide-tag {
-    padding: 0.25rem 0.75rem;
+    padding: 0.375rem 0.9375rem;
     border-radius: var(--radius-pill);
     background-color: var(--color-surface);
     color: var(--color-heading);
@@ -454,20 +507,23 @@
     margin-top: 1rem;
   }
 
-  /* H1: three key cards at a chapter's start, a large line then the chapter's own words, on the
-     提示框's pale grey (P3): not clickable, so no arrow and no blue. */
   .key-cards {
     display: grid;
-    gap: 0.75rem;
+    grid-template-columns: 1fr;
+    gap: 0.875rem;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
   .key-card {
-    padding: 0.75rem 1rem 0.875rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1.25rem 1.35rem;
+    border: 1px solid var(--color-line);
     border-radius: var(--radius-large);
-    background-color: var(--color-surface);
+    background-color: #fff;
     color: var(--color-heading);
     overflow-wrap: anywhere;
   }
@@ -475,9 +531,11 @@
   .key-card-big {
     display: block;
     margin-bottom: 0.125rem;
-    font-size: var(--text-page-title);
+    font-size: 1.3333rem;
     font-weight: 700;
     line-height: 1.3;
+    letter-spacing: -0.015em;
+    color: var(--color-heading);
   }
 
   .key-card p {
@@ -670,12 +728,8 @@
     outline-offset: 0.125rem;
   }
 
-  /* 依主題找 (the #468 mockup A): each topic tile framed (G), so a tile reads as one thing to
-     tap; the frame is 3.1:1 on white. */
   .qa-topics .qa-topic.link-card {
-    border: 1.5px solid var(--color-line-strong);
-    border-radius: var(--radius-badge);
-    padding: 0.875rem;
+    padding: 1rem 1.125rem;
   }
 }
 

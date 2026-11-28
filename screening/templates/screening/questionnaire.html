@@ -3,6 +3,8 @@
 
 {% block title %}{% if step %}選問卷{% else %}問卷{% endif %}｜聽伴{% endblock %}
 
+{% block main_class %}apple-page{% endblock %}
+
 {% block extra_head %}{% include "screening/continue_notice.html" %}
 {# The elder card's landing (spec #677): arrival-count.js counts its mark once and takes it off. #}
 <script type="module" src="{% static 'screening/frontend/arrival-count.js' %}"></script>
@@ -11,63 +13,84 @@
 {% block body %}
 {% if continue_notice %}<div id="continue-notice"></div>{% endif %}
 {% if not step %}
-{# #753 (P3, P4): 幫我選 in the bird's bubble, under the page's title (ADR 0030's wizard). #}
-{% capture pick %}<a class="bird-pick" href="{% url 'questionnaire_list' %}?wizard=1"><span class="bird-pick-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 13v8M12 3v3M18 6a2 2 0 0 1 1.4.6l2.3 2.2a1 1 0 0 1 0 1.4l-2.3 2.2A2 2 0 0 1 18 13H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg></span><span class="bird-pick-text">幫我選</span><span class="bird-pick-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M9 6l6 6-6 6"/></svg></span></a>{% endcapture %}
-{% include "screening/bird_dialogue.html" with title="問卷" after=pick %}
-{# #753 (spec #741 acceptance 44-46, 56, 58): the stacked cards, the page's one blue thing (ADR 0076) shown a card at a time: the 推薦問卷 (#347) first, then the ones that suit this person (stack_cards). Without JavaScript the first card shows alone, the whole catalogue below. #}
-{% if stack %}
-<section class="card-stack" aria-roledescription="輪播" aria-label="問卷卡片">
-    <div class="card-stack-cards">
-    {% for questionnaire, why in stack %}
-        <article class="hero-card card-stack-card" role="group" aria-roledescription="卡片" aria-label="第 {{ forloop.counter }} 張，共 {{ stack|length }} 張：{{ questionnaire.definition.topic }}（{{ questionnaire }}）"{% if not forloop.first %} inert{% endif %}>
-            {% if why %}<p class="hero-card-label">推薦您做這一份</p>{% endif %}
-            {% include "screening/recommended_questionnaire.html" with level=2 title_id="stack-"|add:questionnaire.code %}
-        </article>
-    {% endfor %}
+<section class="apple-tile apple-tile-first apple-tile-center apple-q-hero">
+    <div class="apple-tile-in">
+        {% capture pick %}<a class="bird-pick" href="{% url 'questionnaire_list' %}?wizard=1"><span class="bird-pick-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 13v8M12 3v3M18 6a2 2 0 0 1 1.4.6l2.3 2.2a1 1 0 0 1 0 1.4l-2.3 2.2A2 2 0 0 1 18 13H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg></span><span class="bird-pick-text">幫我選</span><span class="bird-pick-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M9 6l6 6-6 6"/></svg></span></a>{% endcapture %}
+        {% include "screening/bird_dialogue.html" with title="問卷" after=pick %}
+        {% if stack %}
+        <section class="card-stack" aria-roledescription="輪播" aria-label="問卷卡片">
+            <div class="card-stack-cards">
+            {% for questionnaire, why in stack %}
+                <article class="hero-card card-stack-card" role="group" aria-roledescription="卡片" aria-label="第 {{ forloop.counter }} 張，共 {{ stack|length }} 張：{{ questionnaire.definition.topic }}（{{ questionnaire }}）"{% if not forloop.first %} inert{% endif %}>
+                    {% if why %}<p class="hero-card-label">推薦您做這一份</p>{% endif %}
+                    {% include "screening/recommended_questionnaire.html" with level=2 title_id="stack-"|add:questionnaire.code %}
+                </article>
+            {% endfor %}
+            </div>
+            {% if stack|length > 1 %}{% include "screening/card_stack_controls.html" with cards=stack %}{% endif %}
+        </section>
+        {% endif %}
     </div>
-    {% if stack|length > 1 %}{% include "screening/card_stack_controls.html" with cards=stack %}{% endif %}
+</section>
+<section class="apple-tile apple-tile-white">
+    <div class="apple-tile-in">
+        {% for title, members in groups %}
+        <h2 class="catalogue-group h4">{{ title }}</h2>
+        <div class="apple-stack">
+            {% for questionnaire, card_title in members %}{% include "screening/questionnaire_card.html" with title=card_title %}{% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% else %}
+{% if recommended %}
+<section class="apple-tile apple-tile-first apple-tile-center apple-q-hero">
+    <div class="apple-tile-in">
+        {% if from_consent %}<p class="questionnaire-guide">帳號建好了！接下來幫您找適合的問卷</p>{% endif %}
+        {% if not guest %}{% include "screening/step_progress.html" %}{% endif %}
+        {% include "screening/bird_dialogue.html" with lead="questionnaire_recommended"|page_lead title="推薦您做這一份" %}
+        {% capture hero %}{% include "screening/recommended_questionnaire.html" with questionnaire=recommended level=2 title_id="recommended-title" %}{% endcapture %}
+        {% include "screening/hero_card.html" with body=hero attrs='aria-labelledby="recommended-title"' %}
+    </div>
+</section>
+<section class="apple-tile apple-tile-white">
+    <div class="apple-tile-in">
+        {% if also %}
+        <h2 class="h4 mt-0">也可以做</h2>
+        <div class="apple-stack">
+            {% if retake %}{% include "screening/questionnaire_card.html" with questionnaire=retake.questionnaire title=retake.title note=retake.note %}{% endif %}
+            {% for questionnaire in also %}{% include "screening/questionnaire_card.html" %}{% endfor %}
+        </div>
+        {% endif %}
+        <p class="mt-6"><a class="btn btn-outline-primary btn-lg w-full" href="{{ back_url }}">上一步</a></p>
+        <details class="questionnaire-fold mt-6">
+            <summary>{% include "screening/action_icon.html" with icon="list" %}<span>看其他問卷</span><span class="questionnaire-fold-arrow" aria-hidden="true"></span></summary>
+            {% for questionnaire in questionnaires %}{% include "screening/questionnaire_card.html" %}{% endfor %}
+        </details>
+        {% if not guest %}<p class="mt-6">知道要做哪一份？<a href="{% url 'questionnaire_list' %}?choose=self">自己選問卷</a></p>{% endif %}
+    </div>
+</section>
+{% else %}
+<section class="apple-tile apple-tile-first">
+    <div class="apple-tile-in">
+        {% if from_consent %}<p class="questionnaire-guide">帳號建好了！接下來幫您找適合的問卷</p>{% endif %}
+        {% if not guest %}{% include "screening/step_progress.html" %}{% endif %}
+        {% include "screening/bird_dialogue.html" with title="幫您找適合的問卷" %}
+        <form class="wizard-form" method="get" action="{% url 'questionnaire_list' %}">
+            {% if concern %}<input type="hidden" name="concern" value="{{ concern }}">{% endif %}
+            <fieldset>
+                <legend class="font-bold text-xl/normal">{{ field.label }}</legend>
+                {% include "screening/field_messages.html" %}
+                {{ field }}
+            </fieldset>
+            <div class="step-buttons flex flex-wrap gap-2 mt-6">
+                <a class="btn btn-outline-primary btn-lg" href="{{ back_url }}">上一步</a>
+                <button type="submit" class="btn btn-primary btn-lg">下一步</button>
+            </div>
+        </form>
+        {% if not guest %}<p class="mt-6">知道要做哪一份？<a href="{% url 'questionnaire_list' %}?choose=self">自己選問卷</a></p>{% endif %}
+    </div>
 </section>
 {% endif %}
-{% for title, members in groups %}
-<h2 class="catalogue-group h4">{{ title }}</h2>
-{% for questionnaire, card_title in members %}{% include "screening/questionnaire_card.html" with title=card_title %}{% endfor %}
-{% endfor %}
-{% else %}
-{% if from_consent %}<p class="questionnaire-guide">帳號建好了！接下來幫您找適合的問卷</p>{% endif %}
-{# A guest's wizard is the age alone (spec #492): no steps to count. #}
-{% if not guest %}{% include "screening/step_progress.html" %}{% endif %}
-{% if recommended %}
-{% include "screening/bird_dialogue.html" with lead="questionnaire_recommended"|page_lead title="推薦您做這一份" %}
-{# #749 (ADR 0076): the recommendation, the page's one thing in the blue hero card. #}
-{% capture hero %}{% include "screening/recommended_questionnaire.html" with questionnaire=recommended level=2 title_id="recommended-title" %}{% endcapture %}
-{% include "screening/hero_card.html" with body=hero attrs='aria-labelledby="recommended-title"' %}
-{% if also %}
-<h2 class="h4 mt-8">也可以做</h2>
-{% if retake %}{% include "screening/questionnaire_card.html" with questionnaire=retake.questionnaire title=retake.title note=retake.note %}{% endif %}
-{% for questionnaire in also %}{% include "screening/questionnaire_card.html" %}{% endfor %}
-{% endif %}
-<p class="mt-6"><a class="btn btn-outline-primary btn-lg w-full" href="{{ back_url }}">上一步</a></p>
-{# A list row that folds open (#462), its rows the catalogue's. #}
-<details class="questionnaire-fold mt-6">
-    <summary>{% include "screening/action_icon.html" with icon="list" %}<span>看其他問卷</span><span class="questionnaire-fold-arrow" aria-hidden="true"></span></summary>
-    {% for questionnaire in questionnaires %}{% include "screening/questionnaire_card.html" %}{% endfor %}
-</details>
-{% else %}
-{% include "screening/bird_dialogue.html" with title="幫您找適合的問卷" %}
-<form class="wizard-form" method="get" action="{% url 'questionnaire_list' %}">
-    {% if concern %}<input type="hidden" name="concern" value="{{ concern }}">{% endif %}
-    <fieldset>
-        <legend class="font-bold text-xl/normal">{{ field.label }}</legend>
-        {% include "screening/field_messages.html" %}
-        {{ field }}
-    </fieldset>
-    <div class="step-buttons flex flex-wrap gap-2 mt-4">
-        <a class="btn btn-outline-primary btn-lg" href="{{ back_url }}">上一步</a>
-        <button type="submit" class="btn btn-primary btn-lg">下一步</button>
-    </div>
-</form>
-{% endif %}
-{# The catalogue needs an account. #}
-{% if not guest %}<p class="mt-6">知道要做哪一份？<a href="{% url 'questionnaire_list' %}?choose=self">自己選問卷</a></p>{% endif %}
 {% endif %}
 {% endblock %}

@@ -16,34 +16,21 @@
     margin: 1rem 0 1.75rem;
   }
 
-  /* The owner's 2026-11-28 pick (the home doors mockup's C): the two doors right under the two
-     tiles, the four one block of two rows, the 照顧旅程 after them. */
-  .journey-tiles:has(+ .home-doors) {
-    margin-bottom: 0.75rem;
-  }
-
-  .journey-tiles + .home-doors {
-    grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr));
-    gap: 0.75rem;
-    margin-bottom: 1.75rem;
-  }
-
-  /* 上次結果 is a link in its level's pale colour (L1, from .result-banner-*); grey is
-     information, not a link (P3). */
   .journey-tile {
     position: relative;
     display: flex;
     flex-direction: column;
     min-width: 0;
-    padding: 0.75rem 0.875rem 0.875rem;
-    border-radius: var(--radius-medium);
+    padding: 1.25rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-large);
+    background-color: #fff;
     overflow-wrap: anywhere;
     text-decoration: none;
   }
 
   .journey-tile-info {
     container-type: inline-size;
-    background-color: var(--color-surface);
     color: var(--color-heading);
   }
 
@@ -153,22 +140,26 @@
     font-weight: 700;
   }
 
-  /* Only clickable cards move (ADR 0006), as the E rows do. */
   a.journey-tile {
-    transition: transform 0.15s ease-out, box-shadow 0.15s ease-out;
+    transition: transform 0.22s, box-shadow 0.22s, border-color 0.22s, background-color 0.22s;
   }
 
   @media (hover: hover) and (pointer: fine) {
-    a.journey-tile:hover {
+    a.journey-tile:hover,
+    .home-doors > li > .link-card.home-door:hover {
       color: inherit;
       transform: translateY(-0.25rem);
-      box-shadow: var(--shadow-lifted);
+      box-shadow: 0 0.625rem 1.5rem rgba(29, 29, 31, 0.12);
+      border-color: var(--color-primary);
+      background-color: #fff;
     }
   }
 
-  a.journey-tile:active {
-    transform: translateY(0.125rem);
-    box-shadow: none;
+  a.journey-tile:active,
+  .home-doors > li > .link-card.home-door:active {
+    transform: translateY(-0.0625rem);
+    box-shadow: 0 0.25rem 0.625rem rgba(29, 29, 31, 0.1);
+    background-color: var(--color-brand-soft);
   }
 
   a.journey-tile:focus-visible {
@@ -177,8 +168,10 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    a.journey-tile { transition: none; }
-    a.journey-tile:hover, a.journey-tile:active { transform: none; box-shadow: none; }
+    a.journey-tile,
+    .home-doors > li > .link-card.home-door { transition: none; }
+    a.journey-tile:is(:hover, :active),
+    .home-doors > li > .link-card.home-door:is(:hover, :active) { transform: none; box-shadow: none; }
   }
 
   .journey {
@@ -191,33 +184,6 @@
      is every page's since the owner's next pick that day (.page-glow, ADR 0087). */
   body:has(#journey-now) {
     background-color: var(--color-home-ground);
-  }
-
-  body:has(#journey-now) :is(.bird-bubble, .journey-tile-info, .home-doors > li > .link-card.home-door, .journey) {
-    background-color: #fff;
-    box-shadow: var(--shadow-card);
-  }
-
-  body:has(#journey-now) .bird-bubble-tail {
-    fill: #fff;
-  }
-
-  body:has(#journey-now) #journey-now .hero-card {
-    box-shadow: 0 0.25rem 0.75rem rgba(31, 78, 140, 0.25);
-  }
-
-  body:has(#journey-now) .journey-tile[class*="result-banner-"] {
-    box-shadow: var(--shadow-card);
-  }
-
-  body:has(#journey-now) .home-door .link-card-title {
-    color: var(--color-primary);
-  }
-
-  /* The card lines up with the white cards above it (the owner, 2026-11-28). */
-  body:has(#journey-now) .journey {
-    padding: 0.875rem 0.5rem 0.25rem;
-    border-radius: var(--radius-medium);
   }
 
   .journey-head {
@@ -238,7 +204,10 @@
     container-type: inline-size;
     list-style: none;
     margin: 0;
-    padding: 0;
+    padding: 1.25rem 1.25rem 0.5rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-large);
+    background-color: #fff;
   }
 
   .journey-step {
@@ -284,6 +253,9 @@
     stroke-linecap: round;
     stroke-linejoin: round;
   }
+
+  .journey-step.is-done .journey-dot { border-color: var(--color-normal); background-color: var(--color-normal); color: #fff; }
+  .journey-step.is-current .journey-dot { border-color: var(--color-primary); background-color: var(--color-primary); color: #fff; box-shadow: 0 0 0 0.25rem rgba(0, 102, 204, 0.16); }
 
   .journey-step:is(.is-later, .is-not-needed) .journey-dot {
     border-color: var(--color-line-strong);
@@ -401,12 +373,7 @@
       .journey-steps:has(.journey-step:first-child summary[data-play-in-view]:not([data-in-view])):has(
         .is-current[data-play-in-view]:not([data-in-view])
       )
-      .journey-dot path,
-    :root.play-in-view
-      .journey-steps:has(.journey-step:first-child summary[data-play-in-view]:not([data-in-view])):has(
-        .is-current[data-play-in-view]:not([data-in-view])
-      )
-      .journey-step::after {
+      :is(.journey-dot path, .journey-step::after) {
       animation-play-state: paused;
     }
 
@@ -436,18 +403,17 @@
     }
   }
 
-  /* #751 (the canvas's ProHome): in the 現在這一步's hero card, 「第 N 步，共 7 步」 beside a
-     bar of the seven, white as far as this step, pale after it. */
   .journey-progress {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     align-items: center;
-    gap: 0.25rem 0.75rem;
-    margin: 0.25rem 0;
+    gap: 0.5rem;
+    width: min(100%, 24.5rem);
+    margin: 0.75rem auto 0.25rem;
   }
 
   .journey-progress-bar {
-    flex: 1 1 8rem;
+    width: 100%;
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 0.3333rem;
@@ -456,17 +422,18 @@
   .journey-progress-segment {
     height: 0.4444rem;
     border-radius: var(--radius-pill);
-    background-color: rgba(255, 255, 255, 0.32);
+    background-color: var(--color-chip-border);
   }
 
   .journey-progress-segment.is-filled {
-    background-color: #fff;
+    background-color: var(--color-primary);
   }
 
   .journey-progress-text {
     margin: 0;
+    color: var(--color-muted);
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: 600;
   }
 
   /* #745 (grill Q13): 接著往下一站 under the stamp, centred, its arrow after the words. */
@@ -996,14 +963,13 @@
     }
   }
 
-  /* Text links in a row (S1), each a 44px touch target, wrapping as they need. */
   .home-links {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     column-gap: 1.5rem;
-    margin: 0.5rem 0 1rem;
-    padding: 0.375rem 0 0;
-    border-top: 1px solid var(--color-line);
+    margin: 0;
+    padding: 0;
     list-style: none;
   }
 
@@ -1034,6 +1000,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
+    margin: 1rem 0 0;
     color: var(--color-muted);
     text-align: center;
   }
@@ -1152,12 +1119,12 @@
     width: 1.5rem;
     height: 1.5rem;
     background-color: var(--color-primary);
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: var(--icon-chevron-down) center / contain no-repeat;
   }
 
   .questionnaire-fold[open] .questionnaire-fold-arrow,
   .answer-about > button[aria-expanded="true"] .answer-about-arrow {
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 15l6-6 6 6'/%3E%3C/svg%3E");
+    mask-image: var(--icon-chevron-up);
   }
 
   /* Colour only, never position (ADR 0006). */
@@ -1213,6 +1180,7 @@
   /* The answer page's line under its title: the code and count in the muted grey (spec #611 Q2,
      the #613 mockup's A). */
   .answer-meta {
+    margin-bottom: 0;
     color: var(--color-muted);
   }
 
