@@ -16,3 +16,4 @@ node_modules
 !.claude/hooks/
 !.claude/launch.json
 /e2e-artifacts/
+.dev-prompts.json
