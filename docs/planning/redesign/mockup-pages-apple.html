@@ -1,0 +1,1145 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>首頁、問卷、紀錄、了解 — Apple 風格設計圖</title>
+<style>
+/* Same Apple full-bleed tile system as mockup-result-apple-1128.html & mockup-results-all-apple.html.
+   Adapted for 65+ readers: body 18px, min 16px, no weight 300, secondary text #4a5460,
+   reserved level colours kept (ADR 0007), right ear red / left ear blue kept. */
+:root {
+  --primary: #0066cc; --primary-focus: #0071e3; --primary-on-dark: #2997ff;
+  --ink: #1d1d1f; --ink-80: #333333; --muted: #4a5460;
+  --canvas: #ffffff; --parchment: #f5f5f7; --pearl: #fafafc;
+  --tile: #272729; --tile-2: #2a2a2c; --black: #000000;
+  --on-dark: #ffffff; --on-dark-muted: #cccccc;
+  --hairline: #e0e0e0; --chip: #d2d2d7;
+  --normal: #14573c; --normal-bg: #e3f4ec;
+  --mild: #704800; --mild-bg: #fff4d6;
+  --severe: #8f2a12; --severe-bg: #feece7;
+  --ear-right: #c0392b; --ear-left: #0066cc;
+  --stamp: #b3261e;
+  --r-sm: 8px; --r-md: 11px; --r-lg: 18px; --r-pill: 9999px;
+  --section: 76px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--canvas); color: var(--ink);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+  font-size: 18px; line-height: 1.55; letter-spacing: -0.01em;
+}
+p { margin: 0; }
+a { color: var(--primary); text-decoration: none; }
+button { font: inherit; cursor: pointer; }
+
+/* Mockup switcher bar (not part of the product UI). */
+.mock-bar {
+  position: sticky; top: 0; z-index: 50;
+  background: #fffbe6; color: var(--ink);
+  border-bottom: 1px solid #e6ddb3;
+  padding: 12px 16px; font-size: 16px;
+}
+.mock-bar-in { max-width: 66rem; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+.mock-bar b { font-weight: 600; }
+.mock-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.mock-tab {
+  min-height: 40px; padding: 6px 14px; border-radius: 9999px;
+  border: 1px solid #cfc48e; background: #fff; color: var(--ink);
+  font-size: 16px; font-weight: 600;
+}
+.mock-tab[aria-selected="true"] {
+  background: var(--ink); color: #fff; border-color: var(--ink);
+}
+.mock-panel[hidden] { display: none; }
+
+/* Full-bleed Tiles */
+.tile { position: relative; padding: var(--section) 16px; }
+.tile-compact { padding: 44px 16px; }
+.tile-in { position: relative; z-index: 1; max-width: 40rem; margin: 0 auto; }
+.narrow { position: relative; z-index: 1; max-width: 640px; margin: 0 auto; }
+.parchment { background: var(--parchment); }
+.tile-first { background: linear-gradient(180deg, rgba(245, 245, 247, 0.35) 0%, var(--parchment) 55%); }
+.dark { background: var(--tile); color: var(--on-dark); }
+.center { text-align: center; }
+
+/* Official ADR 0087 every-page glow (commit 825bce2): pale blue glow at the top, sliding under the current tab */
+.page-glow {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 0;
+  height: 36rem;
+  overflow: hidden;
+  pointer-events: none;
+}
+.page-glow > div {
+  position: absolute;
+  top: -18rem;
+  left: var(--glow-x, 50%);
+  width: 120rem;
+  height: 60rem;
+  translate: -50% 0;
+  background-image: radial-gradient(closest-side, #cfe3fb 0%, #e3eefc 38%, transparent 72%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page-glow > div { transition: left 0.4s ease-out; }
+}
+
+/* Typography */
+.eyebrow { color: var(--muted); font-size: 20px; font-weight: 600; }
+.eyebrow-dark { color: var(--on-dark-muted); font-size: 20px; }
+.h-hero { font-size: 48px; font-weight: 600; line-height: 1.12; letter-spacing: -0.025em; margin: 10px 0 0; }
+.h-display { font-size: 40px; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; margin: 8px 0 0; }
+.h-section { font-size: 32px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 24px; }
+.h-group { font-size: 22px; font-weight: 600; color: var(--muted); margin: 32px 0 14px; }
+.h-group:first-of-type { margin-top: 0; }
+.lead { font-size: 22px; line-height: 1.5; margin-top: 16px; color: var(--ink-80); }
+.dark .lead { color: var(--on-dark-muted); }
+
+/* Buttons (Apple Pill) */
+.btn-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 28px; }
+.pill {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 56px; padding: 14px 32px; border-radius: var(--r-pill);
+  background: var(--primary); color: #fff; font-size: 20px; font-weight: 600; border: 0;
+  transition: background-color .15s;
+}
+@media (hover: hover) {
+  .pill:hover { background: #0055ad; }
+}
+.pill:focus-visible { outline: 3px solid var(--primary-focus); outline-offset: 3px; }
+.pill-outline {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 56px; padding: 14px 28px; border-radius: var(--r-pill);
+  background: var(--canvas); color: var(--primary);
+  border: 1.5px solid var(--primary); font-size: 20px; font-weight: 600;
+}
+.pill-outline-dark {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 56px; padding: 14px 28px; border-radius: var(--r-pill);
+  background: transparent; color: var(--primary-on-dark);
+  border: 1.5px solid var(--primary-on-dark); font-size: 20px; font-weight: 600;
+}
+.text-link { display: inline-block; margin-top: 20px; font-size: 20px; font-weight: 600; color: var(--primary); }
+.text-link-dark { display: inline-block; margin-top: 20px; font-size: 20px; font-weight: 600; color: var(--primary-on-dark); }
+
+/* Utility Cards: pure white, 1px hairline, 18px radius, zero shadow */
+.cards { display: grid; gap: 18px; grid-template-columns: 1fr; }
+.card {
+  display: flex; align-items: center; gap: 16px;
+  background: var(--canvas); border: 1px solid var(--hairline); border-radius: var(--r-lg);
+  padding: 22px 24px; color: var(--ink); min-height: 88px;
+}
+.card-body { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.card-title { font-weight: 600; font-size: 20px; letter-spacing: -0.01em; color: var(--ink); }
+.card-sub { color: var(--muted); font-size: 18px; margin-top: 2px; }
+.card-meta { color: var(--muted); font-size: 16px; margin-top: 4px; }
+.chev { color: var(--primary); font-size: 28px; line-height: 1; flex: none; }
+.icon {
+  flex: none; width: 48px; height: 48px; border-radius: 50%;
+  background: var(--parchment); display: grid; place-items: center;
+}
+.icon svg {
+  width: 26px; height: 26px; fill: none; stroke: var(--primary);
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* Badges */
+.badge {
+  display: inline-block; padding: 2px 12px; border-radius: var(--r-pill);
+  font-size: 16px; font-weight: 600; line-height: 1.5;
+}
+.badge-normal { background: var(--normal-bg); color: var(--normal); }
+.badge-mild { background: var(--mild-bg); color: var(--mild); }
+.badge-severe { background: var(--severe-bg); color: var(--severe); }
+.badge-blue { background: var(--primary); color: #fff; }
+.badge-neutral { background: var(--parchment); color: var(--muted); }
+
+/* Progress segments in Home light Hero Tile */
+.seg-wrap { max-width: 440px; margin: 24px auto 0; }
+.seg-bar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.seg { height: 7px; border-radius: 9999px; background: #d2d2d7; }
+.seg.on { background: #7ab3f0; }
+.seg.cur { background: var(--primary); }
+.seg-txt { margin-top: 10px; font-size: 17px; color: var(--muted); font-weight: 600; }
+.journey-card-box {
+  background: var(--canvas); border: 1px solid var(--hairline); border-radius: var(--r-lg);
+  padding: 24px 28px;
+}
+
+/* Home responsive 4-up row on desktop (Last Result + Next Screening + 2 shortcuts side by side);
+   on mobile/app (<834px), the 2 shortcuts move below Care Journey to the bottom of Home. */
+.home-sections { display: flex; flex-direction: column; }
+.home-stats-tile { order: 1; }
+.home-journey-tile { order: 2; }
+.home-shortcuts-tile { order: 3; }
+
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.stat-card {
+  position: relative; display: flex; flex-direction: column; gap: 6px;
+  background: var(--canvas); border: 1px solid var(--hairline); border-radius: var(--r-lg);
+  padding: 24px; color: var(--ink); min-height: 164px;
+}
+.stat-k { font-size: 18px; font-weight: 600; color: var(--muted); }
+.stat-v { font-size: 52px; font-weight: 600; line-height: 1.05; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin-top: 4px; }
+.stat-v small { font-size: 22px; font-weight: 600; margin-left: 2px; }
+.stat-s { font-size: 18px; font-weight: 600; }
+.stat-s.lvl-mild { color: var(--mild); }
+.stat-s.muted { color: var(--muted); font-weight: 400; }
+.stat-arrow { position: absolute; top: 20px; right: 20px; font-size: 28px; color: var(--primary); line-height: 1; }
+
+/* Desktop >=834px: show the 2 shortcuts right beside Next Screening as one unified 4-column strip */
+.home-desktop-shortcuts { display: none; }
+@media (min-width: 834px) {
+  .home-stats-tile .tile-in { max-width: 68rem; }
+  .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .home-desktop-shortcuts { display: contents; }
+  .home-shortcuts-tile { display: none; }
+}
+
+/* Care Journey Timeline (Tile 3 of Home) */
+.j-list { list-style: none; margin: 0; padding: 0; }
+.j-item {
+  position: relative; display: flex; gap: 16px; padding-bottom: 18px;
+}
+.j-item:not(:last-child)::after {
+  content: ""; position: absolute; left: 17px; top: 38px; bottom: 0;
+  width: 2px; background: var(--hairline);
+}
+.j-item.walked:not(:last-child)::after { background: var(--primary); }
+.j-dot {
+  position: relative; z-index: 1; flex: none;
+  width: 36px; height: 36px; border-radius: 50%;
+  display: grid; place-items: center; font-weight: 600; font-size: 16px;
+  background: var(--canvas); border: 2px solid var(--hairline); color: var(--muted);
+}
+.j-item.done .j-dot { border-color: var(--primary); color: var(--primary); }
+.j-item.current .j-dot { background: var(--primary); border-color: var(--primary); color: #fff; }
+.j-fold { flex: 1; min-width: 0; }
+.j-fold summary {
+  display: flex; align-items: center; gap: 10px; min-height: 44px;
+  cursor: pointer; list-style: none; padding: 2px 0;
+}
+.j-fold summary::-webkit-details-marker { display: none; }
+.j-name { font-size: 20px; font-weight: 600; color: var(--ink); }
+.j-item.later .j-name { color: var(--muted); font-weight: 400; }
+.j-when { color: var(--muted); font-size: 16px; margin-left: auto; }
+.j-body { padding: 10px 0 8px; color: var(--ink-80); }
+.done-stamp {
+  display: inline-block; padding: 3px 14px; margin-bottom: 8px;
+  border: 2.5px solid var(--stamp); border-radius: var(--r-sm);
+  color: var(--stamp); font-weight: 700; letter-spacing: 0.16em; transform: rotate(-4deg);
+}
+
+/* Guest Home wave graphic */
+.hero-wave { display: block; width: 220px; height: 48px; margin: 0 auto 20px; }
+
+/* Answer page focus mode */
+.ans-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.ans-step { font-size: 20px; font-weight: 600; color: var(--ink); }
+.ans-step b { font-size: 28px; color: var(--primary); }
+.ans-saved { color: var(--normal); font-weight: 600; font-size: 17px; }
+.ans-bar { display: flex; gap: 5px; margin-bottom: 28px; }
+.ans-seg { flex: 1; height: 6px; border-radius: 9999px; background: #d2d2d7; }
+.ans-seg.done { background: var(--primary); }
+.ans-q { font-size: 32px; font-weight: 600; line-height: 1.35; letter-spacing: -0.02em; margin: 0; color: var(--ink); }
+.choice-list { display: flex; flex-direction: column; gap: 14px; }
+.choice-card {
+  display: flex; align-items: center; gap: 16px;
+  min-height: 74px; padding: 18px 22px;
+  background: var(--canvas); border: 1.5px solid var(--hairline); border-radius: var(--r-lg);
+  font-size: 22px; font-weight: 600; color: var(--ink); cursor: pointer;
+}
+.choice-card.selected {
+  border: 2px solid var(--primary-focus);
+  background: #eef5fc;
+}
+.choice-radio {
+  width: 24px; height: 24px; border-radius: 50%; flex: none;
+  border: 2px solid var(--muted); display: grid; place-items: center;
+}
+.choice-card.selected .choice-radio { border-color: var(--primary); background: var(--primary); }
+.choice-card.selected .choice-radio::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+.choice-tick {
+  margin-left: auto; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--primary); color: #fff; display: grid; place-items: center; font-size: 16px;
+}
+.ans-actions { display: flex; gap: 12px; margin-top: 28px; }
+.ans-actions > * { flex: 1; }
+
+/* Records Switch & Tabs */
+.seg-switch {
+  display: inline-grid; grid-template-columns: 1fr 1fr; gap: 4px;
+  padding: 4px; border-radius: var(--r-pill); background: #e5e5ea;
+  min-width: 280px; margin-bottom: 24px;
+}
+.seg-switch a {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 46px; padding: 0 24px; border-radius: var(--r-pill);
+  font-size: 18px; font-weight: 600; color: var(--ink-80);
+}
+.seg-switch a[aria-current="page"] { background: var(--canvas); color: var(--ink); }
+
+.q-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 32px; }
+.q-pill {
+  min-height: 44px; padding: 8px 18px; border-radius: var(--r-pill);
+  border: 1px solid var(--hairline); background: var(--canvas); color: var(--ink-80);
+  font-size: 17px; font-weight: 600;
+}
+.q-pill.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+.hero-score { margin: 0; font-size: 96px; font-weight: 600; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.hero-score small { font-size: 36px; margin-left: 4px; letter-spacing: 0; }
+.hero-level { margin-top: 8px; font-size: 34px; font-weight: 600; }
+.hero-level.lvl-mild { color: var(--mild); }
+.hero-change { margin-top: 12px; font-size: 19px; color: var(--muted); }
+
+/* Trend chart SVG box */
+.trend-box { background: var(--canvas); border: 1px solid var(--hairline); border-radius: var(--r-lg); padding: 20px; }
+.trend-svg { display: block; width: 100%; height: auto; }
+
+/* Audiogram card */
+.ag-card {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 20px;
+  background: var(--canvas); border: 1px solid var(--hairline); border-radius: var(--r-lg);
+  padding: 20px 24px; color: var(--ink);
+}
+.ag-thumb {
+  flex: none; width: 132px; height: 96px; border-radius: var(--r-md);
+  background: var(--parchment); border: 1px solid var(--hairline);
+  padding: 6px;
+}
+.ag-ears { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 8px; }
+.ag-ear { display: inline-flex; align-items: center; gap: 6px; font-size: 17px; }
+.ear-r { color: var(--ear-right); font-weight: 700; }
+.ear-l { color: var(--ear-left); font-weight: 700; }
+
+/* Learn carousel controls on Dark Tile */
+.learn-art { display: block; width: 84px; height: 64px; margin: 0 auto 16px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.dots-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 28px; }
+.dot-btn {
+  width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.28);
+  background: transparent; color: #fff; font-size: 22px; display: grid; place-items: center;
+}
+.dots { display: flex; gap: 8px; }
+.dots span { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,0.3); }
+.dots span.on { background: #fff; width: 22px; border-radius: 9999px; }
+
+/* Expandable details card */
+details.card-fold {
+  display: block; background: var(--canvas);
+  border: 1px solid var(--hairline); border-radius: var(--r-lg);
+}
+details.card-fold > summary {
+  display: flex; align-items: center; gap: 16px;
+  padding: 22px 24px; min-height: 84px; list-style: none; cursor: pointer;
+}
+details.card-fold > summary::-webkit-details-marker { display: none; }
+.card-fold-body { padding: 0 24px 22px 24px; }
+
+@media (min-width: 834px) {
+  .cards-2 { grid-template-columns: 1fr 1fr; }
+  .card-v { flex-direction: column; align-items: flex-start; min-height: 164px; }
+  .card-v .chev { margin-top: auto; }
+}
+@media (max-width: 640px) {
+  .tile { padding: 52px 16px; }
+  .h-hero { font-size: 34px; }
+  .h-display { font-size: 32px; }
+  .h-section { font-size: 26px; margin-bottom: 20px; }
+  .lead { font-size: 19px; }
+  .stat-grid { grid-template-columns: 1fr; }
+  .stat-v { font-size: 44px; }
+  .ans-q { font-size: 26px; }
+  .hero-score { font-size: 76px; }
+}
+
+/* Desktop (>=48em): logo + nav pinned top-left in one half-translucent bar (N3, ADR 0087),
+   so the pale blue glow shines faintly through; account avatar on top-right.
+   Mobile (<48em): header transparent over glow + floating frosted bottom tab bar centered. */
+:root { --brand: #1f4e8c; --brand-hover: #173b6a; --brand-soft: #eef3fa; --teal: #1d6f99;
+  --surface: #f4f6f8; --line: #e3e7ec; --heading: #212529; --footer-ink: #343a40;
+  --logo-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cmask id='bird'%3E%3Cpath fill='white' fill-rule='evenodd' d='M12 50c1-3 3-6 5-9 0-14 9-24 21-24a11 11 0 0 1 11 9l7 4-7 3c-2 11-10 17-21 17zM40 25a2.8 2.8 0 1 0 .01 0z'/%3E%3Cpath fill='none' stroke='black' stroke-width='3.9' stroke-linecap='round' stroke-linejoin='round' transform='translate(28 33.5) scale(.9) translate(-28.5 -35)' d='M22 33a6.5 6.5 0 0 1 13 0c0 4-4 5-4 8.5a3.3 3.3 0 0 1-6 2'/%3E%3C/mask%3E%3Crect width='64' height='64' mask='url%28%23bird%29'/%3E%3C/svg%3E"); }
+.wrap40 { max-width: 40rem; margin: 0 auto; padding: 0 16px; }
+.site-page-wrap { position: relative; }
+.site-topbar { position: relative; z-index: 20; background: transparent; }
+.site-topbar-in {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; padding: 10px 24px;
+}
+.site-header { position: relative; z-index: 20; background: transparent; color: var(--brand); }
+.site-header-bar { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; }
+.site-start { display: flex; align-items: center; gap: 10px; flex: none; }
+.site-logo-mark {
+  width: 34px; height: 34px; border-radius: 50%; flex: none;
+  background: var(--primary); position: relative;
+}
+.site-logo-mark::after {
+  content: ""; position: absolute; inset: 5px; background: #fff;
+  -webkit-mask: var(--logo-glyph) center / contain no-repeat;
+  mask: var(--logo-glyph) center / contain no-repeat;
+}
+.round { display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,0.86); color: var(--brand); font-weight: 700; font-size: 19px; flex: none; }
+.round svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.site-brand { font-size: 28px; font-weight: 700; color: var(--brand); letter-spacing: 0; display: inline-flex; align-items: center; gap: 8px; }
+.site-brand .tint { color: var(--teal); }
+.site-leave {
+  display: inline-flex; align-items: center; gap: 4px;
+  min-height: 44px; padding: 0 16px 0 8px; border-radius: 9999px;
+  border: 2px solid var(--primary); color: var(--primary); font-weight: 700; background: #fff;
+}
+.site-leave svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.site-nav ul { display: flex; margin: 0; padding: 0; list-style: none; }
+.site-nav a { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 16px; color: var(--heading); font-weight: 700; letter-spacing: 0; border-radius: 9999px; transition: background-color .15s, color .15s; }
+.site-nav a[aria-current="page"] { background: var(--primary); color: #fff; }
+.site-nav svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-width: 48em) {
+  .site-topbar {
+    background: rgba(255, 255, 255, 0.55);
+    border-bottom: 1px solid var(--line);
+  }
+  .site-topbar-in { justify-content: flex-start; }
+  .site-nav { margin-left: 12px; }
+  .site-nav ul { gap: 6px; }
+  .site-nav a:not([aria-current="page"]):hover { background: rgba(255,255,255,0.7); color: var(--primary); }
+  .site-account-end { margin-left: auto; }
+}
+@media (max-width: 47.99em) {
+  .site-topbar-in { max-width: 40rem; margin: 0 auto; padding: 9px 16px; }
+  .site-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: 0 12px 6px; background: transparent; }
+  .site-nav ul { max-width: 40rem; margin: 0 auto; padding: 3px; border-radius: 9999px; background: rgba(255,255,255,.88); box-shadow: inset 0 0 0 1px rgba(255,255,255,.7), 0 6.75px 27px rgba(33,37,41,.16); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); }
+  .site-nav li { flex: 1; min-width: 0; }
+  .site-nav a { flex-direction: column; gap: 0; padding: 4.5px; font-size: 18px; font-weight: 400; line-height: 1.3; color: #4a5460; }
+  .site-nav a[aria-current="page"] { color: #fff; font-weight: 700; }
+}
+.site-footer { position: relative; margin-top: 99px; padding: 27px 16px; background: var(--surface); color: var(--footer-ink); text-align: center; letter-spacing: 0; }
+.site-footer::before { content: ""; position: absolute; top: -58.5px; left: 50%; width: 117px; height: 59.4px; transform: translateX(-50%); border-radius: 58.5px 58.5px 0 0; background: var(--surface); }
+.site-footer::after { content: ""; position: absolute; top: -45px; left: 50%; width: 46.8px; height: 46.8px; transform: translateX(-50%); background: var(--brand); -webkit-mask: var(--logo-glyph) center / contain no-repeat; mask: var(--logo-glyph) center / contain no-repeat; }
+.site-footer a { color: var(--brand); font-weight: 700; }
+.site-footer p { margin: 0 0 9px; }
+.footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin: 0 0 18px; padding: 0; list-style: none; }
+.footer-links li { flex: 0 1 calc((100% - 18px) / 3); min-width: max-content; }
+.footer-links a { display: flex; flex-direction: column; gap: 3.6px; align-items: center; justify-content: center; min-height: 58.5px; padding: 7.2px 4.5px; font-weight: 400; white-space: nowrap; }
+.footer-links svg { flex: none; width: 28.8px; height: 28.8px; fill: none; stroke: var(--brand); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.contact { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 13.5px; }
+.contact a.mail { text-decoration: underline; }
+.copy { display: inline-flex; align-items: center; gap: 9px; min-height: 49.5px; padding: 6px 18px; border: 2px solid var(--brand); border-radius: 14px; color: var(--brand); font-weight: 700; background: #fff; }
+.copy svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-width: 48em) {
+  .footer-links { gap: 9px 18px; }
+  .footer-links li { flex: none; min-width: 0; }
+  .footer-links a { flex-direction: row; gap: 10.8px; }
+}
+@media (max-width: 47.99em) { .site-footer { padding-bottom: calc(27px + 90px); } }
+</style>
+</head>
+<body>
+
+<div class="mock-bar" role="region" aria-label="設計圖切換列">
+  <div class="mock-bar-in">
+    <div><b>設計圖（四大主頁面，共 7 個畫面）：</b>延續 <code>mockup-result-apple-1128.html</code> 與結果頁同一套 Apple 滿版交替色塊文法（Parchment ↔ 白底 ↔ Near-Black <code>#272729</code>），頁首、分頁列、頁尾維持聽伴原本外殼。點下方按鈕切換各頁檢視：</div>
+    <div class="mock-tabs" role="tablist">
+      <button type="button" class="mock-tab" role="tab" aria-selected="true" data-panel="home-in" data-nav="home">1. 首頁（登入・照顧旅程）</button>
+      <button type="button" class="mock-tab" role="tab" aria-selected="false" data-panel="home-guest" data-nav="home">1b. 首頁（訪客未登入）</button>
+      <button type="button" class="mock-tab" role="tab" aria-selected="false" data-panel="screen-cat" data-nav="screening">2. 問卷目錄</button>
+      <button type="button" class="mock-tab" role="tab" aria-selected="false" data-panel="screen-ans" data-nav="none">2b. 問卷作答（單題）</button>
+      <button type="button" class="mock-tab" role="tab" aria-selected="false" data-panel="rec-q" data-nav="records">3. 紀錄（問卷趨勢）</button>
+      <button type="button" class="mock-tab" role="tab" aria-selected="false" data-panel="rec-ag" data-nav="records">3b. 紀錄（聽力圖）</button>
+      <button type="button" class="mock-tab" role="tab" aria-selected="false" data-panel="learn" data-nav="learn">4. 了解入口頁</button>
+    </div>
+  </div>
+</div>
+
+<div class="site-page-wrap">
+<div class="page-glow" aria-hidden="true"><div></div></div>
+<header class="site-topbar" id="hdr-normal">
+  <div class="site-topbar-in">
+    <div class="site-start">
+      <span class="site-brand"><span class="site-logo-mark" aria-hidden="true"></span><span>聽<span class="tint">伴</span></span></span>
+    </div>
+    <nav class="site-nav" id="site-nav" aria-label="主要導覽">
+      <ul>
+        <li><a href="#" data-nav-item="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg><span>首頁</span></a></li>
+        <li><a href="#" data-nav-item="screening"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v4H9zM6 5h12v16H6zM9 11h6M9 15h6"/></svg><span>問卷</span></a></li>
+        <li><a href="#" data-nav-item="records"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>紀錄</span></a></li>
+        <li><a href="#" data-nav-item="learn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8zM5 9h3M5 13h3M16 9h3M16 13h3"/></svg><span>了解</span></a></li>
+      </ul>
+    </nav>
+    <span class="round site-account-end" id="hdr-av" aria-label="帳號">王</span>
+  </div>
+</header>
+<header class="site-header" id="hdr-answer" hidden>
+  <div class="wrap40 site-header-bar">
+    <a class="site-leave" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>離開</a>
+  </div>
+</header>
+
+<main>
+
+  <!-- ============================================================ -->
+  <!-- 1. Home (Signed-in Care Journey — all light tiles, no dark)  -->
+  <!-- ============================================================ -->
+  <div class="mock-panel" id="panel-home-in" role="tabpanel">
+    <!-- Tile 1: Light parchment hero letting ADR 0087 page-glow shine through -->
+    <section class="tile parchment tile-first center">
+      <div class="tile-in">
+        <p class="eyebrow">早安，王先生 · 現在這一步</p>
+        <h1 class="h-hero">記錄醫院的聽力檢查報告</h1>
+        <p class="lead">把檢查結果記下來，之後選配助聽器與追蹤變化都查得到。</p>
+        <div class="seg-wrap">
+          <div class="seg-bar" aria-hidden="true">
+            <span class="seg on"></span><span class="seg on"></span><span class="seg cur"></span>
+            <span class="seg"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span>
+          </div>
+          <p class="seg-txt">第 3 步，共 7 步</p>
+        </div>
+        <div class="btn-row">
+          <a class="pill" href="#">記錄聽力圖</a>
+          <a class="pill-outline" href="#">從 iPhone 匯入</a>
+        </div>
+        <div><a class="text-link" href="#">還沒檢查？看要去哪裡做聽力檢查 ›</a></div>
+      </div>
+    </section>
+
+    <!-- Tile 2–4 wrapper: Desktop puts the 2 shortcuts right beside Next Screening (4-up row);
+         Mobile/App keeps them below Care Journey at the bottom. -->
+    <div class="home-sections">
+      <!-- Tile 2: Pure White — Status cards (+ 2 shortcuts beside them on Desktop) -->
+      <section class="tile home-stats-tile">
+        <div class="tile-in">
+          <div class="stat-grid">
+            <a class="stat-card" href="#">
+              <span class="stat-k">上次結果</span>
+              <span class="stat-v">12<small>分</small></span>
+              <span class="stat-s lvl-mild">輕到中度</span>
+              <span class="stat-arrow" aria-hidden="true">›</span>
+            </a>
+            <div class="stat-card">
+              <span class="stat-k">離下次篩檢</span>
+              <span class="stat-v">162<small>天</small></span>
+              <span class="stat-s muted">2027/05/08</span>
+            </div>
+            <div class="home-desktop-shortcuts">
+              <a class="stat-card" href="#">
+                <span class="icon"><svg viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v6H7z"/></svg></span>
+                <span class="card-title" style="margin-top:8px;">印聽力報告</span>
+                <span class="stat-s muted">整理問卷與聽力圖帶去看診</span>
+                <span class="stat-arrow" aria-hidden="true">›</span>
+              </a>
+              <a class="stat-card" href="#">
+                <span class="icon"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="17" cy="6" r="2.5"/><circle cx="17" cy="18" r="2.5"/><path d="M8.2 10.8l6.6-3.6M8.2 13.2l6.6 3.6"/></svg></span>
+                <span class="card-title" style="margin-top:8px;">分享給家人</span>
+                <span class="stat-s muted">傳一個連結讓家人安心</span>
+                <span class="stat-arrow" aria-hidden="true">›</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tile 3: Parchment — 7-step Care Journey inside a clean white card -->
+      <section class="tile parchment home-journey-tile">
+        <div class="tile-in">
+          <h2 class="h-section">照顧旅程</h2>
+          <div class="journey-card-box">
+            <ol class="j-list">
+              <li class="j-item done walked">
+                <span class="j-dot">✓</span>
+                <details class="j-fold">
+                  <summary><span class="j-name">完成生活影響問卷</span><span class="j-when">2026/11/08</span></summary>
+                  <div class="j-body"><span class="done-stamp">已完成</span><p>已記錄 HHIE-S（12 分，輕到中度影響）。</p></div>
+                </details>
+              </li>
+              <li class="j-item done walked">
+                <span class="j-dot">✓</span>
+                <details class="j-fold">
+                  <summary><span class="j-name">安排醫院聽力檢查</span><span class="j-when">2026/11/15</span></summary>
+                  <div class="j-body"><span class="done-stamp">已完成</span></div>
+                </details>
+              </li>
+              <li class="j-item current">
+                <span class="j-dot">3</span>
+                <details class="j-fold" open>
+                  <summary><span class="j-name">記錄聽力圖</span><span class="badge badge-blue">現在</span></summary>
+                  <div class="j-body">拿到醫院的聽力檢查報告後，把左右耳的分貝數記下來，就能看出聽損程度與語言香蕉區。</div>
+                </details>
+              </li>
+              <li class="j-item later">
+                <span class="j-dot">4</span>
+                <details class="j-fold"><summary><span class="j-name">了解助聽器選配與補助</span></summary><div class="j-body">了解類型、價格區間，以及是否符合政府補助資格。</div></details>
+              </li>
+              <li class="j-item later">
+                <span class="j-dot">5</span>
+                <details class="j-fold"><summary><span class="j-name">試戴與選配助聽器</span></summary><div class="j-body">記錄門市試戴感受與調整重點。</div></details>
+              </li>
+              <li class="j-item later">
+                <span class="j-dot">6</span>
+                <details class="j-fold"><summary><span class="j-name">配戴後成效驗證</span></summary><div class="j-body">戴上一段時間後再測一次，看看生活改善多少。</div></details>
+              </li>
+              <li class="j-item later">
+                <span class="j-dot">7</span>
+                <details class="j-fold"><summary><span class="j-name">半年定期追蹤</span></summary><div class="j-body">定期重測，長期守護聽力健康。</div></details>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tile 4: Mobile/App only — Quick utility links stay at the bottom -->
+      <section class="tile home-shortcuts-tile">
+        <div class="tile-in">
+          <h2 class="h-section">還可以做的事</h2>
+          <div class="cards cards-2">
+            <a class="card card-v" href="#">
+              <span class="icon"><svg viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v6H7z"/></svg></span>
+              <span class="card-body"><span class="card-title">印聽力報告</span><span class="card-sub">整理問卷與聽力圖帶去看診</span></span>
+              <span class="chev" aria-hidden="true">›</span>
+            </a>
+            <a class="card card-v" href="#">
+              <span class="icon"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="17" cy="6" r="2.5"/><circle cx="17" cy="18" r="2.5"/><path d="M8.2 10.8l6.6-3.6M8.2 13.2l6.6 3.6"/></svg></span>
+              <span class="card-body"><span class="card-title">分享給家人</span><span class="card-sub">傳一個連結讓家人安心</span></span>
+              <span class="chev" aria-hidden="true">›</span>
+            </a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- 1b. Home (Guest / Logged out)                                -->
+  <!-- ============================================================ -->
+  <div class="mock-panel" id="panel-home-guest" role="tabpanel" hidden>
+    <!-- Tile 1: Parchment Hero -->
+    <section class="tile parchment center tile-first">
+      <div class="narrow">
+        <svg class="hero-wave" viewBox="0 0 220 48" aria-hidden="true">
+          <g fill="#0066cc">
+            <rect x="8" y="18" width="6" height="12" rx="3" opacity=".35"/>
+            <rect x="24" y="12" width="6" height="24" rx="3" opacity=".6"/>
+            <rect x="40" y="6" width="6" height="36" rx="3"/>
+            <rect x="56" y="14" width="6" height="20" rx="3" opacity=".5"/>
+            <rect x="72" y="2" width="6" height="44" rx="3"/>
+            <rect x="88" y="10" width="6" height="28" rx="3" opacity=".7"/>
+            <rect x="104" y="4" width="6" height="40" rx="3"/>
+            <rect x="120" y="12" width="6" height="24" rx="3" opacity=".6"/>
+            <rect x="136" y="6" width="6" height="36" rx="3"/>
+            <rect x="152" y="16" width="6" height="16" rx="3" opacity=".45"/>
+            <rect x="168" y="10" width="6" height="28" rx="3" opacity=".8"/>
+            <rect x="184" y="15" width="6" height="18" rx="3" opacity=".5"/>
+            <rect x="200" y="19" width="6" height="10" rx="3" opacity=".35"/>
+          </g>
+        </svg>
+        <p class="eyebrow">您是否有聽覺困擾？</p>
+        <h1 class="h-hero">想了解自己的聽力？</h1>
+        <p class="lead">花 3 分鐘回答 10 個日常問題，馬上看到分級與建議。不用註冊就能先試做。</p>
+        <div class="btn-row">
+          <a class="pill" href="#">開始篩檢 ›</a>
+          <a class="pill-outline" href="#">登入既有帳號</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tile 2: White — Two doors -->
+    <section class="tile">
+      <div class="tile-in">
+        <h2 class="h-section">或是從這裡開始</h2>
+        <div class="cards cards-2">
+          <a class="card card-v" href="#">
+            <span class="icon"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 20a5.5 5.5 0 0 1 11 0M13 20a4 4 0 0 1 8 0"/></svg></span>
+            <span class="card-body"><span class="card-title">擔心家人的聽力</span><span class="card-sub">電視開很大聲、一直說「蛤」、怎麼陪長輩檢查</span></span>
+            <span class="chev" aria-hidden="true">›</span>
+          </a>
+          <a class="card card-v" href="#">
+            <span class="icon"><svg viewBox="0 0 24 24"><path d="M7 9a5 5 0 0 1 10 0c0 4-4 5-4 9a3 3 0 0 1-5 1"/><path d="M10 10a2 2 0 0 1 4 0"/></svg></span>
+            <span class="card-body"><span class="card-title">想了解助聽器</span><span class="card-sub">類型與價格、選配流程、身障與長照補助一次看懂</span></span>
+            <span class="chev" aria-hidden="true">›</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tile 3: Light Parchment — Audiologist trust & privacy (no dark tile on Home) -->
+    <section class="tile parchment center">
+      <div class="narrow">
+        <p class="eyebrow">台灣執業聽力師設計與審定</p>
+        <h2 class="h-display">聽力變化很慢，自己常常沒發現。</h2>
+        <p class="lead">採用國際臨床標準問卷，資料不作廣告用途，免註冊試做時結果只留在您的瀏覽器。</p>
+        <div><a class="text-link" href="#">加到手機主畫面，下次一按就開 ›</a></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- 2. Screening Catalogue                                       -->
+  <!-- ============================================================ -->
+  <div class="mock-panel" id="panel-screen-cat" role="tabpanel" hidden>
+    <!-- Tile 1: Dark — Recommended Questionnaire -->
+    <section class="tile dark center">
+      <div class="narrow">
+        <p class="eyebrow-dark">推薦您做這一份</p>
+        <h1 class="h-display">老人聽覺障礙篩檢</h1>
+        <p class="lead">HHIE-S · 10 題 · 約 3 分鐘 · 適合 65 歲以上，了解聽力對日常生活與情緒的影響。</p>
+        <div class="btn-row">
+          <a class="pill" href="#">開始作答</a>
+          <a class="pill-outline-dark" href="#">不知道怎麼選？幫我選</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tile 2: Parchment — All 6 Questionnaires in 3 groups -->
+    <section class="tile parchment">
+      <div class="tile-in">
+        <h2 class="h-section">全部問卷</h2>
+
+        <h3 class="h-group">生活與聽力困擾</h3>
+        <div class="cards">
+          <a class="card" href="#">
+            <span class="icon"><svg viewBox="0 0 24 24"><path d="M9 3h6v4H9zM6 5h12v16H6zM9 11h6M9 15h6"/></svg></span>
+            <span class="card-body">
+              <span class="card-title">老人聽覺障礙篩檢（HHIE-S）</span>
+              <span class="card-sub">10 題 · 約 3 分鐘 · 65 歲以上</span>
+              <span class="card-meta">上次填寫：2026/11/08（12 分）</span>
+            </span>
+            <span class="chev" aria-hidden="true">›</span>
+          </a>
+          <a class="card" href="#">
+            <span class="icon"><svg viewBox="0 0 24 24"><path d="M9 3h6v4H9zM6 5h12v16H6zM9 11h6M9 15h6"/></svg></span>
+            <span class="card-body">
+              <span class="card-title">成人聽覺障礙篩檢（HHIA-S）</span>
+              <span class="card-sub">10 題 · 約 3 分鐘 · 65 歲以下</span>
+            </span>
+            <span class="chev" aria-hidden="true">›</span>
+          </a>
+          <a class="card" href="#">
+            <span class="icon"><svg viewBox="0 0 24 24"><path d="M3 12h3l2-5 4 10 3-7 2 2h4"/></svg></span>
+            <span class="card-body">
+              <span class="card-title">日常聆聽能力（SSQ12-TW）</span>
+              <span class="card-sub">12 題 · 約 5 分鐘 · 吵雜餐廳、電視、定位聲音</span>
+            </span>
+            <span class="chev" aria-hidden="true">›</span>
+          </a>
+        </div>
+
+        <h3 class="h-group">耳鳴困擾</h3>
+        <div class="cards">
+          <a class="card" href="#">
+            <span class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M9 12a3 3 0 0 1 6 0"/></svg></span>
+            <span class="card-body">
+              <span class="card-title">耳鳴障礙量表（THI）</span>
+              <span class="card-sub">25 題 · 約 5 分鐘 · 評估耳鳴對睡眠與情緒的影響</span>
+            </span>
+            <span class="chev" aria-hidden="true">›</span>
+          </a>
+        </div>
+
+        <h3 class="h-group">已配戴助聽器</h3>
+        <div class="cards">
+          <a class="card" href="#">
+            <span class="icon"><svg viewBox="0 0 24 24"><path d="M7 9a5 5 0 0 1 10 0c0 4-4 5-4 9a3 3 0 0 1-5 1"/></svg></span>
+            <span class="card-body">
+              <span class="card-title">助聽器使用成效（IOI-HA）</span>
+              <span class="card-sub">7 題 · 約 2 分鐘 · 與一般使用者常模比較</span>
+            </span>
+            <span class="chev" aria-hidden="true">›</span>
+          </a>
+          <a class="card" href="#">
+            <span class="icon"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/></svg></span>
+            <span class="card-body">
+              <span class="card-title">助聽器滿意度（SADL）</span>
+              <span class="card-sub">15 題 · 約 5 分鐘 · 正面效果、服務費用、外觀與困擾</span>
+            </span>
+            <span class="chev" aria-hidden="true">›</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- 2b. Answering Screen (Single Question Focus)                 -->
+  <!-- ============================================================ -->
+  <div class="mock-panel" id="panel-screen-ans" role="tabpanel" hidden>
+    <!-- Tile 1: Parchment — Progress & Question -->
+    <section class="tile tile-compact parchment tile-first">
+      <div class="tile-in">
+        <div class="ans-top">
+          <span class="ans-step">第 <b>3</b> 題 ／ 共 10 題</span>
+          <span class="ans-saved">✓ 已儲存</span>
+        </div>
+        <div class="ans-bar" aria-hidden="true">
+          <span class="ans-seg done"></span><span class="ans-seg done"></span><span class="ans-seg done"></span>
+          <span class="ans-seg"></span><span class="ans-seg"></span><span class="ans-seg"></span>
+          <span class="ans-seg"></span><span class="ans-seg"></span><span class="ans-seg"></span><span class="ans-seg"></span>
+        </div>
+        <h1 class="ans-q">當您與家人談話時，聽力問題會讓您感到挫折嗎？</h1>
+      </div>
+    </section>
+
+    <!-- Tile 2: White — Choices & Navigation -->
+    <section class="tile tile-compact">
+      <div class="tile-in">
+        <div class="choice-list" id="demo-choices">
+          <button type="button" class="choice-card selected" data-choice><span class="choice-radio"></span><span>會</span><span class="choice-tick">✓</span></button>
+          <button type="button" class="choice-card" data-choice><span class="choice-radio"></span><span>有時</span></button>
+          <button type="button" class="choice-card" data-choice><span class="choice-radio"></span><span>不會</span></button>
+        </div>
+
+        <div class="ans-actions">
+          <a class="pill-outline" href="#">‹ 上一題</a>
+          <a class="pill" href="#">下一題 ›</a>
+        </div>
+
+        <div style="margin-top:32px;">
+          <details class="card-fold">
+            <summary>
+              <span class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></span>
+              <span class="card-body"><span class="card-title">這份問卷在問什麼？</span><span class="card-sub">HHIE-S 簡介與資料來源</span></span>
+              <span class="chev" aria-hidden="true">⌄</span>
+            </summary>
+            <div class="card-fold-body">
+              <p>了解聽力對日常生活與情緒的影響，共 10 題，答到一半離開，答案會留在這支手機 7 天。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- 3. Records (Questionnaires & Trend)                          -->
+  <!-- ============================================================ -->
+  <div class="mock-panel" id="panel-rec-q" role="tabpanel" hidden>
+    <!-- Tile 1: Parchment — Switch + Latest Score -->
+    <section class="tile parchment center tile-first">
+      <div class="tile-in">
+        <div>
+          <nav class="seg-switch" aria-label="紀錄種類">
+            <a href="#" aria-current="page">問卷</a>
+            <a href="#" data-jump="rec-ag">聽力圖</a>
+          </nav>
+        </div>
+        <div class="q-pills">
+          <span class="q-pill on">生活影響 HHIE-S</span>
+          <span class="q-pill">耳鳴 THI</span>
+          <span class="q-pill">日常聆聽 SSQ12-TW</span>
+        </div>
+        <p class="eyebrow">最近一次（2026/11/28・沒戴助聽器）</p>
+        <h1 class="hero-score">12<small>分</small></h1>
+        <p class="hero-level lvl-mild">輕度到中度影響</p>
+        <p class="hero-change">比上次（2026/05/12，4 分）多 8 分・分數越低越好</p>
+      </div>
+    </section>
+
+    <!-- Tile 2: White — Clean Trend Chart -->
+    <section class="tile">
+      <div class="tile-in">
+        <h2 class="h-section">分數趨勢</h2>
+        <div class="trend-box">
+          <svg class="trend-svg" viewBox="0 0 560 220" aria-label="HHIE-S 分數趨勢示意圖">
+            <!-- Soft level bands -->
+            <rect x="44" y="16" width="496" height="60" fill="#feece7" opacity=".55"/>
+            <rect x="44" y="76" width="496" height="72" fill="#fff4d6" opacity=".65"/>
+            <rect x="44" y="148" width="496" height="44" fill="#e3f4ec" opacity=".65"/>
+            <!-- Y axis labels -->
+            <text x="34" y="28" text-anchor="end" font-size="14" fill="#4a5460">40</text>
+            <text x="34" y="84" text-anchor="end" font-size="14" fill="#4a5460">24</text>
+            <text x="34" y="152" text-anchor="end" font-size="14" fill="#4a5460">8</text>
+            <text x="34" y="192" text-anchor="end" font-size="14" fill="#4a5460">0</text>
+            <!-- Line -->
+            <polyline points="96,174 280,164 470,136" fill="none" stroke="#0066cc" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Points & labels -->
+            <circle cx="96" cy="174" r="7" fill="#0066cc"/>
+            <text x="96" y="158" text-anchor="middle" font-size="15" font-weight="600" fill="#1d1d1f">4 分</text>
+            <text x="96" y="212" text-anchor="middle" font-size="14" fill="#4a5460">01/15</text>
+
+            <circle cx="280" cy="164" r="7" fill="#0066cc"/>
+            <text x="280" y="148" text-anchor="middle" font-size="15" font-weight="600" fill="#1d1d1f">6 分</text>
+            <text x="280" y="212" text-anchor="middle" font-size="14" fill="#4a5460">05/12</text>
+
+            <circle cx="470" cy="136" r="9" fill="#ffffff" stroke="#0066cc" stroke-width="4"/>
+            <text x="470" y="118" text-anchor="middle" font-size="16" font-weight="700" fill="#0066cc">12 分</text>
+            <text x="470" y="212" text-anchor="middle" font-size="14" font-weight="600" fill="#1d1d1f">11/28</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tile 3: Dark — Report CTA -->
+    <section class="tile dark center">
+      <div class="tile-in">
+        <p class="eyebrow-dark">看診或追蹤需要帶資料？</p>
+        <h2 class="h-display">整理成一份聽力健康報告</h2>
+        <div class="btn-row"><a class="pill" href="#">看／印聽力報告</a></div>
+      </div>
+    </section>
+
+    <!-- Tile 4: Parchment — History rows & Actions -->
+    <section class="tile parchment">
+      <div class="tile-in">
+        <h2 class="h-section">歷史紀錄</h2>
+        <div class="cards">
+          <a class="card" href="#">
+            <span class="card-body">
+              <span class="card-title">2026/11/28 · 12 分</span>
+              <span class="card-sub"><span class="badge badge-mild">輕到中度</span> 沒戴助聽器</span>
+            </span>
+            <span class="chev" aria-hidden="true">›</span>
+          </a>
+          <a class="card" href="#">
+            <span class="card-body">
+              <span class="card-title">2026/05/12 · 6 分</span>
+              <span class="card-sub"><span class="badge badge-normal">極輕微</span> 沒戴助聽器</span>
+            </span>
+            <span class="chev" aria-hidden="true">›</span>
+          </a>
+          <a class="card" href="#">
+            <span class="card-body">
+              <span class="card-title">2026/01/15 · 4 分</span>
+              <span class="card-sub"><span class="badge badge-normal">極輕微</span> 沒戴助聽器</span>
+            </span>
+            <span class="chev" aria-hidden="true">›</span>
+          </a>
+        </div>
+
+        <div class="cards cards-2" style="margin-top:24px;">
+          <a class="card card-v" href="#">
+            <span class="icon"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="17" cy="6" r="2.5"/><circle cx="17" cy="18" r="2.5"/><path d="M8.2 10.8l6.6-3.6M8.2 13.2l6.6 3.6"/></svg></span>
+            <span class="card-body"><span class="card-title">傳給家人看</span><span class="card-sub">分享報告連結</span></span>
+            <span class="chev" aria-hidden="true">›</span>
+          </a>
+          <a class="card card-v" href="#">
+            <span class="icon"><svg viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M4 8l7 8h9M4 12l5 4"/></svg></span>
+            <span class="card-body"><span class="card-title">配戴狀態比較</span><span class="card-sub">比較戴與不戴助聽器</span></span>
+            <span class="chev" aria-hidden="true">›</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- 3b. Records (Audiograms)                                     -->
+  <!-- ============================================================ -->
+  <div class="mock-panel" id="panel-rec-ag" role="tabpanel" hidden>
+    <!-- Tile 1: Parchment — Switch & Add buttons -->
+    <section class="tile parchment center tile-first">
+      <div class="narrow">
+        <div>
+          <nav class="seg-switch" aria-label="紀錄種類">
+            <a href="#" data-jump="rec-q">問卷</a>
+            <a href="#" aria-current="page">聽力圖</a>
+          </nav>
+        </div>
+        <h1 class="h-display">您的聽力圖</h1>
+        <p class="lead">拿著醫院的檢查報告描進來，或從 iPhone 健康匯入，隨時查閱左右耳變化。</p>
+        <div class="btn-row">
+          <a class="pill" href="#">記錄聽力圖</a>
+          <a class="pill-outline" href="#">從 iPhone 匯入</a>
+          <a class="pill-outline" href="#">比較聽力圖</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tile 2: White — Saved Audiograms -->
+    <section class="tile">
+      <div class="tile-in">
+        <h2 class="h-section">已保存的聽力圖</h2>
+        <div class="cards">
+          <a class="ag-card" href="#">
+            <div class="ag-thumb">
+              <svg viewBox="0 0 120 84" width="100%" height="100%" aria-hidden="true">
+                <line x1="8" y1="24" x2="112" y2="24" stroke="#e0e0e0" stroke-width="1"/>
+                <line x1="8" y1="48" x2="112" y2="48" stroke="#e0e0e0" stroke-width="1"/>
+                <line x1="8" y1="72" x2="112" y2="72" stroke="#e0e0e0" stroke-width="1"/>
+                <!-- Right ear red O -->
+                <polyline points="16,26 42,32 68,46 98,58" fill="none" stroke="#c0392b" stroke-width="2"/>
+                <circle cx="16" cy="26" r="3.5" fill="#fff" stroke="#c0392b" stroke-width="2"/>
+                <circle cx="42" cy="32" r="3.5" fill="#fff" stroke="#c0392b" stroke-width="2"/>
+                <circle cx="68" cy="46" r="3.5" fill="#fff" stroke="#c0392b" stroke-width="2"/>
+                <circle cx="98" cy="58" r="3.5" fill="#fff" stroke="#c0392b" stroke-width="2"/>
+                <!-- Left ear blue X -->
+                <polyline points="16,30 42,38 68,52 98,64" fill="none" stroke="#0066cc" stroke-width="2"/>
+              </svg>
+            </div>
+            <div class="card-body">
+              <span class="card-title">2026/11/15 · 醫院聽力檢查</span>
+              <div class="ag-ears">
+                <span class="ag-ear"><span class="ear-r">○ 右耳</span> <span class="badge badge-mild">輕度</span> 34 dB</span>
+                <span class="ag-ear"><span class="ear-l">× 左耳</span> <span class="badge badge-mild">中度</span> 43 dB</span>
+              </div>
+            </div>
+            <span class="chev" aria-hidden="true">›</span>
+          </a>
+
+          <a class="ag-card" href="#">
+            <div class="ag-thumb">
+              <svg viewBox="0 0 120 84" width="100%" height="100%" aria-hidden="true">
+                <line x1="8" y1="24" x2="112" y2="24" stroke="#e0e0e0" stroke-width="1"/>
+                <line x1="8" y1="48" x2="112" y2="48" stroke="#e0e0e0" stroke-width="1"/>
+                <polyline points="16,22 42,26 68,38 98,50" fill="none" stroke="#c0392b" stroke-width="2"/>
+                <polyline points="16,24 42,30 68,42 98,54" fill="none" stroke="#0066cc" stroke-width="2"/>
+              </svg>
+            </div>
+            <div class="card-body">
+              <span class="card-title">2026/06/02 · <span class="badge badge-neutral">自行測得</span></span>
+              <div class="ag-ears">
+                <span class="ag-ear"><span class="ear-r">○ 右耳</span> <span class="badge badge-mild">輕度</span> 29 dB</span>
+                <span class="ag-ear"><span class="ear-l">× 左耳</span> <span class="badge badge-mild">輕度</span> 32 dB</span>
+              </div>
+            </div>
+            <span class="chev" aria-hidden="true">›</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- 4. Learn Entry Page                                          -->
+  <!-- ============================================================ -->
+  <div class="mock-panel" id="panel-learn" role="tabpanel" hidden>
+    <!-- Tile 1: Dark — Featured carousel (replaces blue stacked hero card) -->
+    <section class="tile dark center">
+      <div class="narrow">
+        <p class="eyebrow-dark">為您推薦</p>
+        <svg class="learn-art" viewBox="0 0 84 64" aria-hidden="true">
+          <path d="M26 36a14 14 0 1 1 28 0c0 9-8 10-8 18a6 6 0 0 1-11 2"/>
+          <path d="M35 34a5 5 0 0 1 10 0"/>
+          <path d="M62 22c4 5 4 15 0 20M70 16c6 8 6 24 0 32" opacity=".6"/>
+        </svg>
+        <h1 class="h-display">助聽器選配與補助</h1>
+        <p class="lead">從醫院檢查、類型價格到身障與長照補助流程，一步步陪您看懂。</p>
+        <div class="btn-row"><a class="pill" href="#">開始了解 ›</a></div>
+        <div class="dots-nav" aria-label="切換精選主題">
+          <button type="button" class="dot-btn" aria-label="上一張">‹</button>
+          <div class="dots"><span class="on"></span><span></span><span></span><span></span></div>
+          <button type="button" class="dot-btn" aria-label="下一張">›</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tile 2: Parchment — All Learn Entries -->
+    <section class="tile parchment">
+      <div class="tile-in">
+        <h2 class="h-section">所有主題</h2>
+        <div class="cards cards-2">
+          <a class="card card-v" href="#">
+            <span class="icon"><svg viewBox="0 0 24 24"><path d="M7 9a5 5 0 0 1 10 0c0 4-4 5-4 9a3 3 0 0 1-5 1"/></svg></span>
+            <span class="card-body"><span class="card-title">助聽器選配與補助</span><span class="card-sub">六章指引、補助試算與選配路線</span></span>
+            <span class="chev" aria-hidden="true">›</span>
+          </a>
+          <a class="card card-v" href="#">
+            <span class="icon"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 20a5.5 5.5 0 0 1 11 0M13 20a4 4 0 0 1 8 0"/></svg></span>
+            <span class="card-body"><span class="card-title">家人專區</span><span class="card-sub">怎麼跟長輩說話、陪診與助聽器佩戴動作</span></span>
+            <span class="chev" aria-hidden="true">›</span>
+          </a>
+          <a class="card card-v" href="#">
+            <span class="icon"><svg viewBox="0 0 24 24"><path d="M3 12h3l2-5 4 10 3-7 2 2h4"/></svg></span>
+            <span class="card-body"><span class="card-title">聽損模擬</span><span class="card-sub">親耳聽聽看輕度、中度與高頻下降的差異</span></span>
+            <span class="chev" aria-hidden="true">›</span>
+          </a>
+          <a class="card card-v" href="#">
+            <span class="icon"><svg viewBox="0 0 24 24"><path d="M4 4h16v12H9l-5 4z"/><path d="M10 9a2 2 0 1 1 3 1.7c-.7.4-1 .8-1 1.5"/><circle cx="12" cy="14.5" r=".6"/></svg></span>
+            <span class="card-body"><span class="card-title">問答小助手</span><span class="card-sub">常見疑問直接查，聽力師審定回覆</span></span>
+            <span class="chev" aria-hidden="true">›</span>
+          </a>
+          <a class="card card-v" href="#">
+            <span class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></span>
+            <span class="card-body"><span class="card-title">關於聽伴</span><span class="card-sub">設計理念、量表出處與聯絡方式</span></span>
+            <span class="chev" aria-hidden="true">›</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <ul class="footer-links">
+    <li><a href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 20a5.5 5.5 0 0 1 11 0M13 20a4 4 0 0 1 8 0"/></svg>家人專區</a></li>
+    <li><a href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>關於聽伴</a></li>
+    <li><a href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>意見回饋</a></li>
+    <li><a href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>隱私權說明</a></li>
+    <li><a href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>帳號設定</a></li>
+  </ul>
+  <p>結果僅供參考，不能取代聽力檢查與醫師診斷。</p>
+  <p class="contact"><span>聯絡我們：<a class="mail" href="#">hearwellweb@gmail.com</a></span><span class="copy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>複製信箱</span></p>
+</footer>
+
+</div><!-- /.site-page-wrap -->
+
+<script>
+  const tabs = document.querySelectorAll(".mock-tab");
+  const panels = document.querySelectorAll(".mock-panel");
+  const navItems = document.querySelectorAll("[data-nav-item]");
+  const hdrNormal = document.getElementById("hdr-normal");
+  const hdrAnswer = document.getElementById("hdr-answer");
+  const siteNav = document.getElementById("site-nav");
+  const hdrAv = document.getElementById("hdr-av");
+
+  function placeGlow() {
+    const cur = document.querySelector('.site-nav a[aria-current="page"]');
+    const vw = document.documentElement.clientWidth || 1;
+    let x = "50%";
+    if (cur && !siteNav.hidden) {
+      const r = cur.getBoundingClientRect();
+      if (r.width > 0) x = `${((r.left + r.width / 2) / vw) * 100}%`;
+    }
+    document.documentElement.style.setProperty("--glow-x", x);
+  }
+
+  function openPanel(id) {
+    const tab = [...tabs].find((t) => t.dataset.panel === id);
+    if (!tab) return;
+    tabs.forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
+    panels.forEach((p) => { p.hidden = p.id !== "panel-" + id; });
+
+    const navKey = tab.dataset.nav;
+    const isAnswer = navKey === "none";
+    hdrNormal.hidden = isAnswer;
+    hdrAnswer.hidden = !isAnswer;
+    siteNav.hidden = isAnswer;
+    hdrAv.textContent = id === "home-guest" ? "登" : "王";
+    navItems.forEach((a) => {
+      if (a.dataset.navItem === navKey) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    });
+    placeGlow();
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  tabs.forEach((t) => t.addEventListener("click", () => openPanel(t.dataset.panel)));
+  navItems.forEach((a) => {
+    a.addEventListener("click", (e) => {
+      e.preventDefault();
+      const map = { home: "home-in", screening: "screen-cat", records: "rec-q", learn: "learn" };
+      openPanel(map[a.dataset.navItem]);
+    });
+  });
+  document.querySelectorAll("[data-jump]").forEach((a) => {
+    a.addEventListener("click", (e) => { e.preventDefault(); openPanel(a.dataset.jump); });
+  });
+
+  // Interactive demo choices on answering screen
+  document.querySelectorAll("[data-choice]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-choice]").forEach((b) => {
+        b.classList.remove("selected");
+        const tick = b.querySelector(".choice-tick");
+        if (tick) tick.remove();
+      });
+      btn.classList.add("selected");
+      const tick = document.createElement("span");
+      tick.className = "choice-tick";
+      tick.textContent = "✓";
+      btn.appendChild(tick);
+    });
+  });
+
+  placeGlow();
+  window.addEventListener("resize", placeGlow);
+</script>
+</body>
+</html>

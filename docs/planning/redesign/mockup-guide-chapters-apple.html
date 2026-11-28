@@ -1,0 +1,1555 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>助聽器選配指引 6 大章節 — Apple 風格改版設計圖｜聽伴</title>
+<style>
+  :root {
+    --font: system-ui, -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    --primary: #0066cc;
+    --primary-hover: #0052a3;
+    --primary-focus: #0071e3;
+    --primary-soft: #eef5fc;
+    --primary-soft-deep: #d6e7fa;
+    --ink: #1d1d1f;
+    --ink-80: #333333;
+    --muted: #4a5460;
+    --canvas: #ffffff;
+    --parchment: #f5f5f7;
+    --pearl: #fafafc;
+    --line: #e0e0e0;
+    --line-strong: #d2d2d7;
+    --glow: #cfe3fb;
+    --r-sm: 0.4444rem;
+    --r-md: 0.6111rem;
+    --r-lg: 1rem;
+    --r-pill: 9999px;
+  }
+
+  * { box-sizing: border-box; }
+  html { font-size: 112.5%; }
+  body {
+    margin: 0;
+    font-family: var(--font);
+    font-size: 1rem;
+    line-height: 1.55;
+    color: var(--ink);
+    background: #e5e7eb;
+  }
+  p { margin: 0; }
+  a { color: var(--primary); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button { font: inherit; cursor: pointer; }
+  ul, ol { margin: 0; padding: 0; }
+
+  /* Sticky comparison control bar (mockup UI only) */
+  .ctrl-bar {
+    position: sticky;
+    top: 0;
+    z-index: 80;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: saturate(180%) blur(18px);
+    -webkit-backdrop-filter: saturate(180%) blur(18px);
+    border-bottom: 1px solid var(--line);
+    padding: 0.75rem 1.25rem;
+  }
+  .ctrl-in {
+    max-width: 78rem;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+  .ctrl-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .ctrl-title { margin: 0; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.015em; }
+  .ctrl-sub { margin: 0; font-size: 0.85rem; color: var(--muted); }
+  .ctrl-switches { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+
+  .seg {
+    display: inline-flex;
+    flex-wrap: wrap;
+    background: #e5e5ea;
+    padding: 0.2rem;
+    border-radius: var(--r-pill);
+    gap: 0.15rem;
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 0.35rem 0.85rem;
+    border-radius: var(--r-pill);
+    min-height: 2.15rem;
+  }
+  .seg button[aria-pressed="true"] {
+    background: #fff;
+    color: var(--ink);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  }
+
+  .chapter-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .chapter-tab {
+    border: 1px solid var(--line-strong);
+    background: #fff;
+    color: var(--ink);
+    font-size: 0.88rem;
+    font-weight: 600;
+    padding: 0.4rem 0.9rem;
+    border-radius: var(--r-pill);
+    min-height: 2.3rem;
+  }
+  .chapter-tab:hover { border-color: var(--primary); color: var(--primary); }
+  .chapter-tab[aria-selected="true"] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+  }
+
+  /* Comparison notes banner */
+  .stage-wrap {
+    max-width: 78rem;
+    margin: 1.25rem auto 4rem;
+    padding: 0 1.25rem;
+  }
+  .plan-note {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    padding: 1rem 1.35rem;
+    margin-bottom: 1.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+  }
+  .plan-note-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.2rem; }
+  .plan-note-desc { font-size: 0.94rem; color: var(--muted); }
+  .plan-badges { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .plan-badge {
+    font-size: 0.84rem;
+    font-weight: 600;
+    padding: 0.2rem 0.7rem;
+    border-radius: var(--r-pill);
+    background: var(--parchment);
+    color: var(--ink-80);
+  }
+  .plan-badge.is-rec { background: var(--primary-soft); color: var(--primary); }
+
+  /* Preview Browser Frame */
+  .browser-frame {
+    position: relative;
+    margin: 0 auto;
+    background: var(--parchment);
+    border: 1px solid var(--line-strong);
+    border-radius: 1.25rem;
+    overflow: hidden;
+    box-shadow: 0 1rem 2.5rem rgba(29, 29, 31, 0.08);
+    transition: max-width 0.22s ease;
+  }
+  body.is-mobile .browser-frame {
+    max-width: 390px;
+    border-radius: 2.2rem;
+    border: 7px solid #1d1d1f;
+  }
+
+  /* Site Header & ADR 0087 top glow */
+  .site-nav {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.7rem 1.5rem;
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: saturate(180%) blur(14px);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  }
+  .nav-left { display: flex; align-items: center; gap: 1.5rem; }
+  .brand { display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 700; color: var(--ink); }
+  .brand-bird {
+    width: 1.55rem;
+    height: 1.55rem;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-size: 0.8rem;
+  }
+  .nav-links { display: flex; gap: 1.15rem; font-size: 0.94rem; font-weight: 600; color: var(--muted); }
+  .nav-links .active { color: var(--primary); }
+  .nav-right { display: flex; gap: 0.5rem; align-items: center; }
+  .nav-chip {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 2.1rem; height: 2.1rem; padding: 0 0.65rem;
+    border-radius: var(--r-pill); background: var(--parchment); color: var(--ink);
+    font-size: 0.86rem; font-weight: 600; border: 1px solid var(--line);
+  }
+  body.is-mobile .nav-links,
+  body.is-mobile .nav-right { display: none; }
+  body.is-mobile .site-nav { justify-content: center; padding: 0.6rem 1rem; }
+
+  .page-canvas {
+    position: relative;
+    overflow: hidden;
+  }
+  .page-glow {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 24rem;
+    pointer-events: none;
+    z-index: 0;
+    background: radial-gradient(ellipse 85% 95% at 62% 0%, rgba(207, 227, 251, 0.95) 0%, rgba(227, 238, 252, 0.55) 45%, rgba(245, 245, 247, 0) 78%);
+  }
+
+  /* Shared Typography & UI atoms (all readable >= 1rem) */
+  .back-crumb {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2.75rem;
+    color: var(--primary);
+    font-weight: 600;
+    font-size: 1rem;
+  }
+  .chapter-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.25rem 0.85rem;
+    border-radius: var(--r-pill);
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .h-hero {
+    margin: 0.6rem 0 0;
+    font-size: 2.2222rem;
+    font-weight: 600;
+    line-height: 1.18;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+  }
+  .h-section {
+    margin: 0 0 1rem;
+    font-size: 1.5556rem;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .h-sub {
+    margin: 0 0 0.5rem;
+    font-size: 1.1667rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .lead-copy {
+    margin: 0.85rem 0 0;
+    font-size: 1.1667rem;
+    line-height: 1.6;
+    color: var(--ink-80);
+  }
+  .muted-copy { color: var(--muted); }
+  body.is-mobile .h-hero { font-size: 1.7778rem; }
+  body.is-mobile .h-section { font-size: 1.3889rem; }
+
+  /* Buttons & Pills */
+  .btn-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 3.1111rem;
+    padding: 0.65rem 1.6rem;
+    border-radius: var(--r-pill);
+    background: var(--primary);
+    color: #fff;
+    font-weight: 600;
+    font-size: 1.0556rem;
+    border: 0;
+    text-decoration: none;
+  }
+  .btn-pill:hover { background: var(--primary-hover); text-decoration: none; }
+  .btn-pill-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 3.1111rem;
+    padding: 0.65rem 1.5rem;
+    border-radius: var(--r-pill);
+    background: #fff;
+    color: var(--primary);
+    border: 1.5px solid var(--primary);
+    font-weight: 600;
+    font-size: 1.0556rem;
+    text-decoration: none;
+  }
+  .btn-pill-outline:hover { background: var(--primary-soft); text-decoration: none; }
+  .btn-full { width: 100%; }
+
+  /* Tool callout strip (補助檢核 / 期限試算) */
+  .tool-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    padding: 0.9rem 1.15rem;
+    border: 1px solid var(--primary-soft-deep);
+    border-radius: var(--r-lg);
+    background: var(--primary-soft);
+    color: var(--ink);
+  }
+  .tool-banner strong { color: var(--ink); }
+
+  /* 3 Key cards */
+  .key-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.875rem;
+    list-style: none;
+  }
+  body.is-mobile .key-grid { grid-template-columns: 1fr; }
+  .key-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1.15rem 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: #fff;
+  }
+  .key-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.65rem;
+    height: 1.65rem;
+    border-radius: 50%;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 0.25rem;
+  }
+  .key-big {
+    font-size: 1.3333rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--ink);
+  }
+  .key-desc { color: var(--ink-80); font-size: 1rem; line-height: 1.5; }
+
+  /* Clean white surface card */
+  .surface-card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    padding: 1.35rem 1.45rem;
+  }
+  body.is-mobile .surface-card { padding: 1.1rem 1.05rem; }
+
+  /* Icon checklist */
+  .icon-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    list-style: none;
+  }
+  body.is-mobile .icon-grid { grid-template-columns: 1fr; }
+  .icon-row {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: #fff;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .icon-badge {
+    flex: none;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    background: var(--primary-soft);
+    color: var(--primary);
+    display: grid;
+    place-items: center;
+  }
+  .icon-badge svg {
+    width: 1.35rem;
+    height: 1.35rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Fact / Amount / Threshold rows */
+  .fact-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    list-style: none;
+  }
+  .fact-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fact-grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  body.is-mobile .fact-grid,
+  body.is-mobile .fact-grid.cols-3,
+  body.is-mobile .fact-grid.cols-4 { grid-template-columns: 1fr; }
+  .fact-tile {
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .fact-tile.is-highlight {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+  }
+  .fact-val {
+    font-size: 1.4444rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--primary);
+    font-variant-numeric: tabular-nums;
+  }
+  .fact-label { color: var(--ink); font-weight: 600; }
+  .fact-sub { color: var(--muted); font-size: 1rem; }
+
+  /* Step timeline */
+  .steps-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    list-style: none;
+  }
+  .step-card {
+    display: grid;
+    grid-template-columns: 2.35rem minmax(0, 1fr);
+    gap: 0.85rem;
+    align-items: start;
+    padding: 1rem 1.15rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: #fff;
+  }
+  .step-num {
+    width: 2.35rem;
+    height: 2.35rem;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+  }
+  .step-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem 0.75rem;
+    margin-bottom: 0.25rem;
+  }
+  .step-title { font-weight: 700; font-size: 1.1111rem; color: var(--ink); }
+  .step-when {
+    display: inline-flex;
+    padding: 0.15rem 0.7rem;
+    border-radius: var(--r-pill);
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-weight: 700;
+    font-size: 1rem;
+  }
+  .step-warn {
+    margin-top: 0.55rem;
+    padding: 0.65rem 0.9rem;
+    border-radius: var(--r-sm);
+    border-left: 0.25rem solid var(--primary);
+    background: var(--primary-soft);
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  /* Aid type illustration cards */
+  .aid-types-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.875rem;
+  }
+  body.is-mobile .aid-types-grid { grid-template-columns: 1fr; }
+  .aid-type-card {
+    padding: 1.15rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .aid-svg-box {
+    height: 5.5rem;
+    border-radius: var(--r-md);
+    background: var(--parchment);
+    display: grid;
+    place-items: center;
+    color: var(--primary);
+  }
+  .aid-svg-box svg { width: 4.5rem; height: 4.5rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .aid-type-name { font-size: 1.1667rem; font-weight: 700; color: var(--ink); }
+  .aid-type-fit {
+    display: inline-block;
+    align-self: flex-start;
+    padding: 0.15rem 0.65rem;
+    border-radius: var(--r-pill);
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-weight: 600;
+    font-size: 1rem;
+  }
+
+  /* Disclosure fold (看更多) */
+  details.apple-fold {
+    margin-top: 0.85rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--pearl);
+    overflow: hidden;
+  }
+  details.apple-fold > summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0.65rem 1rem;
+    color: var(--primary);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  details.apple-fold > summary::-webkit-details-marker { display: none; }
+  details.apple-fold > summary::after {
+    content: "展開 ▾";
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  details.apple-fold[open] > summary::after { content: "收合 ▴"; }
+  details.apple-fold[open] > summary {
+    border-bottom: 1px solid var(--line);
+    background: var(--primary-soft);
+  }
+  .fold-body {
+    padding: 0.95rem 1.05rem;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+  .fold-body ul { padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.35rem; }
+
+  /* Form controls inside assessment chapter */
+  .field-group { display: flex; flex-direction: column; gap: 0.5rem; }
+  .field-label { font-weight: 700; color: var(--ink); }
+  .select-box {
+    width: 100%;
+    min-height: 3.1111rem;
+    padding: 0.6rem 0.9rem;
+    border: 1.5px solid #6c757d;
+    border-radius: var(--r-sm);
+    background: #fff;
+    font: inherit;
+    color: var(--ink);
+  }
+
+  /* Tip / Alert neutral-blue box (ADR 0007) */
+  .tip-card {
+    padding: 1rem 1.2rem;
+    border-radius: var(--r-md);
+    border: 1px solid var(--primary-soft-deep);
+    background: var(--primary-soft);
+    color: var(--ink);
+  }
+
+  /* Foot: Stop question + Next chapter + Return + Sources */
+  .stop-box {
+    padding: 1.35rem 1.45rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+  .stop-choices {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+  body.is-mobile .stop-choices { grid-template-columns: 1fr; }
+  .stop-choice {
+    min-height: 3.1111rem;
+    padding: 0.65rem 1rem;
+    border: 1.5px solid #6c757d;
+    border-radius: var(--r-pill);
+    background: #fff;
+    color: var(--ink);
+    font-weight: 600;
+    text-align: center;
+  }
+  .stop-choice:hover { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+
+  .next-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.15rem 1.35rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: #fff;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .next-row:hover { border-color: var(--primary); background: var(--pearl); text-decoration: none; }
+  .next-row-kicker { display: block; color: var(--muted); font-size: 1rem; }
+  .next-row-title { display: block; font-size: 1.2222rem; font-weight: 700; color: var(--ink); }
+  .next-row-arrow { font-size: 1.65rem; color: var(--primary); font-weight: 600; line-height: 1; }
+
+  .sources-foot {
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+  .checked-note { font-size: 0.8889rem; color: var(--muted); }
+
+  /* ==================== OPTION A: Full-bleed Apple Alternating Tiles ==================== */
+  .opt-a .tile {
+    position: relative;
+    z-index: 1;
+    padding: 2.75rem 1.5rem;
+  }
+  .opt-a .tile-first {
+    padding-top: 1.75rem;
+    background: linear-gradient(180deg, rgba(245, 245, 247, 0.28) 0%, var(--parchment) 55%);
+  }
+  .opt-a .tile-white { background: #fff; }
+  .opt-a .tile-parchment { background: var(--parchment); }
+  .opt-a .tile-in { max-width: 56rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1.25rem; }
+  .opt-a .hero-center { text-align: center; align-items: center; }
+  .opt-a .hero-center .lead-copy { max-width: 38rem; }
+  .opt-a .hero-top-row {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  body.is-mobile .opt-a .tile { padding: 2rem 1rem; }
+
+  /* ==================== OPTION B: Sticky Chapter & Section Sidebar + Right Reading Flow ==================== */
+  .opt-b .b-head {
+    position: relative;
+    z-index: 1;
+    padding: 1.75rem 1.5rem 2rem;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(245, 245, 247, 0.25) 0%, #fff 100%);
+  }
+  .opt-b .b-head-in { max-width: 68rem; margin: 0 auto; display: flex; flex-direction: column; gap: 0.65rem; }
+  .opt-b .b-layout {
+    position: relative;
+    z-index: 1;
+    max-width: 68rem;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 3rem;
+    display: grid;
+    grid-template-columns: 14.5rem minmax(0, 1fr);
+    gap: 2rem;
+    align-items: start;
+  }
+  .opt-b .b-sidebar {
+    position: sticky;
+    top: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+  .opt-b .b-toc {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    padding: 1rem;
+  }
+  .opt-b .b-toc-title { font-weight: 700; color: var(--muted); margin-bottom: 0.5rem; }
+  .opt-b .b-toc ul { list-style: none; display: flex; flex-direction: column; gap: 0.2rem; }
+  .opt-b .b-toc a, .opt-b .b-toc button {
+    width: 100%;
+    text-align: left;
+    border: 0;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0.35rem 0.65rem;
+    border-radius: var(--r-sm);
+    color: var(--ink-80);
+    font-weight: 600;
+  }
+  .opt-b .b-toc a:hover, .opt-b .b-toc button:hover { background: var(--parchment); color: var(--primary); text-decoration: none; }
+  .opt-b .b-toc .is-current { background: var(--primary-soft); color: var(--primary); font-weight: 700; }
+  .opt-b .b-main { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
+
+  body.is-mobile .opt-b .b-layout { grid-template-columns: 1fr; padding: 1.25rem 1rem 2.5rem; gap: 1rem; }
+  body.is-mobile .opt-b .b-sidebar { position: static; }
+  body.is-mobile .opt-b .b-toc-chapters { display: none; }
+  body.is-mobile .opt-b .b-toc ul { flex-direction: row; overflow-x: auto; gap: 0.45rem; padding-bottom: 0.25rem; }
+  body.is-mobile .opt-b .b-toc a { white-space: nowrap; border: 1px solid var(--line); border-radius: var(--r-pill); padding: 0.3rem 0.85rem; }
+
+  /* ==================== OPTION C: Compact 40rem Single Column White Cards ==================== */
+  .opt-c .c-wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 42rem;
+    margin: 0 auto;
+    padding: 1.75rem 1rem 3rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+  }
+  .opt-c .key-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.65rem; }
+  .opt-c .key-card { padding: 0.9rem 0.95rem; }
+  .opt-c .key-big { font-size: 1.1667rem; }
+  body.is-mobile .opt-c .key-grid { grid-template-columns: 1fr; }
+
+  /* Chapter visibility */
+  .chapter-view[hidden] { display: none; }
+
+  /* Mobile bottom tabbar preview */
+  .mobile-tabbar {
+    display: none;
+    justify-content: space-around;
+    padding: 0.65rem 0.5rem 0.85rem;
+    background: rgba(255, 255, 255, 0.92);
+    border-top: 1px solid var(--line);
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .mobile-tabbar .on { color: var(--primary); }
+  body.is-mobile .mobile-tabbar { display: flex; }
+
+  /* Key-list definition list styling */
+  .dl-cards { display: flex; flex-direction: column; gap: 0.75rem; margin: 0; }
+  .dl-item {
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--pearl);
+  }
+  .dl-item dt { font-weight: 700; color: var(--ink); margin-bottom: 0.25rem; }
+  .dl-item dd { margin: 0; color: var(--ink-80); }
+  .dl-item dd ul { padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.25rem; }
+</style>
+</head>
+<body>
+
+<header class="ctrl-bar">
+  <div class="ctrl-in">
+    <div class="ctrl-top">
+      <div>
+        <h1 class="ctrl-title">助聽器選配與補助指引（6 大章節）— Apple 風格版型設計圖</h1>
+        <p class="ctrl-sub">保留審定全文與 65+ 大字規範，比較三種版面配置；可切換 6 個章節與電腦／手機檢視</p>
+      </div>
+      <div class="ctrl-switches">
+        <div class="seg" role="group" aria-label="版型方案切換">
+          <button type="button" data-plan="a" aria-pressed="true">方案 A：全幅交替畫廊（推薦）</button>
+          <button type="button" data-plan="b" aria-pressed="false">方案 B：左側目錄＋右側卡片</button>
+          <button type="button" data-plan="c" aria-pressed="false">方案 C：精簡單欄白卡</button>
+        </div>
+        <div class="seg" role="group" aria-label="裝置寬度切換">
+          <button type="button" data-vp="desktop" aria-pressed="true">電腦</button>
+          <button type="button" data-vp="mobile" aria-pressed="false">手機</button>
+        </div>
+      </div>
+    </div>
+    <nav class="chapter-tabs" aria-label="選擇要預覽的指引章節">
+      <button type="button" class="chapter-tab" data-ch="before-you-go" aria-selected="true">1. 去找聽力師之前</button>
+      <button type="button" class="chapter-tab" data-ch="assessment" aria-selected="false">2. 身障鑑定與鑑定醫院</button>
+      <button type="button" class="chapter-tab" data-ch="form-9" aria-selected="false">3. 九號表：申請助聽器補助</button>
+      <button type="button" class="chapter-tab" data-ch="types-and-prices" aria-selected="false">4. 助聽器的種類與價格</button>
+      <button type="button" class="chapter-tab" data-ch="after-fitting" aria-selected="false">5. 配戴助聽器之後</button>
+      <button type="button" class="chapter-tab" data-ch="form-25" aria-selected="false">6. 二十五號表：使用效益驗證</button>
+    </nav>
+  </div>
+</header>
+
+<main class="stage-wrap">
+  <section id="plan-note" class="plan-note" aria-live="polite"></section>
+
+  <div class="browser-frame">
+    <div class="site-nav">
+      <div class="nav-left">
+        <span class="brand"><span class="brand-bird" aria-hidden="true">聽</span>聽伴</span>
+        <div class="nav-links">
+          <span>首頁</span><span>問卷</span><span>紀錄</span><span class="active">了解</span>
+        </div>
+      </div>
+      <div class="nav-right">
+        <span class="nav-chip">M</span>
+        <span class="nav-chip">登出</span>
+      </div>
+    </div>
+
+    <div class="page-canvas">
+      <div class="page-glow" aria-hidden="true"></div>
+      <div id="preview-mount"></div>
+    </div>
+
+    <div class="mobile-tabbar" aria-hidden="true">
+      <span>首頁</span><span>問卷</span><span>紀錄</span><span class="on">了解</span>
+    </div>
+  </div>
+</main>
+
+<script>
+const PLANS = {
+  a: {
+    title: "方案 A：Apple 全幅交替畫廊（推薦）",
+    desc: "延續首頁與指引總覽的「頂部淡藍光暈 → 純白段 → 淺灰段」節奏。每個章節頂端放 3 張並排重點白卡，下方把每個問題拆成獨立的呼吸色塊，數字、步驟時間軸、外型圖示一目了然。",
+    badges: ["全站視覺最一致", "三個重點一眼看清", "適合長輩逐步往下讀"]
+  },
+  b: {
+    title: "方案 B：左側目錄＋右側閱讀卡（說明手冊型）",
+    desc: "電腦版左側固定「本章段落」與「6 章節快速切換」，右側是清楚的白色圓角卡片流；手機版自動收合為頂部橫向段落膠囊。",
+    badges: ["跳段查資料最快", "家屬陪診代辦好用", "跟首頁全幅風格略有差異"]
+  },
+  c: {
+    title: "方案 C：精簡單欄分段白卡（最小幅升級）",
+    desc: "維持現有 40rem 中央單欄與統一淺灰光暈底色，不拆左右欄也不置中大標，單純把文字與清單升級為純白細線圓角卡與關鍵數字磚。",
+    badges: ["改動幅度最小", "行寬穩定好閱讀", "寬螢幕兩側留白較多"]
+  }
+};
+
+const ICONS = {
+  audiogram: '<svg viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M7 8l4 3 4-1 4 5"/></svg>',
+  id: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.4 1.7-2 3-2s2.4.6 3 2M14 10h4M14 13h3"/></svg>',
+  certificate: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h6M7 14h4"/><circle cx="16.5" cy="13" r="2"/></svg>',
+  ear: '<svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 1 1 12 0c0 3-2 4-3 5.5S14 18 12 19.5 8 20 8 18"/><path d="M9.5 9.5a2.5 2.5 0 1 1 5 0c0 1.5-1.5 2-1.5 3.5"/></svg>',
+  tone: '<svg viewBox="0 0 24 24"><path d="M3 12h3l2-5 3 10 3-8 2 3h5"/></svg>',
+  speech: '<svg viewBox="0 0 24 24"><path d="M4 5h16v10H9l-5 4z"/></svg>',
+  photo: '<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7.5 18c.9-2 2.5-3 4.5-3s3.6 1 4.5 3"/></svg>',
+  stamp: '<svg viewBox="0 0 24 24"><path d="M9 3h6l-1 7h-4z"/><path d="M5 14h14v3H5zM7 20h10"/></svg>',
+  receipt: '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>',
+  document: '<svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M10 12h5M10 16h5"/></svg>',
+  bte: '<svg viewBox="0 0 64 64"><path d="M18 46c0-14 6-28 18-28 7 0 11 5 11 11 0 5-3 8-7 10"/><path d="M22 46c0 6 4 10 9 10s7-4 7-9v-8c-6 0-12 2-16 7z"/><circle cx="40" cy="40" r="3.5"/></svg>',
+  ric: '<svg viewBox="0 0 64 64"><path d="M24 44c0-10 4-20 12-20 5 0 8 4 8 8"/><path d="M22 40c0 5 3 8 7 8h4v-9c-5 0-9 0-11 1z"/><path d="M44 32c2 5 2 10 0 14"/><ellipse cx="44" cy="49" rx="5" ry="3.5"/></svg>',
+  ite: '<svg viewBox="0 0 64 64"><path d="M20 26c0-8 7-14 15-14 7 0 12 6 12 13 0 9-6 18-13 24-5 4-14 0-14-7V26z"/><circle cx="34" cy="30" r="4"/><path d="M30 39h8"/></svg>'
+};
+
+const CHAPTERS = {
+  "before-you-go": {
+    num: 1,
+    title: "去找聽力師之前",
+    lead: "第一次去評估選配助聽器，先準備好下面這些，可以少跑一趟。",
+    tool: null,
+    keys: [
+      { big: "帶聽力圖去", desc: "醫院的聽力檢查報告（聽力圖）。也可以在聽伴印出聽力報告一起帶去。" },
+      { big: "先問能不能試戴", desc: "可以先試戴嗎？試戴多久？要收費嗎？" },
+      { big: "先核定，再買", desc: "要申請身障補助，一定要先拿到核定通知再買，沒核定就先買的不補助。" }
+    ],
+    sections: [
+      {
+        id: "bring",
+        title: "要帶什麼去？",
+        html: `
+          <ul class="icon-grid">
+            <li class="icon-row"><span class="icon-badge">${ICONS.audiogram}</span><span>醫院的聽力檢查報告（聽力圖）</span></li>
+            <li class="icon-row"><span class="icon-badge">${ICONS.id}</span><span>身分證</span></li>
+            <li class="icon-row"><span class="icon-badge">${ICONS.certificate}</span><span>身心障礙證明（有的話）</span></li>
+            <li class="icon-row"><span class="icon-badge">${ICONS.ear}</span><span>現在用的助聽器（有的話）</span></li>
+          </ul>
+          <details class="apple-fold">
+            <summary>看更多</summary>
+            <div class="fold-body">
+              <p>也可以在聽伴印出聽力報告一起帶去。<a href="#demo" onclick="return false">看／印聽力報告</a></p>
+              <p>要申請身障補助，一定要有身心障礙證明。</p>
+            </div>
+          </details>`
+      },
+      {
+        id: "ask",
+        title: "可以問聽力師什麼？",
+        html: `
+          <div class="tip-card"><strong>第一句先問：</strong>「我適合哪一種助聽器？為什麼？」</div>
+          <details class="apple-fold">
+            <summary>看更多可以問的問題（適不適合、價格、補助）</summary>
+            <div class="fold-body">
+              <dl class="dl-cards">
+                <div class="dl-item"><dt>適不適合我</dt><dd><ul><li>可以先試戴嗎？試戴多久？要收費嗎？</li></ul></dd></div>
+                <div class="dl-item"><dt>價格與保固</dt><dd><ul><li>價格包含哪些服務？之後回來調整要另外收費嗎？</li><li>保固多久？包含哪些？</li><li>可以給我書面的報價單和保固內容嗎？</li></ul></dd></div>
+                <div class="dl-item"><dt>補助</dt><dd><ul><li>這一台是補助的哪一個等級（簡易型、中階型、進階型、雙對側傳聲型）？</li><li>可以幫我開九號表嗎？</li></ul></dd></div>
+              </dl>
+            </div>
+          </details>
+          <div class="tip-card" style="margin-top:0.85rem"><strong>提醒：</strong>要申請身障補助，一定要先拿到核定通知再買，沒核定就先買的不補助。<a href="#demo" onclick="switchChapter('form-9');return false">看九號表的流程</a></div>`
+      }
+    ],
+    stopPrompt: "已經知道去之前要準備什麼嗎？",
+    stopAnswers: ["看完了，準備好了", "還沒，之後再看"],
+    next: { slug: "assessment", title: "身障鑑定與鑑定醫院" },
+    checkedOn: "2026/10/22",
+    sources: ["身心障礙者輔具費用補助辦法（全國法規資料庫）", "身心障礙者輔具費用補助基準表（全國法規資料庫）"]
+  },
+
+  "assessment": {
+    num: 2,
+    title: "身障鑑定與鑑定醫院",
+    lead: "要申請助聽器的身障補助，先要有聽覺機能的身心障礙證明。證明要到鑑定醫院做身障鑑定。",
+    tool: null,
+    keys: [
+      { big: "45.0% 以上是第 1 級", desc: "雙耳整體障礙比率" },
+      { big: "先到公所申請", desc: "戶籍所在縣市的任一區（鄉、鎮、市）公所，也可以線上申請。" },
+      { big: "大約 35 天", desc: "拿到證明：鑑定完成後大約 35 天。" }
+    ],
+    sections: [
+      {
+        id: "threshold",
+        title: "聽力要到多少才達到門檻？",
+        html: `
+          <p class="h-sub">雙耳整體障礙比率</p>
+          <ul class="fact-grid cols-3">
+            <li class="fact-tile is-highlight"><span class="fact-val">45.0%</span><span class="fact-label">以上：第 1 級（輕度）</span><span class="fact-sub">達補助申請門檻</span></li>
+            <li class="fact-tile"><span class="fact-val">70.1%</span><span class="fact-label">以上：第 2 級</span><span class="fact-sub">中度聽覺機能障礙</span></li>
+            <li class="fact-tile"><span class="fact-val">90.1%</span><span class="fact-label">以上：第 3 級</span><span class="fact-sub">重度聽覺機能障礙</span></li>
+          </ul>
+          <p style="margin-top:0.85rem">另外，一耳聽力 90 dB 以上、另一耳 48 dB 以上，也算第 1 級。</p>
+          <p class="muted-copy" style="margin-top:0.35rem">未滿 6 歲的孩子門檻不同，本頁不適用，請直接問鑑定醫院。</p>
+          <details class="apple-fold">
+            <summary>比率怎麼算</summary>
+            <div class="fold-body"><p>用 500、1000、2000、4000 Hz 的聽力平均計算。</p></div>
+          </details>`
+      },
+      {
+        id: "exam",
+        title: "鑑定時要做哪些檢查？",
+        html: `
+          <p style="margin-bottom:0.75rem">耳鼻喉科專科醫師會做這三項，必要時再加做其他檢查：</p>
+          <ul class="icon-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+            <li class="icon-row"><span class="icon-badge">${ICONS.tone}</span><span>純音聽力檢查</span></li>
+            <li class="icon-row"><span class="icon-badge">${ICONS.speech}</span><span>語音聽力檢查</span></li>
+            <li class="icon-row"><span class="icon-badge">${ICONS.ear}</span><span>鼓室圖</span></li>
+          </ul>`
+      },
+      {
+        id: "apply",
+        title: "要怎麼申請鑑定？",
+        html: `
+          <ol class="steps-list">
+            <li class="step-card">
+              <span class="step-num">1</span>
+              <div>
+                <div class="step-head"><span class="step-title">到公所申請</span></div>
+                <p>戶籍所在縣市的任一區（鄉、鎮、市）公所，也可以線上申請。要帶：</p>
+                <ul class="icon-grid" style="margin-top:0.65rem">
+                  <li class="icon-row"><span class="icon-badge">${ICONS.id}</span><span>身分證影本</span></li>
+                  <li class="icon-row"><span class="icon-badge">${ICONS.photo}</span><span>一吋半身照片 3 張</span></li>
+                  <li class="icon-row"><span class="icon-badge">${ICONS.stamp}</span><span>印章</span></li>
+                </ul>
+              </div>
+            </li>
+          </ol>
+          <details class="apple-fold">
+            <summary>看更多步驟（第 2、3 步）</summary>
+            <div class="fold-body">
+              <ol class="steps-list">
+                <li class="step-card"><span class="step-num">2</span><div><div class="step-head"><span class="step-title">帶公所給的鑑定表，到鑑定醫院</span></div><p>檢查費用由政府或健保支付。</p></div></li>
+                <li class="step-card"><span class="step-num">3</span><div><div class="step-head"><span class="step-title">拿到證明</span><span class="step-when">約 35 天</span></div><p>鑑定完成後大約 35 天。</p></div></li>
+              </ol>
+            </div>
+          </details>`
+      },
+      {
+        id: "hospitals",
+        title: "去哪家醫院鑑定？",
+        html: `
+          <div class="field-group">
+            <label for="mock-county" class="field-label">選擇您的縣市，列出可以做聽覺機能鑑定的醫院</label>
+            <select id="mock-county" class="select-box">
+              <option>臺北市</option><option>新北市</option><option>臺中市</option><option>高雄市</option>
+            </select>
+            <button type="button" class="btn-pill btn-full">查詢</button>
+          </div>
+          <p class="checked-note" style="margin-top:0.85rem">名冊：衛生福利部「各縣市身心障礙類別、向度之鑑定醫院名冊」。實際的醫院和鑑定項目以各縣市衛生局公布為準，去之前建議先打電話確認。</p>`
+      }
+    ],
+    stopPrompt: "看完了嗎？您目前有沒有身心障礙證明？",
+    stopAnswers: ["有身障證明", "打算申請或正在申請", "沒有身障證明"],
+    next: { slug: "form-9", title: "九號表：申請助聽器補助" },
+    checkedOn: "2026/10/22",
+    sources: ["身心障礙者鑑定作業辦法", "身心障礙者鑑定作業辦法附表二甲", "衛生福利部各縣市鑑定醫院名冊"]
+  },
+
+  "form-9": {
+    num: 3,
+    title: "九號表：申請助聽器補助",
+    lead: "「九號表」是買助聽器前要做的輔具評估報告書（格式編號 9）。有身心障礙證明的人，帶著它向戶籍所在地的公所申請助聽器補助。",
+    tool: { label: "想知道還缺什麼？", cta: "用補助檢核" },
+    keys: [
+      { big: "先核定，再買", desc: "沒核定就先買的不補助。" },
+      { big: "3 個月內有效", desc: "找聽力師或縣市輔具中心。九號表 3 個月內有效。" },
+      { big: "2,000～30,000 元", desc: "補助上限，依助聽器等級再乘上比例，而且不超過實際購買金額。" }
+    ],
+    sections: [
+      {
+        id: "who",
+        title: "我可以申請嗎？",
+        html: `
+          <p>有聽覺機能身心障礙證明（第二類 b230、s260，或舊制 02）的人。輕度也可以，不限年齡。</p>
+          <details class="apple-fold">
+            <summary>看更多符合資格的情況</summary>
+            <div class="fold-body">
+              <ul>
+                <li>中度以上視覺障礙，而且好的那一耳聽力損失大於 40 dB 的人。</li>
+                <li>最近一年在國內住超過 183 天。</li>
+              </ul>
+            </div>
+          </details>`
+      },
+      {
+        id: "steps",
+        title: "要怎麼辦？",
+        html: `
+          <ol class="steps-list">
+            <li class="step-card"><span class="step-num">1</span><div><div class="step-head"><span class="step-title">做評估，拿到九號表</span><span class="step-when">3 個月內有效</span></div><p>找聽力師或縣市輔具中心。九號表 3 個月內有效。</p></div></li>
+            <li class="step-card"><span class="step-num">2</span><div><div class="step-head"><span class="step-title">到公所申請</span></div><p>帶申請表、身分證正本和九號表，到戶籍所在地的公所，也可以線上申請。</p></div></li>
+            <li class="step-card"><span class="step-num">3</span><div><div class="step-head"><span class="step-title">等核定通知</span><span class="step-when">10 天內核定</span></div><p>主管機關收到評估報告後，10 天內會核定。</p></div></li>
+            <li class="step-card"><span class="step-num">4</span><div><div class="step-head"><span class="step-title">購買並請款</span><span class="step-when">6 個月內</span></div><p>收到核定通知後 6 個月內。</p><div class="step-warn">先拿到核定通知再買，沒核定就先買的不補助。</div></div></li>
+            <li class="step-card"><span class="step-num">5</span><div><div class="step-head"><span class="step-title">使用效益驗證</span><span class="step-when">配戴 1–3 個月內</span></div><p>買中階型、進階型或雙對側傳聲型的人，配戴滿 1 個月到 3 個月內要做，拿到二十五號表。<a href="#demo" onclick="switchChapter('form-25');return false">看二十五號表</a></p></div></li>
+            <li class="step-card"><span class="step-num">6</span><div><div class="step-head"><span class="step-title">核銷</span><span class="step-when">1 個月內撥款</span></div><p>帶購買憑證、保固書影本（和二十五號表）。受理後 1 個月內撥款。</p></div></li>
+          </ol>`
+      },
+      {
+        id: "issuer",
+        title: "九號表去哪裡開？",
+        html: `
+          <p>聽力師或縣市輔具中心的評估人員都可以開，例如醫院耳鼻喉科的聽力師。</p>
+          <details class="apple-fold">
+            <summary>看各縣市輔具中心電話（共 47 處）</summary>
+            <div class="fold-body">
+              <p class="muted-copy">依縣市列出輔具中心名稱與一鍵撥號連結（示意：臺北市西區輔具中心 02-2523-7902 等）。</p>
+            </div>
+          </details>`
+      },
+      {
+        id: "amount",
+        title: "可以補助多少錢？",
+        html: `
+          <p class="h-sub">補助上限，依助聽器等級</p>
+          <ul class="fact-grid cols-4">
+            <li class="fact-tile"><span class="fact-val">2,000 元</span><span class="fact-label">簡易型</span><span class="fact-sub">每只最多</span></li>
+            <li class="fact-tile"><span class="fact-val">10,000 元</span><span class="fact-label">中階型</span><span class="fact-sub">每只最多</span></li>
+            <li class="fact-tile"><span class="fact-val">20,000 元</span><span class="fact-label">進階型</span><span class="fact-sub">每只最多</span></li>
+            <li class="fact-tile"><span class="fact-val">30,000 元</span><span class="fact-label">雙對側傳聲型</span><span class="fact-sub">每組最多</span></li>
+          </ul>
+          <details class="apple-fold">
+            <summary>看更多比例計算與輕度長輩上限</summary>
+            <div class="fold-body">
+              <p class="h-sub">再乘上比例，而且不超過實際購買金額</p>
+              <ul class="fact-grid cols-3">
+                <li class="fact-tile"><span class="fact-val">100%</span><span class="fact-label">低收入戶</span></li>
+                <li class="fact-tile"><span class="fact-val">75%</span><span class="fact-label">中低收入戶</span></li>
+                <li class="fact-tile"><span class="fact-val">50%</span><span class="fact-label">一般戶</span></li>
+              </ul>
+              <ul>
+                <li>滿 65 歲以後才第一次鑑定為輕度的人，申請進階型另有總額上限：低收入戶 20,000 元、中低收入戶 15,000 元、一般戶 10,000 元。</li>
+                <li>雙耳一起申請或分開申請，都算同一項。</li>
+              </ul>
+            </div>
+          </details>`
+      },
+      {
+        id: "reapply",
+        title: "用了幾年可以換新的？",
+        html: `
+          <ul class="fact-grid">
+            <li class="fact-tile"><span class="fact-val">滿 4 年</span><span class="fact-label">可以再申請（最低使用年限）</span></li>
+            <li class="fact-tile"><span class="fact-val">每 2 年</span><span class="fact-label">12 歲以下可以申請一次</span></li>
+          </ul>
+          <p style="margin-top:0.75rem">再次申請簡易型，不需要重新評估。</p>`
+      },
+      {
+        id: "without",
+        title: "沒有身障證明怎麼辦？",
+        html: `
+          <p>不能申請上面的補助，但還有下面這些資源。</p>
+          <details class="apple-fold">
+            <summary>看更多（低收入戶老人補助、縣市補助、免費評估）</summary>
+            <div class="fold-body">
+              <dl class="dl-cards">
+                <div class="dl-item"><dt>低收入戶老人配戴助聽器補助（每只最多 5,500 元，4 年一次）</dt><dd>65 歲以上（原住民 55 歲以上）的低收入戶，經健保合約醫療院所診斷，聽力損失在 45 到 110 分貝之間。</dd></div>
+                <div class="dl-item"><dt>縣市補助</dt><dd>各縣市可能另有補助，請洽您縣市的社會局。</dd></div>
+                <div class="dl-item"><dt>免費評估和試戴</dt><dd>有些縣市的輔具中心提供，沒有身障證明也可以，例如新北市輔具資源中心。</dd></div>
+              </dl>
+            </div>
+          </details>`
+      }
+    ],
+    stopPrompt: "看完了嗎？九號表辦好了嗎？",
+    stopAnswers: ["九號表完成了", "還沒完成"],
+    next: { slug: "types-and-prices", title: "助聽器的種類與價格" },
+    checkedOn: "2026/10/23",
+    sources: ["身心障礙者輔具費用補助辦法", "身心障礙者輔具費用補助基準表", "輔具資源入口網"]
+  },
+
+  "types-and-prices": {
+    num: 4,
+    title: "助聽器的種類與價格",
+    lead: "適合哪一種外型，要看聽損程度、耳朵形狀和手的靈活度，請和聽力師討論。",
+    tool: null,
+    keys: [
+      { big: "要有許可證", desc: "買之前，先確認是不是有許可證的助聽器。" },
+      { big: "擴音器不是助聽器", desc: "擴音器、輔聽器一般不是醫療器材，依法不能宣稱改善聽損。" },
+      { big: "先拿報價單和保固", desc: "實際售價依等級與店家差異很大，買之前請店家提供報價單與保固內容。" }
+    ],
+    sections: [
+      {
+        id: "types",
+        title: "有哪幾種外型？",
+        html: `
+          <div class="aid-types-grid">
+            <div class="aid-type-card">
+              <div class="aid-svg-box">${ICONS.bte}</div>
+              <span class="aid-type-name">耳掛型</span>
+              <span class="aid-type-fit">輕度到極重度</span>
+              <p>掛在耳朵後面，機體比較大、好操作，可以接耳塞或客製耳模。</p>
+            </div>
+            <div class="aid-type-card">
+              <div class="aid-svg-box">${ICONS.ric}</div>
+              <span class="aid-type-name">RIC（迷你耳掛型）</span>
+              <span class="aid-type-fit">適合到重度</span>
+              <p>機體小、掛在耳後，喇叭放進耳道，戴起來比較不悶。</p>
+            </div>
+            <div class="aid-type-card">
+              <div class="aid-svg-box">${ICONS.ite}</div>
+              <span class="aid-type-name">耳內型</span>
+              <span class="aid-type-fit">依大小適合到中／重度</span>
+              <p>依耳朵形狀訂製，戴在外耳殼。更小的有耳道型與深耳道型（最不明顯）。</p>
+            </div>
+          </div>
+          <p class="muted-copy" style="margin-top:0.75rem">上面的聽損程度，不是身心障礙證明的等級。</p>`
+      },
+      {
+        id: "amplifier",
+        title: "擴音器、輔聽器可以代替助聽器嗎？",
+        html: `
+          <p>擴音器、輔聽器一般不是醫療器材，依法不能宣稱改善聽損。</p>
+          <details class="apple-fold">
+            <summary>看更多醫療器材規定</summary>
+            <div class="fold-body">
+              <p>助聽器是醫療器材，要有衛生福利部的醫療器材許可證，由有醫療器材販賣許可的業者販售。</p>
+              <div class="tip-card">買之前，先確認是不是有許可證的助聽器。</div>
+            </div>
+          </details>`
+      },
+      {
+        id: "subsidy-levels",
+        title: "補助分哪幾級？",
+        html: `
+          <ul class="fact-grid cols-4">
+            <li class="fact-tile"><span class="fact-val">2,000 元</span><span class="fact-label">簡易型</span><span class="fact-sub">每只最多補助</span></li>
+            <li class="fact-tile"><span class="fact-val">10,000 元</span><span class="fact-label">中階型</span><span class="fact-sub">每只最多補助</span></li>
+            <li class="fact-tile"><span class="fact-val">20,000 元</span><span class="fact-label">進階型</span><span class="fact-sub">每只最多補助</span></li>
+            <li class="fact-tile"><span class="fact-val">30,000 元</span><span class="fact-label">雙對側傳聲型</span><span class="fact-sub">每組最多補助</span></li>
+          </ul>
+          <details class="apple-fold">
+            <summary>看更多各等級功能</summary>
+            <div class="fold-body">
+              <ul>
+                <li><strong>簡易型：</strong>類比或數位。</li>
+                <li><strong>中階型：</strong>數位、6 個以上壓縮頻道、多個程式、自動降噪、自動消除回饋音。</li>
+                <li><strong>進階型：</strong>中階型的功能，再加上指向性麥克風、可以接無線傳輸。</li>
+                <li><strong>雙對側傳聲型：</strong>好的那一耳戴進階型助聽器、另一耳戴無線收音麥克風，兩件一組。</li>
+              </ul>
+              <p>實際售價依等級與店家差異很大，買之前請店家提供報價單與保固內容。</p>
+            </div>
+          </details>`
+      },
+      {
+        id: "where",
+        title: "要去哪裡買？",
+        html: `
+          <p>在有醫療器材販賣業許可的聽力所或醫院買。</p>
+          <details class="apple-fold">
+            <summary>看更多保固書與查詢方法</summary>
+            <div class="fold-body">
+              <ul><li>保固書上要有醫療器材許可證字號，核銷補助時會用到。</li></ul>
+              <p>想確認是不是合法上市的助聽器，可以到食藥署「西藥、醫療器材及化粧品許可證暨相關資料查詢」網站輸入許可證字號查詢。</p>
+            </div>
+          </details>`
+      }
+    ],
+    stopPrompt: null,
+    stopAnswers: [],
+    next: { slug: "after-fitting", title: "配戴助聽器之後" },
+    checkedOn: "2026/10/22",
+    sources: ["聽覺輔具系列單張〈助聽器 構造／種類／功能〉", "身心障礙者輔具費用補助基準表", "醫療器材管理法"]
+  },
+
+  "after-fitting": {
+    num: 5,
+    title: "配戴助聽器之後",
+    lead: "剛開始配戴需要一點時間讓大腦重新認識聲音，慢慢來不用急。",
+    tool: null,
+    keys: [
+      { big: "不習慣是正常的", desc: "前幾週可能覺得自己的聲音怪怪的、環境很吵，大腦需要時間重新適應聲音。" },
+      { big: "每天戴，慢慢拉長", desc: "照聽力師的建議，從安靜的地方、短時間開始。" },
+      { big: "不舒服就回去調整", desc: "太吵、太小聲或不舒服，都可以請聽力師調整，不用勉強忍耐。記下哪些場合聽不清楚，回診時告訴聽力師。" }
+    ],
+    sections: [
+      {
+        id: "first-weeks",
+        title: "剛開始戴，會怎麼樣？",
+        html: `
+          <div class="dl-item"><dt>剛開始不習慣是正常的</dt><dd>前幾週可能覺得自己的聲音怪怪的、環境很吵，大腦需要時間重新適應聲音。</dd></div>
+          <details class="apple-fold">
+            <summary>看更多適應方法</summary>
+            <div class="fold-body">
+              <dl class="dl-cards">
+                <div class="dl-item"><dt>每天戴，慢慢拉長</dt><dd>照聽力師的建議，從安靜的地方、短時間開始。</dd></div>
+                <div class="dl-item"><dt>不舒服就回去調整</dt><dd>太吵、太小聲或不舒服，都可以請聽力師調整，不用勉強忍耐。記下哪些場合聽不清楚，回診時告訴聽力師。</dd></div>
+                <div class="dl-item"><dt>不會跟以前完全一樣</dt><dd>在吵雜的餐廳、多人聊天時，還是可能聽不清楚。</dd></div>
+              </dl>
+            </div>
+          </details>`
+      },
+      {
+        id: "record",
+        title: "怎麼記錄戴了之後的感受？",
+        html: `
+          <p>戴一段時間後，可以用聽伴的問卷記錄感受，印出聽力報告給聽力師看。</p>
+          <details class="apple-fold">
+            <summary>看更多適合現在寫的問卷</summary>
+            <div class="fold-body">
+              <ul>
+                <li><a href="#demo" onclick="return false">助聽器使用成效（IOI-HA）：適合已配戴助聽器的人</a></li>
+                <li><a href="#demo" onclick="return false">日常聆聽能力（SSQ12-TW）：了解目前生活中的聆聽能力</a></li>
+                <li><a href="#demo" onclick="return false">助聽器滿意度（SADL）：評估戴上的滿意與困擾</a></li>
+              </ul>
+              <p>也可以戴著助聽器再做一次生活影響問卷（HHIE-S / HHIA-S），和沒戴時比較。</p>
+            </div>
+          </details>`
+      }
+    ],
+    stopPrompt: "開始配戴助聽器了嗎？",
+    stopAnswers: ["記下開始配戴的日期", "還沒開始戴"],
+    next: { slug: "form-25", title: "二十五號表：使用效益驗證" },
+    checkedOn: "2026/10/22",
+    sources: ["美國聽語學會（ASHA）〈Hearing Aids for Adults〉", "美國國家耳聾研究院（NIDCD）〈Hearing Aids〉"]
+  },
+
+  "form-25": {
+    num: 6,
+    title: "二十五號表：使用效益驗證",
+    lead: "「二十五號表」是配戴助聽器後的使用效益驗證報告書（格式編號 25），核銷補助時要附上。",
+    tool: { label: "想算出可以做的日期？", cta: "用期限試算" },
+    keys: [
+      { big: "配戴 1–3 個月內", desc: "配戴滿 1 個月後、3 個月內。" },
+      { big: "簡易型不需要", desc: "買中階型、進階型或雙對側傳聲型的人要做。簡易型不需要。" },
+      { big: "保固書要有許可證字號", desc: "保固書要有規格、型號、序號、保固期間、廠商資料和醫療器材許可證字號。" }
+    ],
+    sections: [
+      {
+        id: "who-how",
+        title: "誰要做？什麼時候做？",
+        html: `
+          <ul class="fact-grid">
+            <li class="fact-tile"><span class="fact-val">中階／進階／雙對側</span><span class="fact-label">需要做驗證</span><span class="fact-sub">簡易型不需要</span></li>
+            <li class="fact-tile is-highlight"><span class="fact-val">配戴 1–3 個月內</span><span class="fact-label">辦理期限</span><span class="fact-sub">配戴滿 1 個月後、3 個月內</span></li>
+          </ul>
+          <details class="apple-fold">
+            <summary>看更多驗證內容與核銷要帶的東西</summary>
+            <div class="fold-body">
+              <dl class="dl-cards">
+                <div class="dl-item"><dt>找誰開</dt><dd>和九號表一樣，聽力師或輔具中心的評估人員。</dd></div>
+                <div class="dl-item"><dt>驗證做什麼</dt><dd>聽力師核對保固書上的序號和廠牌型號，再用儀器測量或聽力測驗確認助聽器的效果。</dd></div>
+                <div class="dl-item"><dt>核銷要帶</dt><dd>
+                  <ul class="icon-grid" style="margin-top:0.4rem;grid-template-columns:repeat(3,minmax(0,1fr))">
+                    <li class="icon-row"><span class="icon-badge">${ICONS.receipt}</span><span>購買憑證</span></li>
+                    <li class="icon-row"><span class="icon-badge">${ICONS.document}</span><span>保固書影本</span></li>
+                    <li class="icon-row"><span class="icon-badge">${ICONS.document}</span><span>二十五號表</span></li>
+                  </ul>
+                </dd></div>
+              </dl>
+            </div>
+          </details>`
+      },
+      {
+        id: "prepare",
+        title: "回診前，聽伴可以幫什麼？",
+        html: `
+          <p>驗證前，可以先戴著助聽器做這些問卷，再印出聽力報告帶去，讓聽力師了解您戴了之後的感受：</p>
+          <details class="apple-fold">
+            <summary>看更多可先做的問卷與報告</summary>
+            <div class="fold-body">
+              <ul>
+                <li>戴著再做一次生活影響問卷（HHIE-S / HHIA-S），和沒戴時的結果比較</li>
+                <li>助聽器使用成效（IOI-HA）</li>
+                <li>助聽器滿意度（SADL）</li>
+              </ul>
+              <p class="muted-copy">這些結果給聽力師參考，不能取代二十五號表的驗證。</p>
+              <div><a class="btn-pill-outline" href="#demo" onclick="return false">看／印聽力報告</a></div>
+            </div>
+          </details>`
+      }
+    ],
+    stopPrompt: "二十五號表做好了嗎？",
+    stopAnswers: ["二十五號表完成了", "還沒完成"],
+    next: null,
+    checkedOn: "2026/10/22",
+    sources: ["身心障礙者輔具費用補助辦法", "身心障礙者輔具費用補助基準表", "輔具評估報告書格式編號 25（衛福部函頒）"]
+  }
+};
+
+let currentPlan = "a";
+let currentChapter = "assessment";
+
+function renderFoot(ch) {
+  const stopHtml = ch.stopPrompt ? `
+    <div class="stop-box">
+      <h2 class="h-sub" style="margin:0">${ch.stopPrompt}</h2>
+      <div class="stop-choices">
+        ${ch.stopAnswers.map(a => `<button type="button" class="stop-choice">${a}</button>`).join("")}
+      </div>
+      <p class="muted-copy">答了之後，首頁的照顧旅程會跟著往下走。</p>
+    </div>` : "";
+  const nextHtml = ch.next ? `
+    <a class="next-row" href="#demo" onclick="switchChapter('${ch.next.slug}');return false">
+      <span><span class="next-row-kicker">下一章</span><span class="next-row-title">${ch.next.title}</span></span>
+      <span class="next-row-arrow" aria-hidden="true">›</span>
+    </a>` : "";
+  const sourcesHtml = `
+    <footer class="sources-foot">
+      <details class="apple-fold" style="margin-top:0">
+        <summary>資料來源</summary>
+        <div class="fold-body"><ul>${ch.sources.map(s => `<li><a href="#demo" onclick="return false">${s}</a></li>`).join("")}</ul></div>
+      </details>
+      <p class="checked-note">本頁資料查核於 ${ch.checkedOn}。法規、金額如有變動，以官方公告為準。</p>
+    </footer>`;
+  return `
+    ${stopHtml}
+    ${nextHtml}
+    <div><a class="btn-pill-outline btn-full" href="#demo" onclick="return false">回到助聽器選配與補助</a></div>
+    ${sourcesHtml}`;
+}
+
+function renderKeyCards(ch) {
+  return `
+    <div>
+      <p class="h-sub" style="color:var(--muted)">先知道三件事</p>
+      <ul class="key-grid">
+        ${ch.keys.map((k, i) => `
+          <li class="key-card">
+            <span class="key-num">${i + 1}</span>
+            <span class="key-big">${k.big}</span>
+            <p class="key-desc">${k.desc}</p>
+          </li>`).join("")}
+      </ul>
+    </div>`;
+}
+
+function renderOptionA(ch) {
+  const toolHtml = ch.tool ? `
+    <div class="tool-banner" style="width:100%;max-width:36rem">
+      <span><strong>${ch.tool.label}</strong></span>
+      <a class="btn-pill" style="min-height:2.5rem;padding:0.4rem 1.2rem;font-size:1rem" href="#demo" onclick="return false">${ch.tool.cta}</a>
+    </div>` : "";
+  const sectionsHtml = ch.sections.map((sec, idx) => {
+    const bg = idx % 2 === 0 ? "tile-white" : "tile-parchment";
+    return `
+      <section class="tile ${bg}" id="sec-${sec.id}">
+        <div class="tile-in">
+          <h2 class="h-section">${sec.title}</h2>
+          <div class="surface-card">${sec.html}</div>
+        </div>
+      </section>`;
+  }).join("");
+  const footBg = ch.sections.length % 2 === 0 ? "tile-white" : "tile-parchment";
+  return `
+    <div class="opt-a">
+      <section class="tile tile-first">
+        <div class="tile-in hero-center">
+          <div class="hero-top-row">
+            <a class="back-crumb" href="#demo" onclick="return false">‹ 回到助聽器選配與補助</a>
+            <span class="chapter-kicker">第 ${ch.num} 章，共 6 章</span>
+          </div>
+          <h1 class="h-hero">${ch.title}</h1>
+          <p class="lead-copy">${ch.lead}</p>
+          ${toolHtml}
+          <div style="width:100%;text-align:left;margin-top:0.5rem">${renderKeyCards(ch)}</div>
+        </div>
+      </section>
+      ${sectionsHtml}
+      <section class="tile ${footBg}">
+        <div class="tile-in">${renderFoot(ch)}</div>
+      </section>
+    </div>`;
+}
+
+function renderOptionB(ch) {
+  const toolHtml = ch.tool ? `
+    <div class="tool-banner" style="margin-top:0.75rem">
+      <span><strong>${ch.tool.label}</strong></span>
+      <a class="btn-pill" style="min-height:2.4rem;padding:0.35rem 1.15rem;font-size:1rem" href="#demo" onclick="return false">${ch.tool.cta}</a>
+    </div>` : "";
+  const tocLinks = ch.sections.map((s, i) => `<li><a href="#b-${s.id}" ${i === 0 ? 'class="is-current"' : ''}>${s.title}</a></li>`).join("");
+  const chLinks = Object.entries(CHAPTERS).map(([slug, item]) =>
+    `<li><button type="button" class="${slug === currentChapter ? 'is-current' : ''}" onclick="switchChapter('${slug}')">${item.num}. ${item.title}</button></li>`
+  ).join("");
+  const sectionsHtml = ch.sections.map(sec => `
+    <section class="surface-card" id="b-${sec.id}">
+      <h2 class="h-section">${sec.title}</h2>
+      ${sec.html}
+    </section>`).join("");
+  return `
+    <div class="opt-b">
+      <div class="b-head">
+        <div class="b-head-in">
+          <div><a class="back-crumb" href="#demo" onclick="return false">‹ 回到助聽器選配與補助</a></div>
+          <span class="chapter-kicker" style="align-self:flex-start">第 ${ch.num} 章，共 6 章</span>
+          <h1 class="h-hero">${ch.title}</h1>
+          <p class="lead-copy">${ch.lead}</p>
+          ${toolHtml}
+        </div>
+      </div>
+      <div class="b-layout">
+        <aside class="b-sidebar" aria-label="章節導覽">
+          <nav class="b-toc">
+            <p class="b-toc-title">本章段落</p>
+            <ul>${tocLinks}</ul>
+          </nav>
+          <nav class="b-toc b-toc-chapters">
+            <p class="b-toc-title">全部 6 章</p>
+            <ul>${chLinks}</ul>
+          </nav>
+        </aside>
+        <div class="b-main">
+          <section class="surface-card">${renderKeyCards(ch)}</section>
+          ${sectionsHtml}
+          ${renderFoot(ch)}
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderOptionC(ch) {
+  const toolHtml = ch.tool ? `
+    <div class="tool-banner">
+      <span><strong>${ch.tool.label}</strong></span>
+      <a class="btn-pill" style="min-height:2.4rem;padding:0.35rem 1.15rem;font-size:1rem" href="#demo" onclick="return false">${ch.tool.cta}</a>
+    </div>` : "";
+  const sectionsHtml = ch.sections.map(sec => `
+    <section class="surface-card">
+      <h2 class="h-section">${sec.title}</h2>
+      ${sec.html}
+    </section>`).join("");
+  return `
+    <div class="opt-c">
+      <div class="c-wrap">
+        <div><a class="back-crumb" href="#demo" onclick="return false">‹ 回到助聽器選配與補助</a></div>
+        <div>
+          <span class="chapter-kicker">第 ${ch.num} 章，共 6 章</span>
+          <h1 class="h-hero">${ch.title}</h1>
+          <p class="lead-copy">${ch.lead}</p>
+        </div>
+        ${toolHtml}
+        <section class="surface-card">${renderKeyCards(ch)}</section>
+        ${sectionsHtml}
+        ${renderFoot(ch)}
+      </div>
+    </div>`;
+}
+
+function render() {
+  const p = PLANS[currentPlan];
+  document.getElementById("plan-note").innerHTML = `
+    <div style="flex:1 1 28rem">
+      <h2 class="plan-note-title">${p.title}</h2>
+      <p class="plan-note-desc">${p.desc}</p>
+    </div>
+    <div class="plan-badges">
+      ${p.badges.map((b, i) => `<span class="plan-badge ${i === 0 ? 'is-rec' : ''}">${b}</span>`).join("")}
+    </div>`;
+
+  const ch = CHAPTERS[currentChapter];
+  const mount = document.getElementById("preview-mount");
+  if (currentPlan === "a") mount.innerHTML = renderOptionA(ch);
+  else if (currentPlan === "b") mount.innerHTML = renderOptionB(ch);
+  else mount.innerHTML = renderOptionC(ch);
+
+  document.querySelectorAll("[data-plan]").forEach(btn => {
+    btn.setAttribute("aria-pressed", String(btn.dataset.plan === currentPlan));
+  });
+  document.querySelectorAll("[data-ch]").forEach(btn => {
+    btn.setAttribute("aria-selected", String(btn.dataset.ch === currentChapter));
+  });
+}
+
+function switchChapter(slug) {
+  currentChapter = slug;
+  render();
+}
+
+document.querySelectorAll("[data-plan]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    currentPlan = btn.dataset.plan;
+    render();
+  });
+});
+
+document.querySelectorAll("[data-ch]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    currentChapter = btn.dataset.ch;
+    render();
+  });
+});
+
+document.querySelectorAll("[data-vp]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const mobile = btn.dataset.vp === "mobile";
+    document.body.classList.toggle("is-mobile", mobile);
+    document.querySelectorAll("[data-vp]").forEach(b => {
+      b.setAttribute("aria-pressed", String(b === btn));
+    });
+  });
+});
+
+render();
+</script>
+</body>
+</html>
