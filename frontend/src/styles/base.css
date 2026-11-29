@@ -24,8 +24,7 @@
   --color-tile-dark: #272729;
   --color-tile-dark-muted: #cccccc;
   --color-brand-soft: #eef5fc;
-  /* The off-white parchment ground and the official ADR 0087 pale blue glow at the top of every page. */
-  --color-home-ground: #f5f5f7;
+  /* The official ADR 0087 pale blue glow at the top of every page. */
   --color-home-glow: #cfe3fb;
   --color-brand-soft-deep: #d6e7fa;
   --color-brand-selected: #e6f0fb;
