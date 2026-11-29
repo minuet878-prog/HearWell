@@ -184,16 +184,21 @@ describe("syncSplitStepper", () => {
     expect(event.defaultPrevented).toBe(true);
   });
 
-  it("leaves steps closed and collapsible on mobile", () => {
-    const { items, triggerResize } = setup(false);
-    expect(items().map((d) => d.open)).toEqual([false, false]);
-    items()[0].open = true;
-    const event = new MouseEvent("click", { bubbles: true, cancelable: true });
-    items()[0].querySelector("summary").dispatchEvent(event);
-    expect(event.defaultPrevented).toBe(false);
-
-    items()[0].open = false;
-    triggerResize(true);
+  it("builds mobile pill chips that switch the active step by click and arrow keys", () => {
+    const { items } = setup(false);
+    const pills = [...document.querySelectorAll(".journey-pills .guide-split-btn")];
+    expect(pills).toHaveLength(2);
+    expect(pills[0].hasAttribute("data-done")).toBe(true);
+    expect(pills[1].getAttribute("aria-current")).toBe("step");
     expect(items().map((d) => d.open)).toEqual([false, true]);
+
+    pills[0].click();
+    expect(items().map((d) => d.open)).toEqual([true, false]);
+    expect(pills[0].getAttribute("aria-current")).toBe("step");
+    expect(pills[1].hasAttribute("aria-current")).toBe(false);
+
+    pills[0].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    expect(items().map((d) => d.open)).toEqual([false, true]);
+    expect(pills[1].getAttribute("aria-current")).toBe("step");
   });
 });

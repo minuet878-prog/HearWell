@@ -538,14 +538,6 @@
     }
   }
 
-  @media (prefers-reduced-transparency: reduce) {
-    :is(.site-login, .site-leave) {
-      background-color: #fff;
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-    }
-  }
-
   @media (hover: hover) {
     .site-leave:hover {
       background-color: var(--color-brand-soft);
@@ -588,11 +580,15 @@
   }
 
   @media (prefers-reduced-transparency: reduce) {
+    :is(.site-login, .site-leave),
     .site-header[data-scrolled] :is(.site-back, .site-avatar) {
       background-color: #fff;
-      border-color: var(--color-line);
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
+    }
+
+    .site-header[data-scrolled] :is(.site-back, .site-avatar) {
+      border-color: var(--color-line);
     }
   }
 

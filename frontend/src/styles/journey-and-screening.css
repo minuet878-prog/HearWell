@@ -178,14 +178,6 @@
     margin-bottom: 1rem;
   }
 
-  /* The owner's 2026-11-28 pick (the home glow mockup's B, after a soft glow they showed): the
-     照顧旅程 home on an off-white ground, its parts white cards on it, lifted a little. Only this
-     page: the guest and empty homes, and every other page, stay white. The glow behind its top
-     is every page's since the owner's next pick that day (.page-glow, ADR 0087). */
-  body:has(#journey-now) {
-    background-color: var(--color-home-ground);
-  }
-
   .journey-head {
     margin-bottom: 1rem;
     display: flex;
@@ -215,17 +207,6 @@
     display: flex;
     gap: 0.75rem;
     padding-bottom: 1rem;
-  }
-
-  .journey-step:not(:last-child)::after {
-    content: "";
-    position: absolute;
-    top: calc(var(--journey-dot) + 0.125rem);
-    bottom: 0.125rem;
-    left: calc((var(--journey-dot) - 2px) / 2);
-    width: 2px;
-    border-radius: var(--radius-pill);
-    background-color: var(--color-line-strong);
   }
 
   /* N3: a white circle in a 2px blue frame, a blue tick once done (#458 D3, not the level
@@ -289,15 +270,7 @@
     line-height: 1.8;
   }
 
-  /* #459 I2: the line is blue as far as the 現在這一步, the way walked. */
-  .journey-step.is-walked::after {
-    z-index: 1;
-    background-color: var(--color-primary);
-    transform-origin: top;
-  }
-
-  /* I1: every step but the 現在這一步 opens in place to say what it is; the row is the toggle,
-     its arrow turning down when open. Pressing only changes colour (ADR 0028). */
+  /* I1: every step opens in place to say what it is; the row is the toggle. */
   .journey-about {
     flex: 1;
     min-width: 0;
@@ -338,11 +311,6 @@
     font-size: 1.5rem;
     font-weight: 700;
     line-height: 1;
-    transform: rotate(90deg);
-  }
-
-  .journey-about[open] .journey-about-arrow {
-    transform: rotate(-90deg);
   }
 
   .journey-about-body {
@@ -354,22 +322,15 @@
   }
 
   /* I2 (ADR 0028's 2026-11-12 exception): on a tab's first visit (care-journey.js), the ticks
-     draw one by one, the blue line grows down to the 現在這一步 and its dot's ring lights once,
-     each step a quarter of a second after the one before (the owner's 2026-11-27 walkthrough); held until in view (ADR 0029). Otherwise, and
-     with reduced motion, the end at once. Longhands, not the animation shorthand: that would
-     set the play state back to running and so outrank the hold until in view. */
+     draw one by one and the current dot's ring lights once; held until in view (ADR 0029). */
   @media (prefers-reduced-motion: no-preference) {
-    /* Held, as in-view.js holds any: the 現在這一步's ring waits for its row, while the walked
-       ticks and blue line wait only while both the first step and the 現在這一步 are out of view,
-       so visible done steps draw right away instead of sitting as empty circles when the 現在這一步
-       is below the fold. Since #751 its card is the hero card on top, playing on its own. A done
-       step's stamp (#744) still waits for its step to open. */
     :root.play-in-view .journey-step.is-current[data-play-in-view]:not([data-in-view]) .journey-dot,
     :root.play-in-view
       .journey-steps:has(.journey-step:first-child summary[data-play-in-view]:not([data-in-view])):has(
         .is-current[data-play-in-view]:not([data-in-view])
       )
-      :is(.journey-dot path, .journey-step::after) {
+      .journey-dot
+      path {
       animation-play-state: paused;
     }
 
@@ -379,14 +340,6 @@
       animation-duration: 0.25s;
       animation-timing-function: ease-out;
       animation-delay: calc(var(--journey-step) * 0.25s);
-      animation-fill-mode: both;
-    }
-
-    .journey-plays .journey-step.is-walked::after {
-      animation-name: journey-line;
-      animation-duration: 0.25s;
-      animation-timing-function: linear;
-      animation-delay: calc(var(--journey-step) * 0.25s + 0.05s);
       animation-fill-mode: both;
     }
 
@@ -495,12 +448,6 @@
     transition: background-color 0.15s, border-color 0.15s;
   }
 
-  .entry-card .action-card-icon {
-    width: 2.6667rem;
-    height: 2.6667rem;
-    background-color: var(--color-brand-selected);
-  }
-
   /* At least five characters a line: where the icon leaves less, the words take a line of
      their own under it. */
   .entry-card-text {
@@ -546,14 +493,10 @@
     }
   }
 
-  .entry-card:focus-visible {
+  .entry-card:focus-visible,
+  .answer-choice:focus-visible {
     outline: 0.1875rem solid var(--color-primary);
     outline-offset: 0.1875rem;
-  }
-
-  /* Reduced motion: the colour changes at once (ADR 0028). */
-  @media (prefers-reduced-motion: reduce) {
-    .entry-card { transition: none; }
   }
 
   /* ADR 0075: the vermilion 已完成 stamp, tilted and framed twice like an ink seal, centred
@@ -732,6 +675,7 @@
     line-height: 1.4;
   }
 
+  .entry-card .action-card-icon,
   .answer-card-question .action-card-icon {
     width: 2.6667rem;
     height: 2.6667rem;
@@ -810,13 +754,8 @@
     }
   }
 
-  .answer-choice:focus-visible {
-    outline: 0.1875rem solid var(--color-primary);
-    outline-offset: 0.1875rem;
-  }
-
-  /* Reduced motion: the colour changes at once (ADR 0028). */
   @media (prefers-reduced-motion: reduce) {
+    .entry-card,
     .answer-choice { transition: none; }
   }
 
@@ -1013,10 +952,6 @@
     stroke-linejoin: round;
     color: var(--color-primary);
   }
-}
-
-@keyframes journey-line {
-  from { transform: scaleY(0); }
 }
 
 @keyframes journey-ring {

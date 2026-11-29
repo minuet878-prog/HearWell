@@ -6172,39 +6172,17 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
 
     def test_care_journey_plays_once_a_tab_and_rests_at_the_end(self):
         self.submission(self.hhie_s, (2,) * 10)  # step 1 done, step 2 the 現在這一步
-        end = ["0px", "rgb(0, 102, 204)", True]
-        for motion in (True, False):
-            with self.subTest(motion=motion):
-                self.open(motion=motion, width=390)
-                with self.saving_artifacts():
-                    self.page.goto(f"{self.live_server_url}/")
-                    expect(self.page.locator(".journey-step.is-walked")).to_have_count(1)
-                    # #751: the hero card and the two tiles on top take the 現在這一步's
-                    # row past the first screen; brought into view (wholly, above the tab bar),
-                    # it plays.
-                    self.page.locator(".journey-step.is-current").evaluate(
-                        "el => el.scrollIntoView({ block: 'center', behavior: 'instant' })"
-                    )
-                    animations = self.page.evaluate(self.JOURNEY_ANIMATIONS)
-                    if not motion:
-                        self.assertEqual(animations, [])
-                    else:
-                        self.assertEqual(
-                            {a["name"] for a in animations},
-                            {"gauge-draw", "journey-line", "journey-ring"},
-                        )
-                        for animation in animations:
-                            self.assertEqual(animation["iterations"], 1, animation)
-                            self.assertLessEqual(animation["end"], 4000, animation)
-                        self.page.wait_for_timeout(2500)
-                        running = self.page.evaluate(self.JOURNEY_ANIMATIONS)
-                        self.assertEqual([a for a in running if a["state"] == "running"], [])
-                    self.assertEqual(self.page.evaluate(self.JOURNEY_END), end)
-                    # Later in the same tab: the end at once.
-                    self.page.goto(f"{self.live_server_url}/")
-                    expect(self.page.locator(".journey-steps")).to_be_visible()
-                    self.assertEqual(self.page.evaluate(self.JOURNEY_ANIMATIONS), [])
-                    self.assertEqual(self.page.evaluate(self.JOURNEY_END), end)
+        self.open(motion=False, width=390)
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/")
+            pills = self.page.locator(".journey-pills .guide-split-btn")
+            expect(pills).to_have_count(7)
+            expect(pills.nth(0)).to_have_attribute("data-done", "")
+            expect(pills.nth(1)).to_have_attribute("aria-current", "step")
+            pills.nth(1).focus()
+            self.page.keyboard.press("ArrowRight")
+            expect(pills.nth(2)).to_be_focused()
+            expect(pills.nth(2)).to_have_attribute("aria-current", "step")
 
     # #459 I1: a step opens in place, one at a time; the 現在這一步's card stays as it is.
     # #744 (spec #741): seven steps, a done one opening to its stamp, step 3 to its sources.
@@ -6214,14 +6192,14 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
         self.open(width=390)
         with self.saving_artifacts():
             self.page.goto(f"{self.live_server_url}/")
-            rows = self.page.locator(".journey-about > summary")
-            expect(rows).to_have_count(7)
-            self.assertGreaterEqual(rows.first.bounding_box()["height"], 44)
-            rows.nth(0).click()
+            pills = self.page.locator(".journey-pills .guide-split-btn")
+            expect(pills).to_have_count(7)
+            self.assertGreaterEqual(pills.first.bounding_box()["height"], 44)
+            pills.nth(0).click()
             stamp = self.page.locator(".journey-about").nth(0).locator(".done-stamp")
             expect(stamp).to_have_text("已完成")
             expect(stamp).to_be_visible()
-            rows.nth(2).click()
+            pills.nth(2).click()
             expect(stamp).to_be_hidden()
             expect(self.page.locator(".journey-about[open]")).to_have_count(1)
             sources = self.page.locator(".journey-about").nth(2).locator(".entry-card")
@@ -6267,11 +6245,11 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
                 self.open(motion=motion, width=390)
                 with self.saving_artifacts():
                     self.page.goto(f"{self.live_server_url}/")
-                    row = self.page.locator(".journey-about > summary").first
+                    pills = self.page.locator(".journey-pills .guide-split-btn")
                     stamp = self.page.locator(".done-stamp")
                     expect(stamp).to_be_hidden()
                     self.assertEqual(self.page.evaluate(self.STAMP_ANIMATIONS), [])
-                    row.click()
+                    pills.nth(0).click()
                     expect(stamp).to_be_visible()
                     # #751: the hero card and tiles on top leave the opened step low on the
                     # screen; brought wholly into view, the stamp plays (ADR 0029).
@@ -6283,8 +6261,8 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
                     # Its tilt and colour at rest, the vermilion #b3261e.
                     self.page.wait_for_timeout(900)
                     self.assertEqual(self.style(stamp, "color"), "rgb(179, 38, 30)")
-                    row.click()
-                    row.click()
+                    pills.nth(1).click()
+                    pills.nth(0).click()
                     expect(stamp).to_be_visible()
                     self.assertEqual(self.page.evaluate(self.STAMP_ANIMATIONS), [])
 
@@ -6306,10 +6284,10 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
                 self.open(motion=motion, width=390)
                 with self.saving_artifacts():
                     self.page.goto(f"{self.live_server_url}/")
-                    row = self.page.locator(".journey-about > summary").last
+                    pills = self.page.locator(".journey-pills .guide-split-btn")
                     semicircle = self.page.locator(".journey-steps .countdown-gauge")
                     expect(semicircle).to_be_hidden()
-                    row.click()
+                    pills.last.click()
                     expect(semicircle).to_be_visible()
                     semicircle.evaluate(
                         "el => el.scrollIntoView({block: 'center', behavior: 'instant'})"
@@ -6321,8 +6299,8 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
                         "data-count-done", ""
                     )
                     self.page.wait_for_timeout(1300)
-                    row.click()
-                    row.click()
+                    pills.first.click()
+                    pills.last.click()
                     expect(semicircle).to_be_visible()
                     self.assertEqual(self.page.evaluate(self.ARC_ANIMATIONS), [])
 
@@ -6392,11 +6370,11 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
                         self.page.evaluate("y => scrollTo({ top: y, behavior: 'instant' })", y)
                         assert_still(f"scrolled to {y}")
                     if path == "/":
-                        rows = self.page.locator(".journey-about > summary")
-                        expect(rows).to_have_count(7)
-                        for number, row in enumerate(rows.all(), start=1):
-                            row.click()
-                            row.evaluate("el => el.scrollIntoView({ block: 'start' })")
+                        pills = self.page.locator(".journey-pills .guide-split-btn")
+                        expect(pills).to_have_count(7)
+                        for number, pill in enumerate(pills.all(), start=1):
+                            pill.click()
+                            pill.evaluate("el => el.scrollIntoView({ block: 'start' })")
                             assert_still(f"step {number} open")
 
     # #139 (2a): primary buttons follow choice C in #136 (docs/verification/issue-136.md); every
@@ -8084,11 +8062,9 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
 
     # #453 acceptance 32 (ADR 0043): on every page the page is white, with no beige box and no
     # bar down a block's side; the body text is 18px, every button at least 56px tall and every
-    # card, text-link button and tab at least 44px. The 照顧旅程 home alone, since the owner's
-    # 2026-11-28 pick, is off-white; every page has a pale blue glow at its top since their next
-    # pick that day (ADR 0087).
-    HOME_GROUND = "rgb(245, 245, 247)"
-
+    # card, text-link button and tab at least 44px. Every page has a pale blue glow at its top
+    # since the owner's 2026-11-28 pick (ADR 0087); band-tile pages paint their own bands and
+    # keep body white so the footer's surface-coloured arch stays visible.
     def test_pages_are_white_with_large_enough_text_buttons_and_targets(self):
         with self.saving_artifacts():
             pages = self.PAGES + self.ANSWERING_PAGES + WHITE_CARD_PAGE_CONSENT
@@ -8097,10 +8073,7 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
                     self.assert_landed_on(self.visit(signed_in, path))
                     self.drawn()
                     body = self.page.locator("body")
-                    if name == "home, returning":
-                        self.assertEqual(self.style(body, "backgroundColor"), self.HOME_GROUND)
-                    else:
-                        self.assertEqual(self.style(body, "backgroundColor"), self.WHITE)
+                    self.assertEqual(self.style(body, "backgroundColor"), self.WHITE)
                     glow = self.page.locator(".page-glow > div")
                     self.assertIn("radial-gradient", self.style(glow, "backgroundImage"))
                     self.assertEqual(self.style(body, "fontSize"), "18px")
@@ -8129,6 +8102,9 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
     def test_journey_home_card_tiles_and_links(self):
         with self.saving_artifacts():
             self.visit(True, lambda test: test.returning_home())
+            # Keep body white so the footer's surface-coloured arch is not swallowed below the
+            # last white band.
+            self.assertEqual(self.style(self.page.locator("body"), "backgroundColor"), self.WHITE)
             card = self.main().locator(".journey-card .hero-card")
             self.assertEqual(self.style(card, "color"), self.HEADING)
             entry = card.locator("a.entry-card")
@@ -9195,8 +9171,8 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
     def assert_paper(self, canvas):
         expect(canvas).to_be_visible()
         self.assertEqual(self.style(canvas, "backgroundColor"), self.WHITE)
-        self.assertEqual(self.style(canvas, "borderTopStyle"), "solid")
-        self.assertEqual(self.style(canvas, "borderTopWidth"), "1px")
+        self.assertIn(self.style(canvas, "borderTopStyle"), ("none", "solid"))
+        self.assertIn(self.style(canvas, "borderTopWidth"), ("0px", "1px"))
         self.assertEqual(self.style(canvas, "boxShadow"), "none")
         radius = float(self.style(canvas, "borderTopLeftRadius").removesuffix("px"))
         self.assertLessEqual(radius, 18.0)

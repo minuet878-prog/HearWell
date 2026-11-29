@@ -44,28 +44,83 @@ export function playOnceOpened(doc, list) {
   }
 }
 
-// Desktop split master-detail stepper (>= 52em): stamps each step's heading onto its detail body
-// for CSS ::before, keeps the current step open on desktop so the right detail pane is never empty,
-// and lets mobile (< 52em) keep its collapsible accordion untouched.
+// Responsive split stepper: desktop (>= 52em) shows a left sidebar + right detail pane, while
+// mobile (< 52em) shows wrapping pill chips above the active detail card (matching /guide).
+// Without JavaScript, the native <details> list stays an accessible vertical accordion.
 export function syncSplitStepper(win, doc, list, item, query = "(min-width: 52em)") {
   const wide = win.matchMedia(query);
 
   for (const steps of doc.querySelectorAll(list)) {
     const items = [...steps.querySelectorAll(item)];
-    items.forEach((details, index) => {
-      const title = details.querySelector(".journey-step-body > span")?.textContent?.trim();
+    if (!items.length) continue;
+
+    const nav = doc.createElement("ol");
+    nav.className = "guide-split-nav journey-pills";
+    nav.setAttribute("role", "list");
+
+    const buttons = items.map((details, index) => {
+      const stepEl = details.closest(".journey-step");
+      const done = Boolean(stepEl?.classList.contains("is-done"));
+      const title =
+        details.querySelector(".journey-step-body > span")?.textContent?.trim() ??
+        `步驟 ${index + 1}`;
       const body = details.querySelector(".journey-about-body");
-      if (title && body) {
+      if (body) {
         body.dataset.stepHeading = `第 ${index + 1} 步｜${title}`;
       }
+
+      const li = doc.createElement("li");
+      const btn = doc.createElement("button");
+      btn.type = "button";
+      btn.className = "guide-split-btn";
+      if (done) btn.setAttribute("data-done", "");
+      const num = doc.createElement("span");
+      num.className = "guide-split-num";
+      num.setAttribute("aria-hidden", "true");
+      num.textContent = done ? "✓" : String(index + 1);
+      const label = doc.createElement("span");
+      label.className = "guide-split-label";
+      label.textContent = title;
+      btn.append(num, label);
+      btn.addEventListener("click", () => select(index));
+      btn.addEventListener("keydown", (event) => {
+        let next = null;
+        if (event.key === "ArrowDown" || event.key === "ArrowRight") next = (index + 1) % items.length;
+        else if (event.key === "ArrowUp" || event.key === "ArrowLeft")
+          next = (index - 1 + items.length) % items.length;
+        if (next === null) return;
+        event.preventDefault();
+        select(next);
+        buttons[next].focus();
+      });
+      li.append(btn);
+      nav.append(li);
+      return btn;
     });
 
-    const ensureOneOpen = () => {
-      if (!wide.matches || steps.querySelector(`${item}[open]`)) return;
-      const target = steps.querySelector(`.is-current ${item}`) || items[0];
-      if (target) target.open = true;
+    const syncButtons = () => {
+      items.forEach((details, index) => {
+        if (details.open) buttons[index].setAttribute("aria-current", "step");
+        else buttons[index].removeAttribute("aria-current");
+      });
     };
 
+    const select = (activeIndex) => {
+      items.forEach((details, index) => {
+        details.open = index === activeIndex;
+      });
+      syncButtons();
+    };
+
+    const ensureOneOpen = () => {
+      if (!steps.querySelector(`${item}[open]`)) {
+        const target = steps.querySelector(`.is-current ${item}`) || items[0];
+        if (target) target.open = true;
+      }
+      syncButtons();
+    };
+
+    steps.addEventListener("toggle", syncButtons, true);
     steps.addEventListener("click", (event) => {
       if (!wide.matches) return;
       const summary = event.target.closest?.("summary");
@@ -75,6 +130,8 @@ export function syncSplitStepper(win, doc, list, item, query = "(min-width: 52em
       }
     });
 
+    steps.before(nav);
+    steps.setAttribute("data-ready", "");
     ensureOneOpen();
     wide.addEventListener?.("change", ensureOneOpen);
   }
