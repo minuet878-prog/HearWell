@@ -173,3 +173,11 @@ Single-context：根目錄一份 `GLOSSARY.md` ＋ `docs/adr/`。見 `docs/agent
 ## 目前階段
 
 見 `docs/roadmap.md` 開頭的「目前進度」，這裡不另外記，避免兩處不同步。
+
+## Design System
+
+Always refer to DESIGN.md when generating or modifying any UI component.
+Use only colors, fonts, and spacing values defined in DESIGN.md.
+Do not invent new values or use defaults from any framework.
+Match component states (hover, focus, active, disabled) to patterns
+in DESIGN.md.
