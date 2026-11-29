@@ -127,7 +127,7 @@ class SectionTests(ResultFromAnswersTestCase):
             "輕度到中度影響</h2>",
             html,
         )
-        # Unified Apple horizontal score ruler in Tile 1.
+        # Unified horizontal score ruler in Band 1.
         self.assertIn('<div class="score-ruler" aria-hidden="true">', html)
         self.assertIn("分數尺從 0 到 40 分，您 16 分", html)
         # 這個分數怎麼算's 聽力問題影響在哪裡 (spec #741, 2026-11-21).

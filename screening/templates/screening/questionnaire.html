@@ -3,7 +3,7 @@
 
 {% block title %}{% if step %}選問卷{% else %}問卷{% endif %}｜聽伴{% endblock %}
 
-{% block main_class %}apple-page{% endblock %}
+{% block main_class %}band-page{% endblock %}
 
 {% block extra_head %}{% include "screening/continue_notice.html" %}
 {# The elder card's landing (spec #677): arrival-count.js counts its mark once and takes it off. #}
@@ -13,8 +13,8 @@
 {% block body %}
 {% if continue_notice %}<div id="continue-notice"></div>{% endif %}
 {% if not step %}
-<section class="apple-tile apple-tile-first apple-tile-center apple-q-hero">
-    <div class="apple-tile-in">
+<section class="band-tile band-tile-first band-tile-center band-q-hero">
+    <div class="band-tile-in">
         {% capture pick %}<a class="bird-pick" href="{% url 'questionnaire_list' %}?wizard=1"><span class="bird-pick-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 13v8M12 3v3M18 6a2 2 0 0 1 1.4.6l2.3 2.2a1 1 0 0 1 0 1.4l-2.3 2.2A2 2 0 0 1 18 13H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg></span><span class="bird-pick-text">幫我選</span><span class="bird-pick-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M9 6l6 6-6 6"/></svg></span></a>{% endcapture %}
         {% include "screening/bird_dialogue.html" with title="問卷" after=pick %}
         {% if stack %}
@@ -32,11 +32,11 @@
         {% endif %}
     </div>
 </section>
-<section class="apple-tile apple-tile-white">
-    <div class="apple-tile-in">
+<section class="band-tile band-tile-white">
+    <div class="band-tile-in">
         {% for title, members in groups %}
         <h2 class="catalogue-group h4">{{ title }}</h2>
-        <div class="apple-stack">
+        <div class="band-stack">
             {% for questionnaire, card_title in members %}{% include "screening/questionnaire_card.html" with title=card_title %}{% endfor %}
         </div>
         {% endfor %}
@@ -44,8 +44,8 @@
 </section>
 {% else %}
 {% if recommended %}
-<section class="apple-tile apple-tile-first apple-tile-center apple-q-hero">
-    <div class="apple-tile-in">
+<section class="band-tile band-tile-first band-tile-center band-q-hero">
+    <div class="band-tile-in">
         {% if from_consent %}<p class="questionnaire-guide">帳號建好了！接下來幫您找適合的問卷</p>{% endif %}
         {% if not guest %}{% include "screening/step_progress.html" %}{% endif %}
         {% include "screening/bird_dialogue.html" with lead="questionnaire_recommended"|page_lead title="推薦您做這一份" %}
@@ -53,11 +53,11 @@
         {% include "screening/hero_card.html" with body=hero attrs='aria-labelledby="recommended-title"' %}
     </div>
 </section>
-<section class="apple-tile apple-tile-white">
-    <div class="apple-tile-in">
+<section class="band-tile band-tile-white">
+    <div class="band-tile-in">
         {% if also %}
         <h2 class="h4 mt-0">也可以做</h2>
-        <div class="apple-stack">
+        <div class="band-stack">
             {% if retake %}{% include "screening/questionnaire_card.html" with questionnaire=retake.questionnaire title=retake.title note=retake.note %}{% endif %}
             {% for questionnaire in also %}{% include "screening/questionnaire_card.html" %}{% endfor %}
         </div>
@@ -71,8 +71,8 @@
     </div>
 </section>
 {% else %}
-<section class="apple-tile apple-tile-first">
-    <div class="apple-tile-in">
+<section class="band-tile band-tile-first">
+    <div class="band-tile-in">
         {% if from_consent %}<p class="questionnaire-guide">帳號建好了！接下來幫您找適合的問卷</p>{% endif %}
         {% if not guest %}{% include "screening/step_progress.html" %}{% endif %}
         {% include "screening/bird_dialogue.html" with title="幫您找適合的問卷" %}

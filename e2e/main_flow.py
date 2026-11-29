@@ -1760,7 +1760,7 @@ class ReturningUserRetestTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerT
         how = self.main().locator(".score-explain")
         # Its heading went in the owner's 2026-11-27 walkthrough; the ruler opens it.
         expect(how.get_by_role("heading", name="這個分數怎麼算")).to_have_count(0)
-        ruler = self.main().locator(".apple-scale .score-ruler")
+        ruler = self.main().locator(".band-scale .score-ruler")
         expect(ruler).to_be_visible()
         expect(how.locator(".score-explain-advice")).to_contain_text(
             "聽力問題已經慢慢影響您的社交活動與情緒"
@@ -2106,7 +2106,7 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
                 with self.subTest(path=path):
                     self.page.goto(f"{self.live_server_url}{path}")
                     main_el = self.page.locator("main")
-                    inner = main_el.locator(".apple-tile-in, .apple-tile-narrow").first
+                    inner = main_el.locator(".band-tile-in, .band-tile-narrow").first
                     if not inner.count():
                         inner = main_el.locator("> article").first
                     box = inner.bounding_box() if inner.count() else main_el.bounding_box()
@@ -2667,7 +2667,7 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
             self.assertGreater(len({round(box["y"]) for box in boxes}), 1)  # more than one row
             scroll_width = self.page.evaluate("document.documentElement.scrollWidth")
             self.assertLessEqual(scroll_width, 320)
-            # Apple flex-wrap pill chips: on a common phone all five tabs fit without scroll.
+            # Flex-wrap pill chips: on a common phone all five tabs fit without scroll.
             self.page.set_viewport_size({"width": 390, "height": 800})
             self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"), 390)
             for tab in tabs.all():
@@ -4974,7 +4974,7 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
     """#123: style rules measured as the browser computes them, whatever produced the CSS."""
 
     fixtures = ("questions_fixture.json",)
-    TEXT = "rgb(29, 29, 31)"  # Apple ink, #1d1d1f
+    TEXT = "rgb(29, 29, 31)"  # Primary ink, #1d1d1f
     PRIMARY = "rgb(0, 102, 204)"
     PRIMARY_HOVER = "rgb(0, 82, 163)"
     PRIMARY_ACTIVE = "rgb(0, 68, 136)"
@@ -6018,7 +6018,7 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
         medium = "10.9998px"  # --radius-medium (0.6111rem)
         small = "7.9992px"  # --radius-small (0.4444rem)
         cases = (
-            # Apple tile gallery: clickable cards use the large radius (18px).
+            # Band gallery: clickable cards use the large radius (18px).
             ("/questionnaire_list?choose=self", "main a.link-card", large),
             ("/questionnaire_list?wizard=1&from=consent", ".questionnaire-guide", medium),
             ("/my_hearing?questionnaire=hhie-s", ".records-score", "0px"),
@@ -6720,7 +6720,7 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
             self.assertEqual(self.style(card, "backgroundColor"), self.BRAND_SELECTED)
             self.assertEqual(self.style(card, "transform"), "none")
 
-    # Apple gallery: clickable cards change colour only (no lift/shadow/sink).
+    # Band gallery: clickable cards change colour only (no lift/shadow/sink).
     CARD_PAGES = ("/questionnaire_list?choose=self", "/my_hearing", "/audiograms")
     LIFTED = "none"
     LIFTED_SHADOW = "none"
@@ -7821,7 +7821,7 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
         return "/consent"
 
     def assert_titled(self, heading):
-        """Apple display/section title: semibold/bold in heading colour, with no bar beside it."""
+        """Display/section title: semibold/bold in heading colour, with no bar beside it."""
         self.assertEqual(self.style(heading, "borderLeftWidth"), "0px")
         self.assertEqual(self.style(heading, "color"), self.HEADING)
         self.assertIn(self.style(heading, "fontWeight"), ("600", "700"))
@@ -8033,7 +8033,7 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
     }"""
 
     def assert_on_white(self, element):
-        """Shown on the Apple neutral ground (white or parchment surface)."""
+        """Shown on the neutral ground (white or parchment surface)."""
         expect(element).to_be_visible()
         backgrounds = set(element.evaluate(self.BACKGROUNDS_ABOVE))
         self.assertLessEqual(backgrounds, {self.CLEAR, self.WHITE, self.SURFACE})
@@ -8140,7 +8140,7 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
             self.assertNotEqual(self.style(icon, "backgroundColor"), "rgb(255, 255, 255)")
             expect(card.locator("a.btn")).to_have_count(0)
             tile = self.main().locator("a.journey-tile")
-            # Flat white hairline card on the Apple parchment tile.
+            # Flat white hairline card on the parchment band.
             self.assertEqual(self.style(tile, "backgroundColor"), self.WHITE)
             self.assertEqual(self.style(tile, "borderTopColor"), self.LINE)
             arrow = tile.locator(".journey-tile-arrow")
@@ -8229,7 +8229,7 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
         expect(self.main().locator(".btn-primary")).to_have_count(0)
 
     def assert_hero_card(self, card):
-        """Apple hero card (dark or parchment tile): one solid blue pill button, white text."""
+        """Hero card (dark or parchment band): one solid blue pill button, white text."""
         self.assertEqual(self.style(card, "backgroundImage"), "none")
         self.assertIn(self.style(card, "color"), ("rgb(255, 255, 255)", self.HEADING))
         button = card.locator("a.btn-hero")
@@ -8381,7 +8381,7 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
                     parts = article.locator(":scope > section").all()
                     boxes = [part.bounding_box() for part in parts]
                     for above, below in pairwise(boxes):
-                        # Apple alternating full-bleed bands touch edge-to-edge with padding.
+                        # Alternating full-bleed bands touch edge-to-edge with padding.
                         self.assertGreaterEqual(below["y"], above["y"] + above["height"] - 1)
                     # #467: a part's text, not the key cards' label (a subhead itself).
                     text_in_parts = article.locator(":scope > section p:not([class])").first
@@ -8698,7 +8698,7 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
             )
 
     def assert_white_with_a_full_width(self, block, control):
-        """A flat block or Apple surface card, its control as wide as the block's inside."""
+        """A flat block or surface card, its control as wide as the block's inside."""
         self.assertIn(self.style(block, "backgroundColor"), ("rgba(0, 0, 0, 0)", self.WHITE))
         self.assertEqual(self.style(block, "boxShadow"), "none")
         inside = block.evaluate(
@@ -9376,7 +9376,7 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
             for ear in ("右耳", "左耳"):
                 with self.subTest(ear=ear):
                     block = self.main().locator(".audiogram-ear-block").filter(has_text=ear)
-                    # 40 dB HL both ears: Apple white card with mild_to_moderate amber top accent.
+                    # 40 dB HL both ears: white card with mild_to_moderate amber top accent.
                     self.assertEqual(self.style(block, "backgroundColor"), self.WHITE)
                     self.assertEqual(self.style(block, "borderTopColor"), "rgb(112, 72, 0)")
                     self.assertEqual(self.style(block, "boxShadow"), "none")
@@ -11904,7 +11904,7 @@ class FittingGuideT367Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServ
                     starts = {round(box["x"]) for box in self.boxes(meanings)}
                     self.assertEqual(len(starts), 1, starts)
                     for value, meaning in zip(values, self.boxes(meanings), strict=True):
-                        # Apple stat cards stack the meaning cleanly under the large blue figure.
+                        # Stat cards stack the meaning cleanly under the large blue figure.
                         self.assertGreaterEqual(meaning["y"], value["y"] + value["height"] - 1)
                     for meaning in meanings.all():
                         self.assertGreater(meaning.evaluate(self.LAST_LINE_EMS), 2.5)
@@ -14573,7 +14573,7 @@ class ResultPagesT461Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServe
             expect(banner.locator(".change-label")).to_have_count(0)
             # 48px for the number on screen (2.6667rem; #750: in the gauge, the read one
             # hidden), at least the body size for every other word.
-            self.assertGreaterEqual(self.font_size(banner.locator(".apple-hero-score")), 48)
+            self.assertGreaterEqual(self.font_size(banner.locator(".band-hero-score")), 48)
             for words in (
                 *banner.locator(".result-since-last p").all(),
                 *self.main().locator(".score-ruler-names > span").all(),
@@ -14585,7 +14585,7 @@ class ResultPagesT461Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServe
             expect(solid).to_have_count(1)
             box = solid.bounding_box()
             self.assertGreaterEqual(box["height"], 55.9)
-            ruler = self.main().locator(".apple-scale .score-ruler")
+            ruler = self.main().locator(".band-scale .score-ruler")
             expect(ruler).to_be_visible()
             how = self.main().locator(".score-explain")
             block, counted = banner.bounding_box(), how.bounding_box()
@@ -14620,9 +14620,9 @@ class ResultPagesT461Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServe
                         " r.right - parseFloat(s.paddingRight)]; }"
                     )
                     middle = (inside[0] + inside[1]) / 2
-                    score = banner.locator(".apple-hero-score").bounding_box()
+                    score = banner.locator(".band-hero-score").bounding_box()
                     level = banner.locator(".result-level-short").bounding_box()
-                    scale = self.main().locator(".apple-scale").bounding_box()
+                    scale = self.main().locator(".band-scale").bounding_box()
                     expect(banner.locator(".change-label")).to_have_count(0)
                     for box in (score, level, scale):
                         self.assertAlmostEqual(box["x"] + box["width"] / 2, middle, delta=2)
@@ -14680,7 +14680,7 @@ class ScoreExplainTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTe
     def test_the_dot_sits_at_the_score_and_nothing_can_be_dragged(self):
         self.open(f"/submission/{self.latest.pk}")
         with self.saving_artifacts():
-            how = self.main().locator(".apple-scale")
+            how = self.main().locator(".band-scale")
             track = how.locator(".score-ruler-track").bounding_box()
             dot = how.locator(".score-ruler-dot")
             box = dot.bounding_box()
@@ -17662,7 +17662,7 @@ class ResultFirstScreenT647Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiv
                     self.just_sent(record)
                     self.open(f"/submission/{record.pk}")
                     block = self.main().locator(".result-banner").bounding_box()
-                    expect(self.main().locator(".apple-scale .score-ruler")).to_be_visible()
+                    expect(self.main().locator(".band-scale .score-ruler")).to_be_visible()
                     how = self.main().locator(".score-explain")
                     counted = how.bounding_box()
                     # #749: the blue hero card, its button white.

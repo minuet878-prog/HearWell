@@ -115,7 +115,7 @@
    章節磚 (#779, in place of the route), the audiogram's subheads, the chapters' key cards and
    folds, and source links tall enough to tap. */
 @layer components {
-  /* Apple split master-detail stepper for the five 選配路線 guide cards (matching Home's Care Journey).
+  /* Split master-detail stepper for the five 選配路線 guide cards (matching Home's Care Journey).
      Without JavaScript, the five cards render cleanly as a vertical white-card stack. */
   .guide-cards {
     display: grid;

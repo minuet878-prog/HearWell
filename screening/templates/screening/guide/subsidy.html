@@ -1,7 +1,7 @@
 {% extends "screening/layout.html" %}
 {% load custom_filters %}
 {% block title %}補助引導與試算｜聽伴{% endblock %}
-{% block main_class %}apple-page apple-doc-page{% endblock %}
+{% block main_class %}band-page band-doc-page{% endblock %}
 {% block body %}
 {# #775 (spec #774, the owner's flow B): the questions, rules and words are in subsidy_estimate.py, drafts until the owner has reviewed them. One question a page by plain POST, so it works without JavaScript: the answers so far ride along as hidden fields, nothing is kept, and autocomplete="off" stops the browser putting answers back. After a press, autofocus puts focus on what is new with no script. #}
 <p class="mt-4 mb-0"><a class="inline-link" href="{% url 'guide' %}">回到助聽器選配與補助</a></p>

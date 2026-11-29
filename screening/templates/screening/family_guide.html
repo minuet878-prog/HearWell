@@ -2,7 +2,7 @@
 {% load static custom_filters %}
 
 
-{% block main_class %}apple-page{% endblock %}
+{% block main_class %}band-page{% endblock %}
 
 {% block extra_head %}
 <script defer src="{% static 'screening/share-button.js' %}"></script>
@@ -13,20 +13,20 @@
 {% block body %}
 {# Content reviewed by the audiologist on 2026-10-17 (spec appendix A); change it only after review. #}
 <article class="family-guide wrap-anywhere">
-<div class="apple-tile apple-tile-first apple-tile-center">
-<div class="apple-tile-in">
+<div class="band-tile band-tile-first band-tile-center">
+<div class="band-tile-in">
 {% include "screening/bird_dialogue.html" with lead="family_guide"|page_lead title="家人專區" %}
 {# Readability batch 2 (the owner's words, 2026-11-16): one sentence over the list; the talking tips' own words stay on family_talk. #}
-<p class="apple-lead">想幫聽力不好的家人，可以從這裡開始。</p>
+<p class="band-lead">想幫聽力不好的家人，可以從這裡開始。</p>
 </div>
 </div>
 
 {# #427 (spec #426): the zone's entries, comparison page option A. Only what is live has one. #469 (the #468 mockup A): list rows; 怎麼跟他說話 has a page of its own and 陪伴配戴助聽器 folds open in its row. #}
 <nav aria-label="專區內容">
     {# Spec #655 (#675, the #669 mockup's 2 A, grill Q2): two groups under the owner's subheadings (#671): first the three pages for families not yet sure it is hearing, then the five rows for after. #}
-    <div class="apple-tile apple-tile-white">
-    <div class="apple-tile-in">
-    <h2 class="h4 apple-section-title">先看看是不是聽力的問題</h2>
+    <div class="band-tile band-tile-white">
+    <div class="band-tile-in">
+    <h2 class="h4 band-section-title">先看看是不是聽力的問題</h2>
     <ul class="list-unstyled family-entries">
         <li><a class="link-card action-card" href="{% url 'family_signs' %}">
             {% include "screening/action_icon.html" with icon="help" %}
@@ -55,9 +55,9 @@
     </ul>
     </div>
     </div>
-    <div class="apple-tile apple-tile-parchment">
-    <div class="apple-tile-in">
-    <h2 class="h4 apple-section-title">確定聽力不好之後</h2>
+    <div class="band-tile band-tile-parchment">
+    <div class="band-tile-in">
+    <h2 class="h4 band-section-title">確定聽力不好之後</h2>
     <ul class="list-unstyled family-entries">
         {# #487 (the #485 mockup ⑤): first of its group, so the family hears it before reading how to talk. #}
         {% include "screening/family/listen_and_talk_rows.html" %}
@@ -90,8 +90,8 @@
     </div>
 </nav>
 
-<div class="apple-tile apple-tile-white">
-<div class="apple-tile-in">
+<div class="band-tile band-tile-white">
+<div class="band-tile-in">
 {# The page's one solid button. #361: where there is no share sheet (a computer), 複製網址 shows in its place; without JavaScript neither does, and #741 (owner, 2026-11-21): only then is the address written out, to copy by hand. #}
 <p class="mt-0 mb-0"><button id="share-button" type="button" class="btn btn-primary btn-lg w-full" hidden>傳給家人</button><button id="copy-link" type="button" class="btn btn-primary btn-lg w-full" data-url="{{ family_url }}" data-without-share-sheet hidden>複製網址</button></p>
 <noscript><p class="mt-4 mb-0 wrap-anywhere">網址：<span class="font-bold">{{ family_url }}</span></p></noscript>

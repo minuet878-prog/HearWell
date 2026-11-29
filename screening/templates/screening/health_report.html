@@ -3,7 +3,7 @@
 
 {% block title %}聽伴聽力報告{% endblock %}
 
-{% block main_class %}apple-page{% endblock %}
+{% block main_class %}band-page{% endblock %}
 
 {% block extra_head %}
 {% if has_records %}<script defer src="{% static 'screening/print-button.js' %}"></script>{% endif %}
@@ -12,8 +12,8 @@
 
 {% block body %}
 <article class="health-report">
-<div class="apple-tile apple-tile-first apple-tile-center">
-<div class="apple-tile-in">
+<div class="band-tile band-tile-first band-tile-center">
+<div class="band-tile-in">
 {% include "screening/bird_dialogue.html" with title="聽伴聽力報告" %}
 {% if not has_records %}
 {% include "screening/empty_state.html" with icon="report" title="還沒有報告" text="做完第一份問卷或記錄聽力圖，報告就會有內容，可以印出來給醫師看。" button="去做問卷" href=first_questionnaire_href %}
@@ -30,12 +30,12 @@
 </div>
 </div>
 {% if has_records %}
-<div class="apple-tile apple-tile-white">
-<div class="apple-tile-in">
+<div class="band-tile band-tile-white">
+<div class="band-tile-in">
 <div class="report-paper">
 {% include "screening/report_content.html" with manage_comparisons=True %}
 </div>
-<ul class="list-unstyled no-print mt-6 apple-grid-2">
+<ul class="list-unstyled no-print mt-6 band-grid-2">
     <li><a class="link-card action-card" href="{% url 'share_report' %}" id="report-share">
         {% include "screening/action_icon.html" with icon="share" %}
         <span class="link-card-body"><span class="link-card-title">分享報告給家人</span></span>

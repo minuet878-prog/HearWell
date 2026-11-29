@@ -3,7 +3,7 @@
 
 {% block title %}{{ questionnaire.questionnaire_name }} 作答｜聽伴{% endblock %}
 
-{% block main_class %}apple-page{% endblock %}
+{% block main_class %}band-page{% endblock %}
 
 {# #462: no tab bar on a phone while answering, so 下一題 stays in the first screen; 離開 at the top left leads out, and the answers wait in this browser. #}
 {% block nav_class %} site-nav-tucked{% endblock %}
@@ -19,8 +19,8 @@
 {% endblock %}
 
 {% block body %}
-<section class="apple-tile apple-tile-first apple-tile-compact">
-    <div class="apple-tile-in">
+<section class="band-tile band-tile-first band-tile-compact">
+    <div class="band-tile-in">
         {% if message %}
         <div id="error-summary" class="mb-4 text-danger" role="alert" tabindex="-1" autofocus>
             {% if unanswered %}

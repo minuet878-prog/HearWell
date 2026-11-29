@@ -2,11 +2,11 @@
 
 {% block title %}日常聆聽能力結果｜聽伴{% endblock %}
 
-{% block main_class %}apple-page{% endblock %}
+{% block main_class %}band-page{% endblock %}
 
 {% block body %}
-<section class="apple-tile apple-tile-first apple-tile-center">
-    <div class="apple-tile-in">
+<section class="band-tile band-tile-first band-tile-center">
+    <div class="band-tile-in">
         {% include "screening/result_header.html" %}
         <div class="result-summary">
             {% if submission.result.average is not None %}
@@ -19,24 +19,24 @@
     </div>
 </section>
 
-<section class="apple-tile apple-tile-white apple-tile-center">
-    <div class="apple-tile-narrow">
-        <h2 class="apple-display">這代表什麼</h2>
+<section class="band-tile band-tile-white band-tile-center">
+    <div class="band-tile-narrow">
+        <h2 class="band-display">這代表什麼</h2>
         <p class="result-one-line">分數越高，代表您回報的聆聽能力越好。</p>
         {% if comparison_pair %}<div class="mt-6 text-left">{% include "screening/result_comparison_door.html" %}</div>{% endif %}
     </div>
 </section>
 
-<section class="apple-tile apple-tile-dark apple-tile-center">
-    <div class="apple-tile-narrow">
+<section class="band-tile band-tile-dark band-tile-center">
+    <div class="band-tile-narrow">
         {% include "screening/result_next.html" %}
     </div>
 </section>
 
-<section class="apple-tile apple-tile-parchment">
-    <div class="apple-tile-in">
-        <h2 class="apple-section-title">想知道更多</h2>
-        <div class="apple-stack">
+<section class="band-tile band-tile-parchment">
+    <div class="band-tile-in">
+        <h2 class="band-section-title">想知道更多</h2>
+        <div class="band-stack">
             <details class="result-details">
                 {% include "screening/result_details_summary.html" %}
                 <div class="result-details-body">
@@ -60,9 +60,9 @@
     </div>
 </section>
 
-<section class="apple-tile apple-tile-white">
-    <div class="apple-tile-in">
-        <h2 class="apple-section-title">還可以做的事</h2>
+<section class="band-tile band-tile-white">
+    <div class="band-tile-in">
+        <h2 class="band-section-title">還可以做的事</h2>
         <div class="result-list">
             {% include "screening/result_rows.html" %}
         </div>

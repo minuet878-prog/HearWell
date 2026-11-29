@@ -3,7 +3,7 @@
 
 {% block title %}聽力圖｜聽伴{% endblock %}
 
-{% block main_class %}apple-page{% endblock %}
+{% block main_class %}band-page{% endblock %}
 
 {% block extra_head %}
 <script src="{% static 'screening/switch-reveal.js' %}"></script>
@@ -11,11 +11,11 @@
 {% endblock %}
 
 {% block body %}
-<section class="apple-tile apple-tile-first apple-tile-center">
-    <div class="apple-tile-in">
+<section class="band-tile band-tile-first band-tile-center">
+    <div class="band-tile-in">
         {% include "screening/bird_dialogue.html" with title="我的紀錄" %}
         {% include "screening/records_switch.html" with side="audiograms" %}
-        <div class="apple-tile-narrow">
+        <div class="band-tile-narrow">
             <a class="btn btn-primary btn-lg w-full" href="{% url 'audiogram_new' %}">記錄聽力圖</a>
             <a class="btn btn-outline-primary btn-lg w-full mt-3" href="{% url 'audiogram_import' %}">從 iPhone 匯入</a>
             {% if audiograms|length >= 2 %}
@@ -28,9 +28,9 @@
         </div>
     </div>
 </section>
-<section class="apple-tile apple-tile-white">
-    <div class="apple-tile-in">
-        <div class="apple-stack">
+<section class="band-tile band-tile-white">
+    <div class="band-tile-in">
+        <div class="band-stack">
             {% for audiogram in recent %}{% include "screening/audiogram_list_row.html" %}{% endfor %}
             {% if older %}
             <details class="result-details">
