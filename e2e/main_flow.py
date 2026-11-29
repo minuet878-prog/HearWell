@@ -9807,10 +9807,10 @@ class PlayInViewTest(SavesFailureArtifacts, ScrollHelpersOnAPhone, StaticLiveSer
             level="mid",
         )
 
-    # Each animation's name and state, by what it moves: my guide's ear meters; on the home's
-    # journey gauge-draw on the ticks, journey-line and journey-ring.
+    # Each keyframe animation's name and state, by what it moves: my guide's ear meters; on the
+    # home's journey gauge-draw on the ticks and journey-ring (exclude CSS transitions).
     ANIMATIONS = """(within) => document.getAnimations()
-        .filter(a => a.effect.target.closest(within))
+        .filter(a => a.animationName && a.effect.target.closest(within))
         .map(a => ({ name: a.animationName, state: a.playState, time: a.currentTime }))"""
     STOP = 'section[aria-labelledby="fitting-title"] .meter'
     JOURNEY = ".journey-steps"
@@ -9937,22 +9937,20 @@ class PlayInViewTest(SavesFailureArtifacts, ScrollHelpersOnAPhone, StaticLiveSer
             expect(meter).to_contain_text("正常上限 25")
 
     def test_walked_journey_ticks_and_line_play_before_current_step_is_in_view(self):
-        self.open("/", width=390, height=560)
+        # Desktop split sidebar (>= 52em) shows the walked ticks and current-step ring.
+        self.open("/", width=1024, height=560)
         with self.saving_artifacts():
             first_step = self.page.locator(".journey-step:first-child summary")
             here = self.page.locator(self.JOURNEY_HERE)
-            tab_bar = self.page.get_by_role("navigation", name="主要導覽").bounding_box()
-            # Scroll so step 1 is wholly above the tab bar while the current step (step 3) is still
-            # below it.
+            # Scroll so step 1 is wholly inside the viewport while the current step (step 3) is
+            # still below it.
             first_box = first_step.bounding_box()
-            self.scroll_by(first_box["y"] + first_box["height"] - tab_bar["y"] + 20)
+            self.scroll_by(first_box["y"] + first_box["height"] - 560 + 20)
             self.assertGreaterEqual(first_step.bounding_box()["y"], 0)
             self.assertLessEqual(
-                first_step.bounding_box()["y"] + first_step.bounding_box()["height"], tab_bar["y"]
+                first_step.bounding_box()["y"] + first_step.bounding_box()["height"], 560
             )
-            self.assertGreater(
-                here.bounding_box()["y"] + here.bounding_box()["height"], tab_bar["y"]
-            )
+            self.assertGreater(here.bounding_box()["y"] + here.bounding_box()["height"], 560)
             self.assert_plays_without_waiting(".journey-step.is-walked")
             self.wait_until(".journey-step.is-walked", "finished")
             expect(self.page.locator(self.TICK).first).to_have_css("stroke-dashoffset", "0px")
@@ -9984,17 +9982,14 @@ class PlayInViewTest(SavesFailureArtifacts, ScrollHelpersOnAPhone, StaticLiveSer
             self.assertEqual(self.animations(self.JOURNEY), [])
             expect(self.page.locator(self.TICK).first).to_have_css("stroke-dashoffset", "0px")
 
-    # #338 acceptance 12: at 200% text on a phone the returning user's journey, its 現在這一步
-    # below the screen, waits (the header wave that played at once went with #748).
+    # #338 acceptance 12: at 200% text when 現在這一步 sits below the screen, the journey waits.
     def test_double_text_journey_waits(self):
-        self.open("/", width=320, double=True)
+        self.open("/", width=1024, height=1000, double=True)
         with self.saving_artifacts():
             here = self.page.locator(self.JOURNEY_HERE)
-            tab_bar = self.page.get_by_role("navigation", name="主要導覽").bounding_box()
             box = here.bounding_box()
-            self.assertGreater(box["y"] + box["height"], tab_bar["y"])
+            self.assertGreater(box["y"] + box["height"], 1000)
             self.assertEqual(self.states(self.JOURNEY), {"paused"})
-            # At 200% the steps stack and the joining line goes (as on the 選配路線).
             self.assertEqual(
                 {a["name"] for a in self.animations(self.JOURNEY)},
                 {"gauge-draw", "journey-ring"},
@@ -10007,11 +10002,9 @@ class PlayInViewTest(SavesFailureArtifacts, ScrollHelpersOnAPhone, StaticLiveSer
             expect(self.page.locator(self.TICK).first).to_have_css("stroke-dashoffset", "0px")
 
     # #338 review: the layout changing without a scroll (here the text going back to its usual
-    # size; a fold opening, a late font or a chart growing does the same) brings the journey's
-    # 現在這一步 into view, and it plays. #749: taller for the bird and the blue hero card above
-    # the step's end; #751: taller again for the two tiles, one under the other at 320px.
+    # size) brings the journey's 現在這一步 into view, and it plays.
     def test_journey_plays_when_the_layout_brings_it_into_view(self):
-        self.open("/", width=320, height=2200, double=True)
+        self.open("/", width=1024, height=1300, double=True)
         with self.saving_artifacts():
             expect(self.page.locator(self.JOURNEY)).to_be_attached()
             self.page.wait_for_timeout(300)
