@@ -109,7 +109,7 @@ class ButtonTests(TestCase):
         response = self.client.get(reverse("login"))
         self.assertContains(
             response,
-            f'<a class="btn btn-lg btn-provider" href="{reverse("line_start")}">',
+            f'<a class="btn btn-lg btn-provider" href="{reverse("line_start")}" rel="nofollow">',
         )
         self.assertContains(response, 'class="btn-line-logo"')
 

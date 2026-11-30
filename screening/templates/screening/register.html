@@ -84,7 +84,7 @@
         {% if open_outside_url %}<div class="mt-6">{% include "screening/line_open_outside.html" %}</div>{% endif %}
     </div>
     {# Issue #151 put this first; the owner moved it under the form in the pages tidy-up (2026-10-23). #}
-    <a class="w-full btn btn-lg btn-outline-primary mt-4" href="{% url 'login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">已經有帳號？登入</a>
+    <a class="w-full btn btn-lg btn-outline-primary mt-4" href="{% url 'login' %}{% if next %}?next={{ next|urlencode }}{% endif %}" rel="nofollow">已經有帳號？登入</a>
 </div>
 </div>
 </div>

@@ -261,7 +261,7 @@ class FooterOneRowTests(TestCase):
     two (e2e FeedbackTest)."""
 
     def _links(self, content):
-        return re.findall(r"<a href=\"([^\"]+)\">.*?</svg>([^<]*)</a>", _footer(content), re.S)
+        return re.findall(r'<a href="([^"]+)"[^>]*>.*?</svg>([^<]*)</a>', _footer(content), re.S)
 
     # Spec #633 (#636, #640): 關於聽伴 and 意見回饋 join them, after the family zone (the #634
     # mockup's A).

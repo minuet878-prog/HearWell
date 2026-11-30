@@ -4,10 +4,13 @@ ADR 0062: every other answer carries noindex, so a new page is kept out of searc
 listed here. The one list of the site: the sitemap reads it too (spec #583).
 """
 
+import html
+import json
 from dataclasses import dataclass
 from functools import cache
 
 from django.urls import reverse
+from django.utils.html import strip_tags
 
 from screening.qa_assistant import content
 from screening.views.guide import GUIDE_CHAPTERS
@@ -15,6 +18,11 @@ from screening.views.qa_assistant import topic_faqs
 
 # The protocol of every full address this site gives out: canonical links, the sitemap, robots.txt.
 PROTOCOL = "https"
+SITE_NAME = "聽伴"
+SITE_ALTERNATE_NAME = "tingpal"
+SITE_LANGUAGE = "zh-Hant-TW"
+AUDIOLOGIST_REVIEWER = {"@type": "Person", "jobTitle": "台灣執業聽力師"}
+JSON_SCRIPT_ESCAPES = str.maketrans({"<": "\\u003c", ">": "\\u003e", "&": "\\u0026"})
 
 # Every other page's description in a LINE preview (the titles table's E1, #587).
 SITE_DESCRIPTION = (
@@ -101,9 +109,9 @@ SINGLE_PAGES = {
         "去找聽力師之前要準備什麼、身障鑑定怎麼做、補助怎麼申請、助聽器的種類與價格，"
         "六個章節照順序看，不用登入。",
     ),
-    # #775 (spec #774 acceptance 19): drafts until the owner has reviewed them.
+    # #775 (spec #774 acceptance 19): confirmed by the owner on 2026-11-30 (row C8).
     "guide_subsidy": (
-        "助聽器補助可以拿多少？回答幾題算算看｜聽伴",  # noqa: RUF001
+        "助聽器補助申請與試算：最多可以拿多少？｜聽伴",  # noqa: RUF001
         "回答有沒有身障證明、辦到哪一步、助聽器等級和福利身分，"
         "算算看補助最多有多少，以及現在要做什麼。不用登入，回答不會留下來。",
     ),
@@ -114,6 +122,74 @@ SINGLE_PAGES = {
 }
 
 
+SINGLE_PAGE_CRUMBS = {
+    "index": (),
+    "learn": (("index", SITE_NAME), ("learn", "了解聽伴")),
+    "hearing_loss_simulator": (
+        ("index", SITE_NAME),
+        ("learn", "了解聽伴"),
+        ("hearing_loss_simulator", "聽損模擬"),
+    ),
+    "privacy": (("index", SITE_NAME), ("privacy", "隱私權說明")),
+    "about": (("index", SITE_NAME), ("about", "關於聽伴")),
+    "family_guide": (("index", SITE_NAME), ("family_guide", "家人專區")),
+    "family_talk": (
+        ("index", SITE_NAME),
+        ("family_guide", "家人專區"),
+        ("family_talk", "怎麼跟聽損的家人說話"),
+    ),
+    "family_reluctant": (
+        ("index", SITE_NAME),
+        ("family_guide", "家人專區"),
+        ("family_reluctant", "長輩不肯去怎麼說"),
+    ),
+    "family_hearing_aids": (
+        ("index", SITE_NAME),
+        ("family_guide", "家人專區"),
+        ("family_hearing_aids", "助聽器"),
+    ),
+    "family_visits": (
+        ("index", SITE_NAME),
+        ("family_guide", "家人專區"),
+        ("family_visits", "陪診與代辦"),
+    ),
+    "family_subsidy_check": (
+        ("index", SITE_NAME),
+        ("family_guide", "家人專區"),
+        ("family_visits", "陪診與代辦"),
+        ("family_subsidy_check", "補助檢核"),
+    ),
+    "family_deadlines": (
+        ("index", SITE_NAME),
+        ("family_guide", "家人專區"),
+        ("family_visits", "陪診與代辦"),
+        ("family_deadlines", "期限試算"),
+    ),
+    "family_signs": (
+        ("index", SITE_NAME),
+        ("family_guide", "家人專區"),
+        ("family_signs", "怎麼知道爸媽的聽力變差了"),
+    ),
+    "family_loud_tv": (
+        ("index", SITE_NAME),
+        ("family_guide", "家人專區"),
+        ("family_loud_tv", "爸媽看電視開很大聲，怎麼辦？"),
+    ),
+    "family_huh": (
+        ("index", SITE_NAME),
+        ("family_guide", "家人專區"),
+        ("family_huh", "跟他講話，他一直說「蛤」？"),
+    ),
+    "guide": (("index", SITE_NAME), ("guide", "助聽器選配與補助")),
+    "guide_subsidy": (
+        ("index", SITE_NAME),
+        ("guide", "助聽器選配與補助"),
+        ("guide_subsidy", "補助引導與試算"),
+    ),
+    "qa_home": (("index", SITE_NAME), ("qa_home", "問答小助手")),
+}
+
+
 @dataclass(frozen=True)
 class PublicPage:
     path: str
@@ -121,33 +197,158 @@ class PublicPage:
     title: str
     # Under the title in search results.
     description: str
+    # (label, path) pairs from 聽伴 to this page for BreadcrumbList JSON-LD; empty on home.
+    breadcrumbs: tuple[tuple[str, str], ...] = ()
+    faq: content.Faq | None = None
+    clinical_review: bool = True
+
+
+def _plain_text(raw_html):
+    spaced = raw_html.replace("</p>", "</p> ")
+    return " ".join(html.unescape(strip_tags(spaced)).split())
+
+
+def structured_data_json(page, host):
+    """JSON-LD for a 公開頁面: WebSite on home, BreadcrumbList on subpages, FAQPage on Q&A
+    answers, and WebPage on every public page."""
+    home_url = f"{host}/"
+    page_url = f"{host}{page.path}"
+    website_id = f"{host}/#website"
+    org_id = f"{host}/#organization"
+    organization = {
+        "@type": "Organization",
+        "@id": org_id,
+        "name": SITE_NAME,
+        "alternateName": SITE_ALTERNATE_NAME,
+        "url": home_url,
+        "description": SITE_DESCRIPTION,
+    }
+    web_page = {
+        "@type": "WebPage",
+        "url": page_url,
+        "name": page.title,
+        "description": page.description,
+        "inLanguage": SITE_LANGUAGE,
+        "isPartOf": {"@id": website_id},
+    }
+    if page.clinical_review:
+        web_page["reviewedBy"] = AUDIOLOGIST_REVIEWER
+    if page.faq is not None:
+        web_page["dateModified"] = page.faq.checked_on.isoformat()
+
+    graph = []
+    if page.path == "/":
+        graph.append(organization)
+        graph.append(
+            {
+                "@type": "WebSite",
+                "@id": website_id,
+                "name": SITE_NAME,
+                "alternateName": SITE_ALTERNATE_NAME,
+                "url": home_url,
+                "inLanguage": SITE_LANGUAGE,
+                "description": SITE_DESCRIPTION,
+                "publisher": {"@id": org_id},
+            }
+        )
+    else:
+        web_page["publisher"] = {"@type": "Organization", "name": SITE_NAME, "url": home_url}
+    graph.append(web_page)
+
+    if page.breadcrumbs:
+        graph.append(
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {
+                        "@type": "ListItem",
+                        "position": position,
+                        "name": label,
+                        "item": f"{host}{crumb_path}",
+                    }
+                    for position, (label, crumb_path) in enumerate(page.breadcrumbs, start=1)
+                ],
+            }
+        )
+    if page.faq is not None:
+        graph.append(
+            {
+                "@type": "FAQPage",
+                "mainEntity": [
+                    {
+                        "@type": "Question",
+                        "name": page.faq.question,
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": _plain_text(page.faq.answer),
+                        },
+                    }
+                ],
+            }
+        )
+    payload = {"@context": "https://schema.org", "@graph": graph}
+    return json.dumps(payload, ensure_ascii=False).translate(JSON_SCRIPT_ESCAPES)
 
 
 @cache
 def pages():
     """{path: PublicPage} of every 公開頁面. Pages are defined in code, so they never change while
     the site runs."""
+    home_path = reverse("index")
+    guide_path = reverse("guide")
+    qa_path = reverse("qa_home")
+    topic_names = dict(content.TOPICS)
     pages = [
-        *(PublicPage(reverse(name), *head) for name, head in SINGLE_PAGES.items()),
         *(
             PublicPage(
-                reverse("guide_chapter", args=[chapter.slug]),
+                reverse(name),
+                *head,
+                breadcrumbs=tuple(
+                    (label, reverse(crumb_name)) for crumb_name, label in SINGLE_PAGE_CRUMBS[name]
+                ),
+                clinical_review=name != "privacy",
+            )
+            for name, head in SINGLE_PAGES.items()
+        ),
+        *(
+            PublicPage(
+                chapter_path := reverse("guide_chapter", args=[chapter.slug]),
                 chapter.search_title,
                 chapter.description,
+                breadcrumbs=(
+                    (SITE_NAME, home_path),
+                    ("助聽器選配與補助", guide_path),
+                    (chapter.title, chapter_path),
+                ),
             )
             for chapter in GUIDE_CHAPTERS
         ),
         *(
-            PublicPage(reverse("qa_topic", args=[slug]), *content.TOPIC_SEARCH[slug])
-            for slug, _name in content.TOPICS
+            PublicPage(
+                topic_path := reverse("qa_topic", args=[slug]),
+                *content.TOPIC_SEARCH[slug],
+                breadcrumbs=(
+                    (SITE_NAME, home_path),
+                    ("問答小助手", qa_path),
+                    (name, topic_path),
+                ),
+            )
+            for slug, name in content.TOPICS
             if topic_faqs(slug)
         ),
         # Every answer, a referral answer too; one taken out (ADR 0033) is no longer in FAQS.
         *(
             PublicPage(
-                reverse("qa_answer", args=[faq.code]),
+                faq_path := reverse("qa_answer", args=[faq.code]),
                 f"{faq.question}｜聽伴",  # noqa: RUF001
                 faq.description,
+                breadcrumbs=(
+                    (SITE_NAME, home_path),
+                    ("問答小助手", qa_path),
+                    (topic_names[faq.topic], reverse("qa_topic", args=[faq.topic])),
+                    (faq.question, faq_path),
+                ),
+                faq=faq,
             )
             for faq in content.FAQS
         ),

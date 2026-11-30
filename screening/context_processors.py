@@ -3,15 +3,23 @@ from urllib.parse import urlencode
 from django.templatetags.static import static
 from django.urls import reverse
 
-from screening.public_pages import PREVIEW_IMAGE, PROTOCOL, SITE_DESCRIPTION, page_at
+from screening.public_pages import (
+    PREVIEW_IMAGE,
+    PROTOCOL,
+    SITE_DESCRIPTION,
+    page_at,
+    structured_data_json,
+)
 
 # Spec #633 Q5: the pages whose footer link names which one, by its code; every other page is
 # named by its kind alone, so no record number or share code goes with it.
 NAMED_BY_CODE = {"guide_chapter": "chapter", "qa_answer": "code"}
 # A shared report's address is its share code, and the reminder cancel page's its cancel code
 # (spec #656): no way back from there, so the code never rides into the feedback pages'
-# addresses (cross review of spec #633, P2).
-NO_WAY_BACK = {"shared_cover", "shared_report", "reminder_cancel"}
+# addresses (cross review of spec #633, P2). The feedback pages themselves also have no way back
+# here, or crawlers following the footer link would nest /feedback?page=feedback&next=/feedback...
+# without end.
+NO_WAY_BACK = {"shared_cover", "shared_report", "reminder_cancel", "feedback", "feedback_sent"}
 
 
 def feedback_link(request):
@@ -42,6 +50,7 @@ def page_head(request):
         "public_page": page,
         # The address without query parameters, so /guide?edit=x is not a second page.
         "canonical_url": f"{host}{page.path}",
+        "structured_data_json": structured_data_json(page, host),
         "preview_description": page.description,
         **preview,
     }

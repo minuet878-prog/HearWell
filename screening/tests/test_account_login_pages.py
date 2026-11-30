@@ -139,6 +139,7 @@ class LoginLookTests(TestCase):
         self.assertRegex(
             main,
             r'<div class="auth-alt">\s*<p>還沒有帳號？</p>\s*'
-            rf'<a href="{reverse("register")}" class="w-full btn btn-lg btn-outline-primary">'
+            rf'<a href="{reverse("register")}" rel="nofollow"'
+            r' class="w-full btn btn-lg btn-outline-primary">'
             r"註冊新帳號</a>",
         )

@@ -12,7 +12,7 @@ from django.urls import reverse
 from screening.tests.helpers import consented_user
 
 TEMPLATES = Path(settings.BASE_DIR, "screening", "templates")
-INLINE_SCRIPT = re.compile(r"<script(?![^>]*\bsrc=)(?![^>]*application/json)([^>]*)>")
+INLINE_SCRIPT = re.compile(r"<script(?![^>]*\bsrc=)(?![^>]*application/(?:ld\+)?json)([^>]*)>")
 
 
 def policy_of(response):

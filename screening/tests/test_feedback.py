@@ -181,7 +181,22 @@ class SendFeedbackTests(TestCase):
     def test_its_pages_are_kept_out_of_search(self):
         for url in (reverse("feedback"), reverse("feedback_sent")):
             with self.subTest(url):
-                self.assertIn("noindex", self.client.get(url)["X-Robots-Tag"])
+                self.assertEqual(self.client.get(url)["X-Robots-Tag"], "noindex, nofollow")
+
+    def test_feedback_pages_footer_never_nests_a_way_back(self):
+        # Crawler trap fix: the feedback pages' own footer never packs their query into next=.
+        for url, page in (
+            (f"{reverse('feedback')}?page=index&next=%2F", "feedback"),
+            (f"{reverse('feedback_sent')}?next=%2F", "feedback_sent"),
+        ):
+            with self.subTest(url=url):
+                footer = footer_of(self.client.get(url))
+                self.assertIn(f'href="{reverse("feedback")}?page={page}"', footer)
+                self.assertNotIn("next=", footer)
+
+    def test_footer_feedback_link_tells_crawlers_not_to_follow(self):
+        footer = footer_of(self.client.get(reverse("index")))
+        self.assertRegex(footer, r'<a href="/feedback\?[^"]*" rel="nofollow">')
 
     def test_deleting_an_account_leaves_feedback_with_its_email(self):
         user = consented_user(username="feedback_leaving", email="leaving@example.com")
@@ -555,7 +570,7 @@ class PageNamesTests(TestCase):
 
 def feedback_link(response):
     """The footer's 意見回饋 link on a page, as a browser would follow it."""
-    found = re.search(r'<a href="(/feedback\?[^"]*)">', footer_of(response))
+    found = re.search(r'<a href="(/feedback\?[^"]*)"[^>]*>', footer_of(response))
     return html.unescape(found.group(1))
 
 
