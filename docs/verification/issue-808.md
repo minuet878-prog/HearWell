@@ -2,7 +2,7 @@
 
 驗證的程式版本為 `add_mcp_support` 的 `7d4f0b64`。[規格 #808](https://github.com/minuet878-prog/HearWell/issues/808)
 
-2026-11-30 本人決定先略過 Claude Code 審查，該輪因用量上限中斷。Gemini 複核兩項必修與獨立啟動修正，三項均通過。本人本機操作與 VPS 驗收待完成。
+2026-11-30 本人決定先略過 Claude Code 審查，該輪因用量上限中斷。Gemini 複核兩項必修與獨立啟動修正，三項均通過。本機連線已驗證，待本人確認結果及 VPS 驗收。
 
 ## 本機測試結果
 
@@ -34,6 +34,8 @@
 | 18 | MCP 未啟用時可正常部署，啟用後重啟服務並探測端點 | 兩種狀態與主腳本呼叫順序的本機測試通過，待 VPS 實際部署確認。[部署測試](../../screening/tests/test_deploy.py#L229) |
 
 ## 本機操作驗收
+
+本人啟動本機服務後，Codex 實際連線至 `127.0.0.1:8765/mcp`，確認工具清單正好五支、回應帶有 `X-Robots-Tag: noindex`。空參數試算先問證明，帶入 `certificate=has` 後改問申請進度，輔具中心輸入「新竹」則要求選新竹市或新竹縣。
 
 1. 從功能分支的終端機，以安裝專案依賴的 Python 執行 `python -m uvicorn screening.mcp_server.asgi:app --host 127.0.0.1 --port 8765`。
 2. 在 MCP 用戶端加入位址 `http://127.0.0.1:8765/mcp`，使用 Streamable HTTP，確認列出五支工具。若使用瀏覽器版 Inspector，在啟動前以 `MCP_ALLOWED_ORIGINS` 設定 Inspector 頁面的來源。
