@@ -1,6 +1,9 @@
-"""Tests for the public read-only MCP server (ADR 0085)."""
+"""Tests for the public read-only MCP server (ADR 0088)."""
 
 import os
+import subprocess
+import sys
+from textwrap import dedent
 from unittest.mock import patch
 
 import httpx2
@@ -28,23 +31,85 @@ class MCPHTTPTests(SimpleTestCase):
             await client.initialize()
             listing = await client.list_tools()
             tools_by_name = {tool.name: tool for tool in listing.tools}
-            self.assertEqual(
-                set(tools_by_name),
-                {
-                    "estimate_hearing_aid_subsidy",
-                    "find_assistive_device_centres",
-                    "find_assessment_hospitals",
-                    "interpret_audiogram",
-                    "search_hearing_faq",
+            fields = {
+                "estimate_hearing_aid_subsidy": {
+                    "certificate",
+                    "progress",
+                    "grade",
+                    "ears",
+                    "household",
+                    "mild_at_65",
+                    "elder",
                 },
-            )
+                "find_assistive_device_centres": {"county"},
+                "find_assessment_hospitals": {"county", "keyword"},
+                "interpret_audiogram": {
+                    "source",
+                    "points",
+                    "wearing_hearing_aid",
+                    "life_impact_level",
+                },
+                "search_hearing_faq": {"query", "topic", "code"},
+            }
+            self.assertEqual(set(tools_by_name), set(fields))
+            for name, expected in fields.items():
+                with self.subTest(tool=name):
+                    schema = tools_by_name[name].input_schema
+                    self.assertEqual(set(schema["properties"]), expected)
+                    required = {"source", "points"} if name == "interpret_audiogram" else set()
+                    self.assertEqual(set(schema.get("required", [])), required)
             subsidy_tool = tools_by_name["estimate_hearing_aid_subsidy"]
-            self.assertNotIn("site_url", subsidy_tool.input_schema["properties"])
 
             result = await client.call_tool(subsidy_tool.name, {})
             self.assertFalse(result.is_error)
             self.assertEqual(result.structured_content["status"], "needs_more_info")
             self.assertEqual(result.structured_content["next_question"]["field"], "certificate")
+
+    def test_all_tools_run_over_http_without_django_setup(self):
+        script = dedent("""
+            import asyncio
+            import httpx2
+            from django.apps import apps
+            from django.conf import settings
+            from screening.mcp_server.asgi import app
+
+            async def call_all_tools():
+                calls = (
+                    ("estimate_hearing_aid_subsidy", {}, "next_question"),
+                    ("find_assistive_device_centres", {}, "counties"),
+                    ("find_assessment_hospitals", {}, "counties"),
+                    ("interpret_audiogram", {"source": "self_test", "points": [
+                        {"ear": "right", "frequency": 500, "db": 0}
+                    ]}, "ears"),
+                    ("search_hearing_faq", {}, "faqs"),
+                )
+                async with (
+                    app.router.lifespan_context(app),
+                    httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app)) as http,
+                ):
+                    for name, arguments, field in calls:
+                        reply = await http.post(
+                            "http://127.0.0.1/mcp",
+                            headers={
+                                "Accept": "application/json, text/event-stream",
+                                "Mcp-Protocol-Version": "2025-11-25",
+                            },
+                            json={"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                                  "params": {"name": name, "arguments": arguments}},
+                        )
+                        reply.raise_for_status()
+                        result = reply.json()["result"]
+                        assert not result["isError"] and field in result["structuredContent"], name
+                assert not settings.configured and not apps.ready
+
+            asyncio.run(call_all_tools())
+        """)
+        env = {**os.environ, "ALLOWED_HOSTS": "127.0.0.1"}
+        env.pop("DJANGO_SETTINGS_MODULE", None)
+        result = subprocess.run(
+            [sys.executable, "-c", script], env=env, capture_output=True, text=True, timeout=15
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 class MCPEndpointPolicyTests(SimpleTestCase):
@@ -72,6 +137,16 @@ class MCPEndpointPolicyTests(SimpleTestCase):
             reply = await http.post(url, json=message, headers=headers)
             self.assertEqual(reply.status_code, 200)
             self.assertEqual(reply.headers["x-robots-tag"], "noindex")
+
+            reply = await http.options(
+                url,
+                headers={
+                    "Host": "other.example",
+                    "Origin": origin,
+                    "Access-Control-Request-Method": "POST",
+                },
+            )
+            self.assertEqual(reply.status_code, 421)
 
             reply = await http.post(url, json=message, headers={**headers, "Host": "other.example"})
             self.assertEqual(reply.status_code, 421)
@@ -123,6 +198,7 @@ class AssistiveDeviceCentreToolTests(SimpleTestCase):
 
     def test_ambiguous_county_requires_a_city_or_county(self):
         data = tools.find_assistive_device_centres(county="新竹")
+        self.assertEqual(data["status"], "needs_more_info")
         self.assertEqual(data["counties"], ["新竹市", "新竹縣"])
         self.assertEqual(data["centres"], [])
 
@@ -153,7 +229,14 @@ class AssessmentHospitalToolTests(SimpleTestCase):
         self.assertEqual(data["page_url"], "https://tingpal.tw/guide/assessment#hospitals-title")
 
     def test_browse_and_search_without_county(self):
-        self.assertIn("臺中市", tools.find_assessment_hospitals()["counties"])
+        listing = tools.find_assessment_hospitals()
+        self.assertIn("臺中市", listing["counties"])
+        self.assertEqual(listing["version"], "1150717")
+        self.assertEqual(
+            tools.find_assessment_hospitals(county="新竹")["counties"], ["新竹市", "新竹縣"]
+        )
+        county_only = tools.find_assessment_hospitals(county="台北")
+        self.assertEqual({row["county"] for row in county_only["hospitals"]}, {"臺北市"})
         data = tools.find_assessment_hospitals(keyword="臺北榮民總醫院")
         self.assertEqual(data["count"], 5)
         self.assertIn({"county": "臺北市", "name": "臺北榮民總醫院"}, data["hospitals"])
@@ -168,6 +251,7 @@ class HearingFAQToolTests(SimpleTestCase):
         data = result.structured_content
         self.assertTrue(data["matched"])
         self.assertEqual(data["code"], "where-to-get-a-hearing-test")
+        self.assertIn("可以到醫院或診所掛耳鼻喉科", data["answer"])
         self.assertIn("https://tingpal.tw/audiograms/new", data["answer"])
         self.assertNotIn("<", data["answer"])
         self.assertEqual(data["checked_on"], "2026/11/14")
@@ -176,6 +260,7 @@ class HearingFAQToolTests(SimpleTestCase):
     def test_lists_topic_and_looks_up_code(self):
         data = tools.search_hearing_faq(topic="hearing-aids")
         self.assertIn("brands-and-shops", [faq["code"] for faq in data["faqs"]])
+        self.assertEqual({faq["topic"] for faq in data["faqs"]}, {"hearing-aids"})
         data = tools.search_hearing_faq(code="my-results")
         self.assertTrue(data["referral"])
         self.assertEqual(data["page_url"], "https://tingpal.tw/qa/my-results")
@@ -210,14 +295,22 @@ class AudiogramToolTests(SimpleTestCase):
         ]
 
     async def test_clinical_interpretation_preserves_zero_and_checks_assessment(self):
-        data = await self.call_audiogram("clinical", self.air_points(0, 55))
+        bone = [
+            {"ear": "left", "conduction": "bone", "frequency": frequency, "db": 50}
+            for frequency in (500, 1000, 2000, 4000)
+        ]
+        data = await self.call_audiogram("clinical", self.air_points(0, 55) + bone)
         self.assertEqual(data["ears"]["right"]["pta"], 0)
+        self.assertEqual(data["ears"]["right"]["degree"], "正常")
         self.assertEqual(data["ears"]["right"]["type"], "正常")
+        self.assertEqual(data["ears"]["left"]["pta"], 55)
         self.assertEqual(data["ears"]["left"]["degree"], "中度")
+        self.assertEqual(data["ears"]["left"]["type"], "感音神經性")
         self.assertEqual(data["disability_assessment"]["ratio"], 7.5)
         self.assertEqual(data["disability_assessment"]["status"], "not_reached")
         self.assertEqual(data["fitting_advice"], "recommend")
         self.assertEqual(data["speech_banana"]["checked_on"], "2026/11/06")
+        self.assertIn("https://www.chfn.org.tw/", data["speech_banana"]["source"]["url"])
         self.assertEqual(data["speech_banana"]["right"][1]["status"], "heard")
         self.assertEqual(data["speech_banana"]["left"][1]["status"], "hard")
 
@@ -241,6 +334,8 @@ class AudiogramToolTests(SimpleTestCase):
         data = await self.call_audiogram("clinical", points, wearing_hearing_aid=True)
         self.assertIsNone(data["fitting_advice"])
         self.assertTrue(data["readable_for_aid_wearer"])
+        data = await self.call_audiogram("clinical", points[:3], wearing_hearing_aid=True)
+        self.assertFalse(data["readable_for_aid_wearer"])
 
     async def test_no_response_and_insufficient_data(self):
         points = self.air_points(0, 30)
@@ -249,7 +344,10 @@ class AudiogramToolTests(SimpleTestCase):
         self.assertTrue(data["ears"]["right"]["no_response"])
         self.assertTrue(data["disability_assessment"]["no_response"])
         self.assertEqual(data["disability_assessment"]["status"], "uncertain")
+        self.assertIn("實際聽力可能更差", data["summary"])
         data = await self.call_audiogram("clinical", points[:3])
+        self.assertIsNone(data["ears"]["right"]["pta"])
+        self.assertIsNone(data["ears"]["right"]["degree"])
         self.assertFalse(data["disability_assessment"]["available"])
         self.assertEqual(data["disability_assessment"]["status"], "insufficient")
 
@@ -276,6 +374,7 @@ class SubsidyEstimateToolTests(SimpleTestCase):
         result = tools.estimate_hearing_aid_subsidy()
         self.assertEqual(result["status"], "needs_more_info")
         self.assertEqual(result["next_question"]["field"], "certificate")
+        self.assertEqual(result["next_question"]["label"], "有聽覺機能的身心障礙證明嗎？")
         self.assertEqual(
             [c["value"] for c in result["next_question"]["choices"]],
             ["has", "planning", "none"],
@@ -311,6 +410,7 @@ class SubsidyEstimateToolTests(SimpleTestCase):
         self.assertEqual(result["amount_note"], subsidy_estimate.AMOUNT_NOTE)
         self.assertEqual(result["young_note"], subsidy_estimate.YOUNG_NOTE)
         self.assertEqual(result["checked_on"], subsidy_estimate.CHECKED_ON.strftime("%Y/%m/%d"))
+        self.assertIn("law.moj.gov.tw", result["sources"][0]["url"])
         self.assertIn("10,000 元", result["summary"])
         self.assertIn("https://tingpal.tw/guide/subsidy", result["summary"])
 
@@ -343,13 +443,14 @@ class SubsidyEstimateToolTests(SimpleTestCase):
         self.assertEqual(result["next_step"]["title"], "直接預約聽力師試戴")
 
     def test_invalid_choice_returns_invalid_input(self):
-        result = tools.estimate_hearing_aid_subsidy(certificate="unknown")
-        self.assertEqual(result["status"], "invalid_input")
-        self.assertIn("certificate", result["errors"])
-        self.assertEqual(
-            [c["value"] for c in result["errors"]["certificate"]["allowed"]],
-            ["has", "planning", "none"],
-        )
+        for choice in ("unknown", ""):
+            with self.subTest(choice=choice):
+                result = tools.estimate_hearing_aid_subsidy(certificate=choice)
+                self.assertEqual(result["status"], "invalid_input")
+                self.assertEqual(
+                    [c["value"] for c in result["errors"]["certificate"]["allowed"]],
+                    ["has", "planning", "none"],
+                )
 
     def test_site_url_env_var_overrides_default_and_strips_trailing_slash(self):
         with patch.dict(os.environ, {"SITE_URL": "https://example.tw/"}):

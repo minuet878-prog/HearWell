@@ -2,7 +2,7 @@
 
 日期：2026-11-26
 
-對應決策：[ADR 0085](../../adr/0085-public-read-only-mcp-server.md)
+對應決策：[ADR 0088](../../adr/0088-public-read-only-mcp-server.md)
 
 ## 1. 目標與邊界
 
@@ -95,7 +95,7 @@
 - **搜尋引擎**：回應帶 `X-Robots-Tag: noindex`，不納入 sitemap。
 - **日期格式**：所有對外顯示日期統一 `%Y/%m/%d`（符合 `test_standards.py` 檢查）。
 - **問卷代碼檢查**：避免在 `screening/mcp_server/` 出現硬編碼問卷代碼字串（符合 `QuestionnaireCodeTests`）。
-- **交叉審查提醒**：本功能涉及聽力圖分級、身障鑑定門檻與補助計算暴露，實作自審完成後，合併前建議照 `AGENTS.md` 評估是否執行交叉審查。
+- **交叉審查**：本功能涉及聽力圖分級、身障鑑定門檻與補助計算，自審後依專案規定做交叉審查。
 
 ---
 

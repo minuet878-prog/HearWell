@@ -90,4 +90,8 @@ curl -isS --fail-with-body https://tingpal.tw/mcp \
 
 用 MCP 客戶端連線同一網址，再用空參數呼叫 `estimate_hearing_aid_subsidy`。應收到 `needs_more_info`，下一題欄位為 `certificate`。確認 `https://tingpal.tw/` 也能開啟。
 
+從同一個測試 IP 對 `/mcp` 短暫連續送出至少 25 個並行的列工具請求，確認超出額度時有 `429` 回應。等限流計數下降後，再確認單次請求能成功。
+
+用假資料呼叫問答與聽力圖工具，放入容易辨識的假問句及點位。檢查 Nginx 的 MCP 連線日誌與服務的 `journalctl -u hearwell-mcp.service`，只應出現連線及運作資訊，查不到測試用的問句、點位或回傳內容。
+
 如果需要下線，從 Nginx 移除 `/mcp` 區塊，驗證設定再重載 Nginx，接著執行 `sudo systemctl disable --now hearwell-mcp.service`。

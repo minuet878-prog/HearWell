@@ -226,6 +226,41 @@ print(json.dumps({
         pinned = (self.ROOT / ".python-version").read_text(encoding="utf-8").strip()
         self.assertEqual(pinned, platform.python_version())
 
+    def test_mcp_restart_checks_enabled_service_and_tool_list(self):
+        script = """
+            systemctl() {
+                echo "systemctl $*" >&2
+                [[ "$*" == "is-enabled --quiet hearwell-mcp.service" && "$MCP_ENABLED" == yes ]]
+            }
+            sudo() { echo "sudo $*" >&2; }
+            curl() { echo "curl $*" >&2; printf '%s' "$MCP_REPLY"; }
+            export -f systemctl sudo curl
+            exec bash "$1" "$2"
+        """
+        path = self.ROOT / "scripts" / "restart_mcp.sh"
+        for enabled, reply, success in (
+            ("no", "", True),
+            ("yes", '{"result":{"tools":[{"name":"estimate_hearing_aid_subsidy"}]}}', True),
+            ("yes", '{"error":{"code":-32601}}', False),
+        ):
+            with self.subTest(enabled=enabled, reply=reply):
+                result = subprocess.run(
+                    ["bash", "-c", script, "mcp-test", str(path), sys.executable],
+                    env={**os.environ, "MCP_ENABLED": enabled, "MCP_REPLY": reply},
+                    capture_output=True,
+                    text=True,
+                    timeout=10,
+                )
+                self.assertEqual(result.returncode == 0, success, result.stderr)
+                self.assertIn("systemctl is-enabled --quiet hearwell-mcp.service", result.stderr)
+                if enabled == "yes":
+                    self.assertIn("sudo -n systemctl restart hearwell-mcp.service", result.stderr)
+                    self.assertIn('"method":"tools/list"', result.stderr)
+                    self.assertIn("http://127.0.0.1:8765/mcp", result.stderr)
+                else:
+                    self.assertNotIn("sudo", result.stderr)
+                    self.assertNotIn("curl", result.stderr)
+
 
 class AllowedHostsTests(SimpleTestCase):
     """Spec docs/specs/phase-06/phase6_allowed_hosts.md, acceptance 1-5 and 8-10."""

@@ -1,4 +1,4 @@
-"""Pure-Python tool functions for the Tingpal public MCP server (ADR 0085).
+"""Pure-Python tool functions for the Tingpal public MCP server (ADR 0088).
 
 Each function validates inputs, delegates calculation/data lookup to existing modules under
 `screening/`, and returns a JSON-serializable dict containing structured fields plus a
@@ -103,7 +103,7 @@ def estimate_hearing_aid_subsidy(
     answers = {}
     errors = {}
     for name, raw_value in provided.items():
-        if raw_value is None or raw_value == "":
+        if raw_value is None:
             continue
         question = _SUBSIDY_QUESTION_BY_NAME[name]
         allowed = {value for value, _ in question.choices}
@@ -375,18 +375,15 @@ def _audiogram_input_error(source, points):
         return "請至少提供一個聽力圖點位。"
     seen = set()
     for index, point in enumerate(points, start=1):
-        air = point.conduction == "air"
-        frequencies = audiogram.AIR_FREQUENCIES if air else audiogram.BONE_FREQUENCIES
-        if point.frequency not in frequencies:
-            return f"第 {index} 個點位的頻率不適用於此導程。"
-        min_db, step = audiogram.DB_MIN, audiogram.DB_STEP
-        if source == "self_test" and air:
-            min_db, step = audiogram.APPLE_DB_MIN, 1
-        max_db = audiogram.DB_MAX[point.conduction]
-        if not min_db <= point.db <= max_db or point.db % step:
-            return f"第 {index} 個點位的分貝應在 {min_db} 到 {max_db} 之間，間距為 {step} dB。"
-        if point.no_response and point.db != max_db:
-            return f"第 {index} 個點位標記為無反應，分貝應為此導程的上限 {max_db} dB。"
+        error = audiogram.point_input_error(
+            point.conduction,
+            point.frequency,
+            point.db,
+            point.no_response,
+            self_test_air=source == "self_test",
+        )
+        if error:
+            return f"第 {index} 個點位：{error}。"
         key = (point.ear, point.conduction, point.frequency)
         if key in seen:
             return f"第 {index} 個點位的耳別、導程及頻率與前面的點位重複。"
@@ -434,7 +431,10 @@ def interpret_audiogram(*, source, points, wearing_hearing_aid=False, life_impac
     judged = audiogram.speech_banana(points)
     speech = {
         "checked_on": checked_on,
-        "source": "財團法人雅文兒童聽語文教基金會〈聽力圖和語言香蕉區〉",
+        "source": {
+            "title": "財團法人雅文兒童聽語文教基金會〈聽力圖和語言香蕉區〉",
+            "url": "https://www.chfn.org.tw/download/聽力圖和語言香蕉區/",
+        },
     }
     for ear in ("right", "left"):
         speech[ear] = [

@@ -1,4 +1,4 @@
-# 0085 對外提供公開唯讀的獨立 MCP 服務
+# 0088 對外提供公開唯讀的獨立 MCP 服務
 
 日期：2026-11-26（本人經兩輪點選確認，設計摘要見 [design-summary.md](../planning/mcp/design-summary.md)）
 
