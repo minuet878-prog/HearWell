@@ -45,5 +45,17 @@ sleep 5
 systemctl status hearwell --no-pager
 curl -sS -o /dev/null --fail --retry 10 --retry-delay 1 --retry-connrefused https://tingpal.tw/
 
+if systemctl is-enabled --quiet hearwell-mcp.service; then
+    echo "==> restart MCP service:"
+    sudo -n systemctl restart hearwell-mcp.service
+    curl -sS -o /dev/null --fail --retry 5 --retry-delay 1 --retry-connrefused --max-time 5 \
+        -H 'Host: tingpal.tw' \
+        -H 'Content-Type: application/json' \
+        -H 'Accept: application/json, text/event-stream' \
+        -H 'Mcp-Protocol-Version: 2025-11-25' \
+        --data '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' \
+        http://127.0.0.1:8765/mcp
+fi
+
 echo "==> deploy done ✅"
 

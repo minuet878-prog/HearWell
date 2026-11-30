@@ -7,6 +7,9 @@ source gives, an extension 轉 and never dialled (spec #576).
 
 from dataclasses import dataclass
 
+CHECKED_ON = "2026/10/23"
+SOURCE_URL = "https://newrepat.sfaa.gov.tw/home/repat-center"
+
 
 @dataclass(frozen=True)
 class Phone:
