@@ -226,6 +226,18 @@ print(json.dumps({
         pinned = (self.ROOT / ".python-version").read_text(encoding="utf-8").strip()
         self.assertEqual(pinned, platform.python_version())
 
+    def test_deploy_restarts_mcp_after_the_main_site_health_check(self):
+        lines = (self.ROOT / "scripts" / "deploy.sh").read_text(encoding="utf-8").splitlines()
+        site_check = next(
+            index
+            for index, line in enumerate(lines)
+            if line.startswith("curl ") and line.endswith("https://tingpal.tw/")
+        )
+        restart_mcp = lines.index('bash scripts/restart_mcp.sh "$PY"')
+        self.assertLess(lines.index("sudo systemctl reload hearwell"), site_check)
+        self.assertLess(site_check, restart_mcp)
+        self.assertLess(restart_mcp, lines.index('echo "==> deploy done ✅"'))
+
     def test_mcp_restart_checks_enabled_service_and_tool_list(self):
         script = """
             systemctl() {

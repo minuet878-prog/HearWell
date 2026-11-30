@@ -2,14 +2,30 @@
 Nothing here touches a request or the database, and nothing is kept. The words are drafts until
 the owner has reviewed them (batch-2-wording.md section 3)."""
 
+import calendar
 from dataclasses import dataclass
 from datetime import date
 
 from screening.family_zone import VISIT_SOURCES
-from screening.fitting_route import add_months, form_25_window
 
 FORM_9_VALID_MONTHS = 3
 NOTICE_PURCHASE_MONTHS = 6
+
+
+def add_months(start, months):
+    # A day the later month lacks becomes its last day: 1/31 plus a month is 2/28.
+    month_index = start.month - 1 + months
+    year = start.year + month_index // 12
+    month = month_index % 12 + 1
+    day = min(start.day, calendar.monthrange(year, month)[1])
+    return date(year, month, day)
+
+
+def form_25_window(fitted_on):
+    """(from, by): form 25 is done a month to three months after the fitting date, both days
+    included (#284 Q7)."""
+    return add_months(fitted_on, 1), add_months(fitted_on, 3)
+
 
 INTRO = "輸入手上有的日期，只填一個也可以。日期不會留下來。"
 FORM_9_LABEL = "九號表開立日期"

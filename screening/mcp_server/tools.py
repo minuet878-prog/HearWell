@@ -433,7 +433,6 @@ def interpret_audiogram(*, source, points, wearing_hearing_aid=False, life_impac
         "checked_on": checked_on,
         "source": {
             "title": "財團法人雅文兒童聽語文教基金會〈聽力圖和語言香蕉區〉",
-            "url": "https://www.chfn.org.tw/download/聽力圖和語言香蕉區/",
         },
     }
     for ear in ("right", "left"):

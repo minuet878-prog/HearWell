@@ -310,7 +310,10 @@ class AudiogramToolTests(SimpleTestCase):
         self.assertEqual(data["disability_assessment"]["status"], "not_reached")
         self.assertEqual(data["fitting_advice"], "recommend")
         self.assertEqual(data["speech_banana"]["checked_on"], "2026/11/06")
-        self.assertIn("https://www.chfn.org.tw/", data["speech_banana"]["source"]["url"])
+        self.assertEqual(
+            data["speech_banana"]["source"],
+            {"title": "財團法人雅文兒童聽語文教基金會〈聽力圖和語言香蕉區〉"},
+        )
         self.assertEqual(data["speech_banana"]["right"][1]["status"], "heard")
         self.assertEqual(data["speech_banana"]["left"][1]["status"], "hard")
 
