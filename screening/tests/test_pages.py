@@ -423,7 +423,8 @@ class RedesignLayoutTests(TestCase):
         # No additional scripts: only the bundles each page needs.
         def scripts(url):
             content = self.client.get(url).content.decode()
-            inline = re.findall(r"<script(?![^>]*src=)", content)
+            # JSON-LD structured data is not an executable script (tested in test_structured_data).
+            inline = re.findall(r"<script(?![^>]*src=)(?![^>]*application/ld\+json)", content)
             return re.findall(r'<script[^>]*src="/static/([^"]+)"', content) + ["<inline>"] * len(
                 inline
             )

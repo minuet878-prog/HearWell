@@ -47,8 +47,8 @@ class ConfirmedWordingTests(TestCase):
     def test_each_page_in_the_table_shows_the_confirmed_title_and_description(self):
         # Spec #583 acceptance 14.
         pages = confirmed_pages()
-        # A1–A5 (A5: spec #633), B1–B10 (B8–B10: spec #655), C1–C7, D1, D3–D5.
-        self.assertEqual(len(pages), 26)
+        # A1–A5 (A5: spec #633), B1–B10 (B8–B10: spec #655), C1–C8 (C8: spec #774), D1, D3–D5.
+        self.assertEqual(len(pages), 27)
         for path, (title, description) in pages.items():
             with self.subTest(path=path):
                 self.assertEqual(head_of(self.client.get(path)), (title, description))
@@ -114,6 +114,7 @@ class PageHeadingTests(TestCase):
             "/guide/types-and-prices": "助聽器的種類與價格",
             "/guide/after-fitting": "配戴助聽器之後",
             "/guide/form-25": "二十五號表：使用效益驗證",
+            "/guide/subsidy": "補助引導與試算",
             "/qa": "問答小助手",
             "/qa/topic/questionnaires": "問卷是什麼",
             "/qa/topic/hearing-aids": "助聽器選配與補助",

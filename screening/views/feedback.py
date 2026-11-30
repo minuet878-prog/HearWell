@@ -161,7 +161,7 @@ def feedback(request):
                 notify_owner(request, feedback)
                 # Post/Redirect/Get: reloading the sent page sends nothing again.
                 return redirect(sent)
-    return render(
+    response = render(
         request,
         "screening/feedback.html",
         {
@@ -175,8 +175,12 @@ def feedback(request):
             "urgent": content.BY_CODE[content.URGENT_CODE],
         },
     )
+    response["X-Robots-Tag"] = "noindex, nofollow"
+    return response
 
 
 @require_http_methods(["GET"])
 def feedback_sent(request):
-    return render(request, "screening/feedback_sent.html", {"next": safe_next(request)})
+    response = render(request, "screening/feedback_sent.html", {"next": safe_next(request)})
+    response["X-Robots-Tag"] = "noindex, nofollow"
+    return response

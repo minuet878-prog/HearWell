@@ -62,7 +62,7 @@
         <p class="mt-6 mb-0 text-center"><a class="inline-link font-bold" href="{% url 'password_reset' %}">忘記密碼？</a></p>
         <div class="auth-alt">
             <p>還沒有帳號？</p>
-            <a href="{% url 'register' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="w-full btn btn-lg btn-outline-primary">註冊新帳號</a>
+            <a href="{% url 'register' %}{% if next %}?next={{ next|urlencode }}{% endif %}" rel="nofollow" class="w-full btn btn-lg btn-outline-primary">註冊新帳號</a>
         </div>
     </div>
 </div>
