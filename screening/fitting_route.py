@@ -2,7 +2,6 @@
 and the records behind them, kept in one place for every page that shows the route or points
 along it."""
 
-import calendar
 from dataclasses import dataclass
 from datetime import date
 
@@ -12,6 +11,7 @@ from screening.audiogram import (
     fitting_advice,
     readable_for_aid_wearer,
 )
+from screening.family_deadlines import add_months, form_25_window
 from screening.models import (
     AidAndSubsidy,
     AidLevel,
@@ -65,21 +65,6 @@ WAITING_ADVICE = frozenset(
     {FittingAdvice.NORMAL, FittingAdvice.TRACK, FittingAdvice.QUESTIONNAIRE_FIRST}
 )
 REAPPLY_MONTHS = 48  # 身障補助 again 4 years on; #284 leaves out under-12s' 2 years
-
-
-def add_months(start, months):
-    # A day the later month lacks becomes its last day: 1/31 plus a month is 2/28.
-    month_index = start.month - 1 + months
-    year = start.year + month_index // 12
-    month = month_index % 12 + 1
-    day = min(start.day, calendar.monthrange(year, month)[1])
-    return date(year, month, day)
-
-
-def form_25_window(fitted_on):
-    """(from, by): form 25 is done a month to three months after the fitting date, both days
-    included (#284 Q7)."""
-    return add_months(fitted_on, 1), add_months(fitted_on, 3)
 
 
 def _fitted(aid):

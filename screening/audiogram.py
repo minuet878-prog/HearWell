@@ -21,6 +21,20 @@ DB_STEP = 5
 # The highest level each conduction can mark; a no-response point sits exactly here.
 DB_MAX = {"air": 120, "bone": 80}
 
+
+def point_input_error(conduction, frequency, db, no_response, *, self_test_air=False):
+    """Validation shared by manual entry and MCP, with finer air data for self tests."""
+    frequencies = AIR_FREQUENCIES if conduction == "air" else BONE_FREQUENCIES
+    if frequency not in frequencies:
+        return "這個頻率不能標記"
+    min_db, step = (APPLE_DB_MIN, 1) if self_test_air and conduction == "air" else (DB_MIN, DB_STEP)
+    if not min_db <= db <= DB_MAX[conduction] or db % step:
+        return "dB 值不正確"
+    if no_response and db != DB_MAX[conduction]:
+        return "無反應的點要標在最大值"
+    return None
+
+
 NORMAL_LIMIT = 25  # dB HL; applies to both air and bone conduction averages
 MILD_LIMIT = 40  # dB HL; 輕度's upper limit, over it 建議評估選配 needs no questionnaire
 AIR_BONE_GAP = 15  # dB; a gap this large or larger is significant

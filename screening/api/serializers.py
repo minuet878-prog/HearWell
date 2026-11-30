@@ -3,13 +3,7 @@ from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from screening.audiogram import (
-    AIR_FREQUENCIES,
-    BONE_FREQUENCIES,
-    DB_MAX,
-    DB_MIN,
-    DB_STEP,
-)
+from screening.audiogram import point_input_error
 from screening.forms import AnswerFormSet, answer_choices, offers_not_applicable
 from screening.ioi_norm import TOKEN_ERROR, ioi_ha_norm
 from screening.models import (
@@ -381,9 +375,6 @@ class AudiogramSerializer(serializers.ModelSerializer):
         fields = ("id", "tested_on", "source", "entry", "created_at", "points", "interpretation")
 
 
-FREQUENCIES = {Conduction.AIR: AIR_FREQUENCIES, Conduction.BONE: BONE_FREQUENCIES}
-
-
 class AudiogramPointInputSerializer(serializers.Serializer):
     ear = serializers.ChoiceField(choices=Ear.choices)
     conduction = serializers.ChoiceField(choices=Conduction.choices)
@@ -393,13 +384,11 @@ class AudiogramPointInputSerializer(serializers.Serializer):
     masked = StrictBooleanField(default=False)
 
     def validate(self, attrs):
-        conduction, db = attrs["conduction"], attrs["db"]
-        if attrs["frequency"] not in FREQUENCIES[conduction]:
-            raise serializers.ValidationError("這個頻率不能標記")
-        if not DB_MIN <= db <= DB_MAX[conduction] or db % DB_STEP:
-            raise serializers.ValidationError("dB 值不正確")
-        if attrs["no_response"] and db != DB_MAX[conduction]:
-            raise serializers.ValidationError("無反應的點要標在最大值")
+        error = point_input_error(
+            attrs["conduction"], attrs["frequency"], attrs["db"], attrs["no_response"]
+        )
+        if error:
+            raise serializers.ValidationError(error)
         return attrs
 
 

@@ -45,5 +45,7 @@ sleep 5
 systemctl status hearwell --no-pager
 curl -sS -o /dev/null --fail --retry 10 --retry-delay 1 --retry-connrefused https://tingpal.tw/
 
+bash scripts/restart_mcp.sh "$PY"
+
 echo "==> deploy done ✅"
 
