@@ -114,6 +114,56 @@
     }
   }
 
+  /* Spec #812 G5 (ADR 0091): the reading progress line, a thin glowing blue line that grows with
+     the scroll, empty at the top and full at the foot. Only on a page over about two screens long
+     (reading-progress.js marks it data-long-page) and in a browser with scroll timelines; never
+     without JavaScript. Phones: at the very top of the screen, under the iPhone's status bar,
+     where only the ‹ and the avatar float once scrolled; taps go through it to them. Wide
+     screens: just under the header's tab bar. Information, not decoration: shown with reduced
+     motion too. */
+  .reading-progress {
+    display: none;
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .reading-progress[data-long-page] {
+      display: block;
+      position: absolute;
+      top: env(safe-area-inset-top);
+      right: 0;
+      left: 0;
+      height: 3px;
+      border-radius: 3px;
+      background-color: var(--color-primary);
+      box-shadow: 0 0 8px 2px rgba(0, 102, 204, 0.45);
+      transform-origin: left;
+      pointer-events: none;
+      animation: reading-progress-grow linear both;
+      animation-timeline: scroll(root);
+    }
+
+    @media (min-width: 48em) {
+      .reading-progress[data-long-page] {
+        top: 100%;
+      }
+    }
+  }
+
+  @keyframes reading-progress-grow {
+    from {
+      scale: 0 1;
+    }
+    to {
+      scale: 1 1;
+    }
+  }
+
+  @media print {
+    .reading-progress[data-long-page] {
+      display: none;
+    }
+  }
+
   /* A jump into the page stops below the header rather than under it: about its height (the
      56px 登入 and its padding). Only on the jump's target: as the page's scroll-padding it
      would also count the header's own ‹ as under the header, and focusing or scrolling to it
