@@ -2393,6 +2393,13 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
                 self.main().get_by_role("link", name="刪除這筆紀錄", exact=True).click()
                 expect(self.main().get_by_role("button", name="確定刪除")).to_be_visible()
                 self.assert_fits_a_phone_at_double_text_size("delete record confirm")
+            with self.subTest(page="delete record blocked"):
+                # Spec #794 acceptance 23 (#799): hhie_s is the norm basis of setUp's two
+                # IOI-HA, so its delete page says to delete those first.
+                self.page.goto(f"{self.live_server_url}/submission/{hhie_s.pk}/delete")
+                expect(self.main().locator("h1")).to_have_text("這筆紀錄現在還不能刪除")
+                expect(self.main().locator("a.link-card")).to_have_count(2)
+                self.assert_fits_a_phone_at_double_text_size("delete record blocked")
 
     # #198 (#183 batch 2 route): report -> share page -> make the link -> copy it -> the
     # family's cover -> the family's report, then the account page says the link is live.
