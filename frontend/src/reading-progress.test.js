@@ -5,7 +5,7 @@ import { setUpReadingProgress } from "./reading-progress.js";
 // Spec #812 G5 (ticket #814): the reading progress line shows only on a page over about two
 // screens long. jsdom lays nothing out, so the page's height and the screen's are stood in for,
 // and a stand-in ResizeObserver lets a test say "the page changed size" (the text grew).
-function fakeWindow(screenHeight) {
+function fakeWindow(screenHeight, scrollTimelines = true) {
   const observers = [];
   class ResizeObserver {
     constructor(callback) {
@@ -20,6 +20,7 @@ function fakeWindow(screenHeight) {
     document,
     innerHeight: screenHeight,
     ResizeObserver,
+    CSS: { supports: (rule) => scrollTimelines && rule === "animation-timeline: scroll()" },
     pageResized: () => observers.forEach((observer) => observer.callback([])),
   });
   return win;
@@ -32,11 +33,11 @@ function pageHeight(height) {
   });
 }
 
-const shown = () => document.querySelector(".reading-progress").hasAttribute("data-long-page");
+const shown = () => !document.querySelector(".reading-progress").hidden;
 
 beforeEach(() => {
   document.body.innerHTML = `
-    <header class="site-header"><div class="reading-progress" aria-hidden="true"></div></header>
+    <header class="site-header"><div class="reading-progress" aria-hidden="true" hidden></div></header>
     <main></main>`;
 });
 
@@ -72,6 +73,14 @@ describe("setUpReadingProgress", () => {
     win.innerHeight = 600;
     win.dispatchEvent(new Event("resize"));
     expect(shown()).toBe(true);
+  });
+
+  it("leaves it out where the browser has no scroll timelines to grow it", () => {
+    pageHeight(3200);
+    const win = fakeWindow(844, false);
+    setUpReadingProgress(win);
+    win.pageResized();
+    expect(shown()).toBe(false);
   });
 
   it("does nothing on a page without the line", () => {

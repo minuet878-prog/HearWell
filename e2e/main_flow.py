@@ -18595,6 +18595,7 @@ class ReadingProgressTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestC
     def test_not_printed(self):
         self.open(self.LONG)
         with self.saving_artifacts():
-            expect(self.line()).to_have_css("display", "block")
+            self.scroll_to_share(0.5)
+            expect(self.line()).to_be_visible()
             self.page.emulate_media(media="print")
-            expect(self.line()).to_have_css("display", "none")
+            expect(self.line()).to_be_hidden()

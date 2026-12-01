@@ -134,8 +134,8 @@
             {% endif %}
             {% endblock %}
         </div>
-        {# Spec #812 G5 (ADR 0091): on a page over about two screens long, a glowing line under the header grows with the scroll (reading-progress.js, site.css). Hidden from screen readers. #}
-        <div class="reading-progress" aria-hidden="true"></div>
+        {# Spec #812 G5 (ADR 0091): on a page over about two screens long, a glowing line under the header grows with the scroll: reading-progress.js shows it, site.css draws it. Hidden from screen readers. #}
+        <div class="reading-progress" aria-hidden="true" hidden></div>
     </header>
 
     <main id="main-content" tabindex="-1" class="{% block main_class %}container my-6{% endblock %}">
