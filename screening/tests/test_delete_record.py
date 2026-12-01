@@ -246,3 +246,24 @@ class DeleteRecordTests(TestCase):
         self.assertFalse(User.objects.filter(pk=self.user.pk).exists())
         self.assertFalse(Submission.objects.exists())
         self.assertFalse(Answer.objects.exists())
+
+
+class PrivacyNoticeTests(TestCase):
+    """#796 (spec #794 acceptance 22, the owner's words of 2026-12-01): the notice says owners
+    delete single records themselves, and that deleted records stay in backups up to 10 days."""
+
+    def setUp(self):
+        content = self.client.get(reverse("privacy")).content.decode()
+        self.main = text(content[content.index("<main") : content.index("</main>")])
+
+    def test_the_three_places_name_deleting_one_record(self):
+        for words in (
+            "您的資料會保存到您刪除那筆紀錄、刪除帳號，或要求刪除為止。",
+            "您可以自己刪除單筆紀錄：問卷紀錄在那次結果頁最下面按「刪除這筆紀錄」，"
+            "聽力圖在那張聽力圖的頁面按「刪除這張」。刪除後無法復原。",
+            "刪除的資料（包括刪除的紀錄、刪除的帳號、超過 90 天的提問紀錄和意見回饋），"
+            "在備份中最多再保留 10 天",
+        ):
+            with self.subTest(words=words[:12]):
+                self.assertIn(words, self.main)
+        self.assertNotIn("保存到您刪除帳號或要求刪除為止", self.main)

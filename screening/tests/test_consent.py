@@ -606,9 +606,9 @@ class PrivacyPageT361Tests(TestCase):
         self.assertEqual(set(classes.values()), {"fold-row-title"})
 
 
-# Spec #633 (#641): 意見回饋 is kept 90 days too.
+# Spec #633 (#641): 意見回饋 is kept 90 days too; spec #794 (#796): deleted records too.
 BACKUP_DAYS = (
-    "刪除的資料（包括刪除的帳號、超過 90 天的提問紀錄和意見回饋），"
+    "刪除的資料（包括刪除的紀錄、刪除的帳號、超過 90 天的提問紀錄和意見回饋），"
     "在備份中最多再保留 10 天，之後自動清除。"
 )
 
