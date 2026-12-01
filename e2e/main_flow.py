@@ -12287,9 +12287,11 @@ class SpeechBananaEarTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServe
             expect(self.ear("左耳")).to_have_attribute("aria-pressed", "false")
             self.main().locator("summary", has_text="用清單選").click()
             self.main().get_by_role("button", name=self.GROUP_5).click()
+            # The glow's scroll-linked fade (#813) follows the scroll and never ends.
             wait_until(
                 self.page,
-                "document.documentElement.getAnimations({ subtree: true }).length === 0",
+                "document.documentElement.getAnimations({ subtree: true })"
+                ".filter((a) => !(a.timeline instanceof ScrollTimeline)).length === 0",
             )
             result = self.main().get_by_role("status")
             sentences = result.text_content()
@@ -18447,3 +18449,74 @@ class BirdAndHeroCardTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServe
                             self.assertLessEqual(box["x"] + box["width"], 320, words)
                             cut = element.evaluate("el => el.scrollWidth - el.clientWidth")
                             self.assertLessEqual(cut, 0, words)
+
+
+class GlowFadeTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTestCase):
+    """#813 (spec #812 G1, ADR 0091): scrolling down shrinks and fades the glow at the top of the
+    page, and scrolling back to the top restores it; it does not move, staying under the current
+    tab (ADR 0087). With reduced motion it stays as it was."""
+
+    GLOW = ".page-glow > div"
+    # The glow's middle on the screen, how wide it is drawn and how strongly.
+    LOOK = """el => {
+        const box = el.getBoundingClientRect();
+        return { x: box.left + box.width / 2, y: box.top + box.height / 2, width: box.width,
+                 opacity: parseFloat(getComputedStyle(el).opacity) };
+    }"""
+
+    def setUp(self):
+        self.sign_in(consented_user(username="glow_fade_e2e"))
+
+    def open_a_long_tab_page(self, size, reduced_motion="no-preference"):
+        self.open("/questionnaire_list", size)
+        self.page.emulate_media(reduced_motion=reduced_motion)
+        # Long enough to scroll well past 320px on any screen.
+        self.main().evaluate("main => { main.style.paddingBottom = '3000px'; }")
+        glow = self.page.locator(self.GLOW)
+        # ADR 0087's slide to the tab ends first.
+        glow.evaluate(
+            "el => Promise.all(el.getAnimations()"
+            ".filter((a) => a instanceof CSSTransition).map((a) => a.finished))"
+        )
+        return glow
+
+    def scroll_to(self, top):
+        self.page.evaluate("top => window.scrollTo({ top, behavior: 'instant' })", top)
+        wait_until(self.page, "top => Math.round(window.scrollY) === top", top)
+        # The scroll-linked styles follow on the next frame.
+        self.page.evaluate("() => new Promise((done) => requestAnimationFrame(() => done()))")
+
+    # Acceptance 1 and the ticket's 左右位置 line: 320px down the glow is 0.6 times as big and
+    # 0.25 as strong (the mockup's G1), its middle where it was on the screen, under the current
+    # tab; back at the top it is as it was.
+    def test_scrolling_down_shrinks_and_fades_the_glow(self):
+        for size in (self.PHONE, self.DESKTOP):
+            with self.subTest(width=size[0]):
+                glow = self.open_a_long_tab_page(size)
+                top = glow.evaluate(self.LOOK)
+                self.assertEqual(top["opacity"], 1)
+                tab = self.page.locator('.site-nav a[aria-current="page"]').bounding_box()
+                self.assertAlmostEqual(top["x"], tab["x"] + tab["width"] / 2, delta=2)
+
+                self.scroll_to(320)
+                down = glow.evaluate(self.LOOK)
+                self.assertAlmostEqual(down["opacity"], 0.25, delta=0.02)
+                self.assertAlmostEqual(down["width"] / top["width"], 0.6, delta=0.02)
+                self.assertAlmostEqual(down["x"], top["x"], delta=1)
+                self.assertAlmostEqual(down["y"], top["y"], delta=1)
+
+                self.scroll_to(0)
+                back = glow.evaluate(self.LOOK)
+                for key in top:
+                    self.assertAlmostEqual(back[key], top[key], delta=0.5, msg=key)
+
+    # Acceptance 2: with reduced motion the glow neither shrinks nor fades.
+    def test_reduced_motion_keeps_the_glow_as_it_was(self):
+        for size in (self.PHONE, self.DESKTOP):
+            with self.subTest(width=size[0]):
+                glow = self.open_a_long_tab_page(size, reduced_motion="reduce")
+                top = glow.evaluate(self.LOOK)
+                self.scroll_to(320)
+                down = glow.evaluate(self.LOOK)
+                self.assertEqual(down["opacity"], 1)
+                self.assertEqual(down["width"], top["width"])
