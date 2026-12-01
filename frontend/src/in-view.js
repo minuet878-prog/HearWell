@@ -94,12 +94,14 @@ export function setUpPlayInView(win = window) {
     return found.filter((element) => element.matches(MARKED));
   };
   let waiting = marked([doc.documentElement]);
-  // D1: a part below the screen on arrival slides up (site.css's play-once-rise) once it is in
-  // view. One on the screen already is simply there; one put away shows as it is when opened.
+  // D1: a part off the screen on arrival slides up (site.css's play-once-rise) once it is in
+  // view. One showing already, even partly, is simply there, rather than vanish until wholly in
+  // view; so is one not laid out (hidden, no height). One put away shows as it is when opened.
   if (!reducedMotion) {
-    const inset = tabBarInset(win);
+    const visible = win.innerHeight - tabBarInset(win);
     for (const part of entranceParts(doc)) {
-      if (putAway(part) || isInView(part.getBoundingClientRect(), win.innerHeight, inset)) continue;
+      const { top, bottom } = part.getBoundingClientRect();
+      if (putAway(part) || bottom === top || (top < visible && bottom > 0)) continue;
       part.classList.add("play-once-rise");
       part.setAttribute("data-play-in-view", "");
       waiting.push(part);

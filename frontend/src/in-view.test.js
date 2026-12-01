@@ -370,6 +370,32 @@ describe("setUpPlayInView: cards and blocks slide up as they come into view", ()
     expect(rises(card)).toBe(false);
   });
 
+  it("leaves one partly showing at the foot of the screen on arrival alone", () => {
+    page(`<a class="link-card" href="/x">問卷</a>`);
+    const card = document.querySelector(".link-card");
+    const win = fakeWindow();
+    win.scrollElementTo(card, 760); // 760-820 in an 800px window
+    setUpPlayInView(win);
+    expect(rises(card)).toBe(false);
+  });
+
+  it("leaves one not laid out on arrival alone", () => {
+    page(`<a class="link-card" href="/x" hidden>問卷</a>`);
+    const card = document.querySelector(".link-card");
+    card.getBoundingClientRect = () => ({ top: 0, bottom: 0 });
+    setUpPlayInView(fakeWindow());
+    expect(rises(card)).toBe(false);
+  });
+
+  it("slides up one above the screen on arrival (a page come back to scrolled down)", () => {
+    page(`<a class="link-card" href="/x">問卷</a>`);
+    const card = document.querySelector(".link-card");
+    const win = fakeWindow();
+    win.scrollElementTo(card, -400);
+    setUpPlayInView(win);
+    expect(rises(card)).toBe(true);
+  });
+
   it("leaves headings, text and scores alone", () => {
     page(`<h2>標題</h2><p>內文</p><span class="level-badge">輕度到中度影響</span>`);
     const win = fakeWindow();
