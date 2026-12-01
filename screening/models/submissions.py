@@ -2,7 +2,7 @@ from collections import Counter
 from functools import cached_property
 
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
 from django.utils import timezone
 
 from screening import questionnaires
@@ -165,6 +165,13 @@ class Submission(models.Model):
     @property
     def total_answer_score(self):
         return self._calculate_scores()["score_total"]
+
+    def delete_record(self):
+        # Spec #794: the owner deletes this one record for good, with its answers, or nothing.
+        # Children first, as in User.delete_with_data: Answer to Submission is PROTECT.
+        with transaction.atomic():
+            self.answers.all().delete()
+            self.delete()
 
     def previous_same_wearing(self, earlier):
         # earlier: this questionnaire's records before this one, newest first. The record this one

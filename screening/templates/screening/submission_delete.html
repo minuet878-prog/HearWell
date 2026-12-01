@@ -1,0 +1,22 @@
+{% extends "screening/layout.html" %}
+{% load custom_filters %}
+
+{% block title %}刪除紀錄｜聽伴{% endblock %}
+
+{% block body %}
+{# Spec #794 (the #795 mockup as the owner picked it): the title, which record as its 我的紀錄 row in a grey box, and the two buttons, centred; no lead and no lines about undoing or the trend chart. #}
+{% with definition=submission.questionnaire.definition %}
+{% capture bird_title %}確定要刪除 {{ when }} 的「{{ definition.topic }}」紀錄嗎？{% endcapture %}
+{% include "screening/bird_dialogue.html" with title=bird_title %}
+<div class="tip-box">
+    <p class="mb-0"><strong>{{ definition.topic }}（{{ submission.questionnaire.questionnaire_name }}）</strong></p>
+    <p class="mb-0"><strong>{{ when }}</strong></p>
+    <p class="mb-0 flex flex-wrap gap-x-3">{% include submission.result.row_template %}</p>
+</div>
+{% endwith %}
+<form method="post" class="flex flex-wrap justify-center gap-4 mt-6">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger btn-lg">確定刪除</button>
+    <a class="btn btn-outline-primary btn-lg" href="{% url 'result' submission.id %}">取消</a>
+</form>
+{% endblock %}
