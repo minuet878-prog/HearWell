@@ -131,6 +131,11 @@ def type_audiogram_date(main, year, month, day):
     main.get_by_label("日", exact=True).fill(day)
 
 
+# The page's timed animations: not the reading progress line's (spec #812 G5, ADR 0091), which
+# follows the scroll rather than the clock, never ends, and stays with reduced motion.
+TIMED_ANIMATIONS = "document.getAnimations().filter(a => !(a.timeline instanceof ScrollTimeline))"
+
+
 def wait_until(page, expression, arg=None, timeout=30_000, polling=None):
     """page.wait_for_function, polled from here: Playwright polls it in the page with eval, which
     the site's Content-Security-Policy refuses (security check 2026-11-19), so any wait not true
@@ -6309,7 +6314,7 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
         with self.saving_artifacts():
             self.page.goto(f"{self.live_server_url}/")
             expect(self.page.get_by_role("banner")).to_be_visible()
-            self.assertEqual(self.page.evaluate("document.getAnimations().length"), 0)
+            self.assertEqual(self.page.evaluate(f"{TIMED_ANIMATIONS}.length"), 0)
 
     # Spec #741 acceptance 54 (#758; ADR 0006, 0028, 0077): with reduced motion nothing on the
     # redesigned pages moves, scrolled through to the foot and with every 照顧旅程 step opened:
@@ -6318,7 +6323,7 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
     # reaching the assessment threshold and my guide opened: the home page has its hero card at
     # the 身障鑑定 answer card and its tiles, the result 和上一次比, and 紀錄 its trend chart.
     STILL_PAGE = """() => ({
-        animations: document.getAnimations().map(a => a.animationName ?? a.transitionProperty),
+        animations: TIMED_ANIMATIONS.map(a => a.animationName ?? a.transitionProperty),
         fading: [...new Set([...document.querySelectorAll('*')]
             .filter(e => getComputedStyle(e).transitionDuration.split(',')
                 .some(d => parseFloat(d) > 0))
@@ -6327,7 +6332,7 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
             .filter(n => !n.hasAttribute('data-count-done')
                          || getComputedStyle(n, '::after').content !== 'none')
             .map(n => n.textContent),
-    })"""
+    })""".replace("TIMED_ANIMATIONS", TIMED_ANIMATIONS)
 
     def test_reduced_motion_nothing_moves_on_the_redesigned_pages(self):
         self.submission(self.hhie_s, [4] * 5 + [0] * 5)
@@ -6824,7 +6829,7 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
                 },
             )
             # No ripple, and nothing else animates either.
-            self.assertEqual(self.page.evaluate("document.getAnimations().length"), 0)
+            self.assertEqual(self.page.evaluate(f"{TIMED_ANIMATIONS}.length"), 0)
             self.page.mouse.move(0, 0)
             self.page.mouse.up()
 
@@ -9962,10 +9967,10 @@ class PlayInViewTest(SavesFailureArtifacts, ScrollHelpersOnAPhone, StaticLiveSer
         self.open("/guide", motion="reduce")
         with self.saving_artifacts():
             expect(self.main().locator(self.STOP)).to_have_count(1)
-            self.assertEqual(self.page.evaluate("document.getAnimations().length"), 0)
+            self.assertEqual(self.page.evaluate(f"{TIMED_ANIMATIONS}.length"), 0)
             self.page.goto(f"{self.live_server_url}/")
             expect(self.page.locator(self.JOURNEY)).to_be_attached()
-            self.assertEqual(self.page.evaluate("document.getAnimations().length"), 0)
+            self.assertEqual(self.page.evaluate(f"{TIMED_ANIMATIONS}.length"), 0)
             expect(self.page.locator(self.TICK).first).to_have_css("stroke-dashoffset", "0px")
 
     # #338 acceptance 11 (this ticket's part): without JavaScript nothing waits for the screen:
@@ -10431,7 +10436,7 @@ class JumpHighlightTest(SavesFailureArtifacts, ScrollHelpersOnAPhone, StaticLive
                     samples = self.samples()
                     self.assert_lights(samples, reduced=motion == "reduce")
                     if motion == "reduce":
-                        self.assertEqual(self.page.evaluate("document.getAnimations().length"), 0)
+                        self.assertEqual(self.page.evaluate(f"{TIMED_ANIMATIONS}.length"), 0)
 
     # Acceptance 14: the family page's topics from the shared report light up whole. #469: the
     # zone's list has no jump links left; 陪伴配戴助聽器 is a fold that lights as one (on the
@@ -12289,7 +12294,7 @@ class SpeechBananaEarTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServe
             self.main().get_by_role("button", name=self.GROUP_5).click()
             wait_until(
                 self.page,
-                "document.documentElement.getAnimations({ subtree: true }).length === 0",
+                f"{TIMED_ANIMATIONS}.length === 0",
             )
             result = self.main().get_by_role("status")
             sentences = result.text_content()
