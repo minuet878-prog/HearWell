@@ -175,7 +175,24 @@
     }
   }
 
-  /* The card is its own container: at normal sizes nothing wraps, as the body may shrink. */
+  /* A card that cannot be pressed yet (比較聽力圖 with one audiogram): greyed, no arrow, and the
+     line under the title says why. */
+  .link-card.link-card-off,
+  .link-card.link-card-off:hover,
+  .link-card.link-card-off:active {
+    border-color: var(--color-line);
+    background-color: var(--color-pearl);
+  }
+
+  .link-card-off .link-card-title {
+    color: var(--color-muted);
+  }
+
+  .link-card-off .action-card-icon svg {
+    stroke: var(--color-border-strong);
+  }
+
+    /* The card is its own container: at normal sizes nothing wraps, as the body may shrink. */
   .action-card {
     container-type: inline-size;
     flex-wrap: wrap;
@@ -272,6 +289,11 @@
 
   .empty-state p {
     margin: 0.25rem 0 1rem;
+  }
+
+  /* No sentence under the title (我的紀錄): the button keeps the sentence's gap. */
+  .empty-state .h4 + .btn {
+    margin-top: 1rem;
   }
 
   /* Login and register forms */

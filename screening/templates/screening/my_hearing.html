@@ -55,7 +55,8 @@
         {% endwith %}
         {% endif %}
         {% if not submissions %}
-        {% include "screening/empty_state.html" with icon="records" title="還沒有紀錄" button="去做問卷" href=first_questionnaire_href %}
+        {# As wide as the audiogram tab's buttons, so switching tabs keeps the width. #}
+        <div class="band-tile-narrow">{% include "screening/empty_state.html" with icon="records" title="還沒有紀錄" button="去做問卷" href=first_questionnaire_href %}</div>
         {% endif %}
     </div>
 </section>

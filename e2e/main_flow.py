@@ -4722,7 +4722,7 @@ class BottomTabsTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
             with self.saving_artifacts():
                 self.page.goto(f"{self.live_server_url}/audiograms")
                 self.page.wait_for_load_state("load")
-                card = self.main().locator(".link-card")
+                card = self.main().locator(".audiogram-card")
                 thumbnail = card.locator(".audiogram-thumbnail")
                 date_text = card.locator(".link-card-body strong")
                 with self.subTest(width=width, text="normal"):
@@ -17703,6 +17703,17 @@ class EmptyStatesT648Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServe
                         self.double_text(on=False)
                         self.assertGreaterEqual(solid.bounding_box()["height"], 44, path)
 
+    def test_the_button_keeps_its_gap_and_width_without_a_sentence(self):
+        # 我的紀錄 has no sentence: the button had stuck to the title and spanned the tile.
+        with self.saving_artifacts():
+            self.open("/audiograms", (1280, 900))
+            narrow = self.main().get_by_role("link", name="記錄聽力圖").bounding_box()["width"]
+            self.open("/my_hearing", (1280, 900))
+            title = self.main().get_by_role("heading", name="還沒有紀錄").bounding_box()
+            button = self.main().get_by_role("link", name="去做問卷").bounding_box()
+            self.assertGreaterEqual(button["y"] - (title["y"] + title["height"]), 16)
+            self.assertAlmostEqual(button["width"], narrow, delta=1)
+
 
 class LastResultT649Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTestCase):
     """#649 (spec #644 Q1, acceptance 38): the catalogue's cards, the recommended one too, say
@@ -17984,7 +17995,7 @@ class AppleHearingTestImportTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLi
     def test_imports_a_pdf_and_opens_its_audiogram(self):
         self.open("/audiograms", size=(320, 640))
         with self.saving_artifacts():
-            self.main().get_by_role("link", name="從 iPhone 匯入", exact=True).click()
+            self.main().get_by_role("link", name=re.compile("^從 iPhone 匯入")).click()
             expect(self.main().get_by_role("heading", level=1)).to_have_text("從 iPhone 匯入")
             self.assert_fits_a_phone_at_double_text_size("import steps")
             self.double_text(on=False)
