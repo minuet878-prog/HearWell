@@ -15118,6 +15118,11 @@ class ScreeningAnsweringT463Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLi
                     choice = self.main().locator("div.choice-group label").first
                     self.assertEqual(self.style(choice, "borderTopColor"), self.EDGE)
                     choice.locator("input").check()
+                    # Read once the fill from the left has played (#816, spec #812 F4b).
+                    choice.evaluate(
+                        "el => Promise.all(el.getAnimations({ subtree: true })"
+                        ".map((a) => a.finished))"
+                    )
                     # #755 (canvas ProAnswer), and the wizard's too since #759: chosen is the
                     # soft blue with a double blue edge, the headings' dark words and a tick.
                     self.assertEqual(self.style(choice, "borderTopColor"), "rgb(0, 102, 204)")
@@ -18449,6 +18454,230 @@ class BirdAndHeroCardTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServe
                             self.assertLessEqual(box["x"] + box["width"], 320, words)
                             cut = element.evaluate("el => el.scrollWidth - el.clientWidth")
                             self.assertLessEqual(cut, 0, words)
+
+
+class ChoiceFillTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
+    """Spec #812 F4b (#816, acceptance 17-21): on both answer pages the answer just chosen fills
+    from the left (0.3 s) and draws its round tick (0.25 s); one already chosen when the page
+    shows just is, and with reduced motion nothing plays."""
+
+    fixtures = ("questions_fixture.json",)
+    WHITE = "rgb(255, 255, 255)"
+    CLEAR = "rgba(0, 0, 0, 0)"
+    BRAND_SELECTED = "rgb(230, 240, 251)"
+    PRIMARY = "rgb(0, 102, 204)"
+    # [name, on the answer or its tick, length, wait] in milliseconds.
+    FILL = ("choice-fill", "", 300, 0)
+    TICK = ("choice-tick", "::after", 250, 100)
+    # Every answer animation that starts, from the page's first frame, so none is missed however
+    # slow the run: which answer, and the FILL / TICK facts above.
+    RECORD = """
+        window.choiceAnimations = [];
+        document.addEventListener("animationstart", (event) => {
+            if (!event.animationName.startsWith("choice-")) return;
+            const animation = event.target.getAnimations({ subtree: true })
+                .find((a) => a.animationName === event.animationName);
+            const timing = animation.effect.getTiming();
+            window.choiceAnimations.push([event.target.textContent.trim(), event.animationName,
+                event.pseudoElement, timing.duration, timing.delay]);
+        }, true);
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.playwright = sync_playwright().start()
+        cls.browser = cls.playwright.chromium.launch()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.playwright.stop()
+        super().tearDownClass()
+
+    def setUp(self):
+        self.client.force_login(consented_user(username="choice_fill_e2e"))
+        self.cookie = {
+            "name": settings.SESSION_COOKIE_NAME,
+            "value": self.client.cookies[settings.SESSION_COOKIE_NAME].value,
+            "url": self.live_server_url,
+        }
+
+    def open(self, code, reduced_motion="no-preference"):
+        self.context = self.browser.new_context(
+            **self.playwright.devices["Pixel 7"], reduced_motion=reduced_motion
+        )
+        self.context.add_cookies([self.cookie])
+        self.context.add_init_script(self.RECORD)
+        self.context.tracing.start(screenshots=True, snapshots=True)
+        self.page = self.context.new_page()
+        self.addCleanup(self.context.close)
+        questionnaire = Questionnaire.objects.get(code=code)
+        self.page.goto(f"{self.live_server_url}/questionnaire/{questionnaire.pk}")
+
+    def open_form_back_with_errors(self, reduced_motion="no-preference"):
+        """The general answer page, the Django form: sent with only the hearing aid question and
+        question 1 answered, it comes back with those two chosen and the rest asked for."""
+        self.open("hhie-s", reduced_motion)
+        expect(self.main().locator(".answer-app").get_by_role("group")).to_be_visible()
+        with self.page.expect_navigation():
+            self.page.evaluate(
+                """() => {
+                    const form = document.getElementById("answer-form");
+                    form.querySelector("#question-hearing-aid input[value=False]").checked = true;
+                    form.querySelector("#question-1 input[value='2']").checked = true;
+                    form.submit();
+                }"""
+            )
+        expect(self.page.locator("#error-summary")).to_be_visible()
+        return self.main().locator("#answer-form")
+
+    def played(self):
+        """The answer animations started since the last call."""
+        return self.page.evaluate(
+            "() => window.choiceAnimations.splice(0, window.choiceAnimations.length)"
+        )
+
+    def choice(self, group, text):
+        return group.locator("div.choice-group label").filter(
+            has=self.page.get_by_label(text, exact=True)
+        )
+
+    def look(self, label):
+        """The answer's background and edge, and its tick's colour, picture and size."""
+        return label.evaluate(
+            """el => {
+                const box = getComputedStyle(el);
+                const tick = getComputedStyle(el, "::after");
+                return [box.backgroundColor, box.backgroundImage, box.boxShadow,
+                    tick.backgroundColor, tick.backgroundImage, tick.backgroundSize];
+            }"""
+        )
+
+    def chosen_look(self):
+        """Chosen as it is with nothing moving (#759): soft blue, a double blue edge, and the
+        solid blue round tick at 1rem."""
+        check = self.page.evaluate(
+            "getComputedStyle(document.documentElement).getPropertyValue('--icon-check')"
+        )
+        return [
+            self.BRAND_SELECTED,
+            "none",
+            f"{self.PRIMARY} 0px 0px 0px 2px inset",
+            self.PRIMARY,
+            check.strip(),
+            "18px auto",
+        ]
+
+    def assert_fills(self, group, text):
+        """The answer text just chosen plays the fill and the tick, nothing else plays, and it
+        comes to rest exactly as chosen looks."""
+        label = self.choice(group, text)
+        expect(label.get_by_role("radio")).to_be_checked()
+        wait_until(self.page, "window.choiceAnimations.length >= 2")
+        self.assertEqual(sorted(self.played()), sorted([[text, *self.FILL], [text, *self.TICK]]))
+        label.evaluate(
+            "el => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished))"
+        )
+        expect(label).not_to_have_class(re.compile(r"\bis-just-chosen\b"))
+        self.assertEqual(self.look(label), self.chosen_look())
+        self.assertEqual(self.played(), [])
+
+    def assert_plain(self, label):
+        """Not chosen, and not moving: white, with only the tick's empty room."""
+        self.assertEqual(label.evaluate("el => el.getAnimations({ subtree: true }).length"), 0)
+        look = self.look(label)
+        self.assertEqual(
+            [look[0], look[1], look[3], look[4]], [self.WHITE, "none", self.CLEAR, "none"]
+        )
+
+    # Acceptance 17, 18, 19 on the React page, which every questionnaire is answered on.
+    def test_react_page_fills_the_answer_just_chosen_only(self):
+        self.open("hhie-s")
+        with self.saving_artifacts():
+            app = self.main().locator(".answer-app")
+            group = app.get_by_role("group")
+            expect(group).to_contain_text("有沒有戴助聽器")
+            self.page.wait_for_timeout(500)
+            self.assertEqual(self.played(), [])
+            group.get_by_label("沒戴").check()
+            self.assert_fills(group, "沒戴")
+            # 18: another answer plays; the one before is plain white at once.
+            group.get_by_label("有戴").check()
+            self.assert_plain(self.choice(group, "沒戴"))
+            self.assert_fills(group, "有戴")
+            self.next()
+            self.question(1).get_by_label("有時").check()
+            self.assert_fills(self.question(1), "有時")
+            # 19: back on a question already answered, and forward again, the answers just are.
+            self.main().get_by_role("button", name="上一題").click()
+            expect(app.get_by_role("group").get_by_label("有戴")).to_be_checked()
+            self.next()
+            expect(self.question(1).get_by_label("有時")).to_be_checked()
+            self.page.wait_for_timeout(500)
+            self.assertEqual(self.played(), [])
+            self.assertEqual(self.look(self.choice(self.question(1), "有時")), self.chosen_look())
+            # 19: a draft carried on is chosen as it was left.
+            self.page.reload()
+            self.main().get_by_role("button", name="接著答").click()
+            expect(self.question(1).get_by_label("有時")).to_be_checked()
+            self.page.wait_for_timeout(500)
+            self.assertEqual(self.played(), [])
+
+    # Acceptance 17 and 21 on IOI-HA: the arrow keys choose as a tap does, and the radio is still
+    # the chosen one for screen readers.
+    def test_ioi_ha_fills_when_chosen_by_tap_or_keyboard(self):
+        self.open("ioi-ha")
+        with self.saving_artifacts():
+            group = self.main().locator(".answer-app").get_by_role("group")
+            expect(group).to_contain_text("第 1 題，共 7 題")
+            radios = group.get_by_role("radio")
+            labels = group.locator("div.choice-group label")
+            first, second = labels.nth(0).inner_text().strip(), labels.nth(1).inner_text().strip()
+            radios.first.check()
+            self.assert_fills(group, first)
+            radios.first.focus()
+            self.page.keyboard.press("ArrowDown")
+            expect(radios.nth(1)).to_be_checked()
+            expect(radios.nth(1)).to_be_focused()
+            self.assert_fills(group, second)
+            self.assert_plain(labels.nth(0))
+
+    # Acceptance 17, 18, 19 and 21 on the general answer page, the Django form back with errors.
+    def test_form_back_with_errors_fills_only_what_is_chosen_there(self):
+        form = self.open_form_back_with_errors()
+        with self.saving_artifacts():
+            first = form.locator("#question-1")
+            expect(first.get_by_label("有時")).to_be_checked()
+            self.page.wait_for_timeout(500)
+            self.assertEqual(self.played(), [])
+            self.assertEqual(self.look(self.choice(first, "有時")), self.chosen_look())
+            first.get_by_label("常常").check()
+            self.assert_plain(self.choice(first, "有時"))
+            self.assert_fills(first, "常常")
+            second = form.locator("#question-2")
+            second.get_by_label("常常").check()
+            self.assert_fills(second, "常常")
+            self.page.keyboard.press("ArrowDown")
+            expect(second.get_by_label("有時")).to_be_checked()
+            self.assert_fills(second, "有時")
+
+    # Acceptance 20: with reduced motion the answer is simply chosen, on both pages.
+    def test_reduced_motion_simply_chooses(self):
+        for page in ("React page", "Django form"):
+            with self.subTest(page):
+                if page == "React page":
+                    self.open("hhie-s", reduced_motion="reduce")
+                    group = self.main().locator(".answer-app").get_by_role("group")
+                    expect(group).to_contain_text("有沒有戴助聽器")
+                    text = "沒戴"
+                else:
+                    group = self.open_form_back_with_errors("reduce").locator("#question-2")
+                    text = "常常"
+                group.get_by_label(text).check()
+                self.assertEqual(self.look(self.choice(group, text)), self.chosen_look())
+                self.page.wait_for_timeout(500)
+                self.assertEqual(self.played(), [])
 
 
 class GlowFadeTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTestCase):
