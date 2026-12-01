@@ -3,6 +3,7 @@
 // into one module request while keeping each underlying module independently testable.
 import { setUpBackToTop } from "./back-to-top.js";
 import { setUpChoiceFill } from "./choice-fill.js";
+import { markFieldErrors } from "./field-shake.js";
 import { setUpPlayInView } from "./in-view.js";
 import { setUpJumpHighlight } from "./jump-highlight.js";
 import { setUpPageGlow } from "./page-glow.js";
@@ -17,6 +18,8 @@ import { setUpTabBar } from "./tab-bar.js";
 // Each on its own: one that stops with an error leaves the others working. Play-in-view first,
 // as the page's entrance animations hold their first frame until it takes over.
 const helpers = [
+  // Marks the fields with errors for play-in-view, so it has to come before it.
+  () => markFieldErrors(document),
   setUpPlayInView,
   setUpPwaNav,
   () => setUpPageGlow(window),
