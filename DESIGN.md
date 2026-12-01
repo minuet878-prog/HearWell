@@ -86,14 +86,14 @@
 ## 3. 字體與字級
 
 - 字體：`--font-sans`，Noto Sans TC 自己的主機提供（ADR 0014），不接外部字型 CDN。
-- 字重以 **400 和 700** 為主（ADR 0080），不用細體。展廊改版後色帶大標題（`.band-display`、`.hero-card-title` 等）用了 600，跟 ADR 0080 不一致，待本人決定（見文末「待決」）。
+- 字重只有 **400 和 700**（ADR 0080），不用細體，也不用 500／600：網站只載入這兩個字重，寫 600 瀏覽器也是顯示 700。
 - 色帶大標題可以加 `letter-spacing: -0.02em`；內文不調字距。
 - 根字級 112.5%：**1rem = 18px**。一律用 `rem`，不用 `px`（CODING_STANDARDS 16）。
 
 | 層級 | 變數 | 大小 | 字重 |
 |---|---|---|---|
-| 色帶大標題（`.band-display`、`.hero-card-title`） | `band-tiles.css` | 2.2222rem（40px） | 600 |
-| 色帶段落標題（`.band-section-title`） | `band-tiles.css` | 1.7778rem（32px） | 600 |
+| 色帶大標題（`.band-display`、`.hero-card-title`） | `band-tiles.css` | 2.2222rem（40px） | 700 |
+| 色帶段落標題（`.band-section-title`） | `band-tiles.css` | 1.7778rem（32px） | 700 |
 | 頁面標題 | `--text-page-title` | 1.5556rem（28px） | 700 |
 | 段落標題 | `--text-section-title` | 1.2222rem（22px） | 700 |
 | 小標 | `--text-subhead` | 1.2rem | 700 |
@@ -203,7 +203,3 @@
 
 常用一句話提示：
 > 照 DESIGN.md 和 base.css 的變數做，長輩優先的可讀性；滿版色帶深淺交錯、介面不加陰影；主色只用 `--color-primary`，分級色只用在分級，一頁一顆主要按鈕。
-
-## 待決
-
-- **字重 600**：ADR 0080 只允許 400／700，但展廊改版的色帶大標題用了 600（`band-tiles.css`、`tools-and-hero.css` 約 36 處）。要嘛改回 700，要嘛修 ADR 0080 允許大標題用 600。

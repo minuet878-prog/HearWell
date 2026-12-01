@@ -17,7 +17,7 @@
     border-radius: var(--radius-pill);
     background-color: rgba(255, 255, 255, 0.12);
     color: #fff;
-    font-weight: 600;
+    font-weight: 700;
   }
 
   .simulator-chip[aria-pressed="true"] {
@@ -572,7 +572,7 @@
     margin: 0;
     color: var(--color-muted);
     font-size: 1.0556rem;
-    font-weight: 600;
+    font-weight: 700;
     overflow-wrap: anywhere;
   }
 
@@ -580,7 +580,7 @@
     margin: 0;
     color: var(--color-heading);
     font-size: 1.2222rem;
-    font-weight: 600;
+    font-weight: 700;
     line-height: 1.35;
     letter-spacing: -0.01em;
     overflow-wrap: anywhere;
@@ -610,7 +610,7 @@
   .hero-card-title {
     color: #fff;
     font-size: 2.2222rem;
-    font-weight: 600;
+    font-weight: 700;
     line-height: 1.15;
     letter-spacing: -0.02em;
   }
@@ -679,7 +679,7 @@
     border-radius: var(--radius-badge);
     background-color: #fff;
     color: var(--color-ink-80);
-    font-weight: 600;
+    font-weight: 700;
   }
 
   .hero-chip svg,
