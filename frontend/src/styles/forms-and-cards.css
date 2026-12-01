@@ -382,7 +382,7 @@
     border-radius: var(--radius-large);
     background-color: #fff;
     font-size: 1.25rem;
-    font-weight: 600;
+    font-weight: 700;
     color: var(--color-heading);
     cursor: pointer;
   }
@@ -1082,7 +1082,7 @@
     border-radius: var(--radius-large);
     background-color: #fff;
     color: var(--color-heading);
-    font-weight: 600;
+    font-weight: 700;
   }
 
   .icon-list svg {
