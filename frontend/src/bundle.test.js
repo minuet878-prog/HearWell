@@ -8,7 +8,10 @@ import { expect, it } from "vitest";
 const LIMIT = 80 * 1024;
 // Before the migration every page loaded the framework CSS (22,970 bytes) and the old
 // styles.css (5,489 bytes), measured brotli in the same way as below (#124).
-const CSS_LIMIT = 22_970 + 5_489;
+// Spec #812 (the owner, 2026-12-01): the scroll-linked glow, press feedback and entrance motion
+// may add up to 1.5 KB; once all its tickets are in, this is cut to what they actually add.
+const MOTION_812 = 1_536;
+const CSS_LIMIT = 22_970 + 5_489 + MOTION_812;
 // Until #181 every page also loaded Google Fonts' Noto Sans TC stylesheet, 20,405 bytes measured
 // the same way; its @font-face rules now ship inside site.css (ADR 0014).
 const FONT_CSS_LIMIT = 20_405;
