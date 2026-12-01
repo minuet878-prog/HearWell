@@ -176,7 +176,7 @@
     a.journey-tile,
     .home-doors > li > .link-card.home-door { transition: none; }
     a.journey-tile:is(:hover, :active),
-    .home-doors > li > .link-card.home-door:hover { transform: none; box-shadow: none; }
+    .home-doors > li > .link-card.home-door:is(:hover, :active) { transform: none; box-shadow: none; }
   }
 
   .journey {
