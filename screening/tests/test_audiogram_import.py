@@ -245,9 +245,15 @@ class ImportEntryTests(TestCase):
         return found[0]
 
     def test_the_audiogram_list(self):
+        # A card under 記錄聽力圖 since the owner's pick B (mockup-audiogram-actions.html).
         content = self.client.get(reverse("audiogram_list")).content.decode()
-        button = self._after_record(content, reverse("audiogram_new"))
-        self.assertIn('class="btn btn-outline-primary btn-lg w-full mt-3"', button)
+        start = content.index(f'href="{reverse("audiogram_new")}"')
+        card = re.search(
+            r'<a class="link-card action-card" ' + re.escape(self.IMPORT) + r">(.*?)</a>",
+            content[start:],
+            re.S,
+        )
+        self.assertIn('<span class="link-card-title">從 iPhone 匯入</span>', card[1])
 
     def test_the_guide_without_records(self):
         content = self.client.get(reverse("guide")).content.decode()
