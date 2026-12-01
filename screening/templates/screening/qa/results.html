@@ -1,17 +1,18 @@
 {% extends "screening/layout.html" %}
 
-{% block title %}打字問的結果｜聽伴{% endblock %}
+{% block title %}{% if faqs %}這是我找到的回答{% else %}沒有找到相符的題目{% endif %}｜聽伴{% endblock %}
 
 {% block main_class %}band-page{% endblock %}
 {% block body %}
-{# #399 (spec #396, prototype #373 B): the questions a typed question matched, from the session; the question itself is not kept. Bands as the Q&A home's; the title alone, no lead (the owner, 2026-12-01). #}
+{# #399 (spec #396, prototype #373 B): the questions a typed question matched, from the session; the question itself is not kept. Bands as the Q&A home's; the title alone, no lead, and 沒有找到相符的題目 when nothing matched (the owner, 2026-12-01). #}
 <div class="band-tile band-tile-first band-tile-center">
 <div class="band-tile-in">
-{% include "screening/bird_dialogue.html" with title="這是我找到的回答" %}
 {% if faqs %}
+{% include "screening/bird_dialogue.html" with title="這是我找到的回答" %}
 <p class="mb-0">找到 {{ faqs|length }} 題可能相關，點題目看答案。</p>
 {% else %}
-<p class="mb-0">沒有找到相符的題目，我們會參考您的問題補充。可以換個說法再試，或從下面的主題找。</p>
+{% include "screening/bird_dialogue.html" with title="沒有找到相符的題目" %}
+<p class="mb-0">我們會參考您的問題補充。可以換個說法再試，或從下面的主題找。</p>
 {% endif %}
 </div>
 </div>
