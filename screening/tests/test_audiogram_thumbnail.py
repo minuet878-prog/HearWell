@@ -124,7 +124,7 @@ class ThumbnailListTests(TestCase):
     # 1
     def test_each_card_has_a_hidden_thumbnail(self):
         self._audiogram(self.user)
-        [card] = test_layout._cards(self._main())
+        [card] = [c for c in test_layout._cards(self._main()) if "audiogram-card" in c]
         self.assertEqual(card.count("<a"), 1)
         self.assertRegex(card, r'<svg class="audiogram-thumbnail"[^>]*aria-hidden="true"')
         self.assertEqual(card.count("<polyline"), 2)
@@ -154,7 +154,7 @@ class ThumbnailListTests(TestCase):
     # 8
     def test_each_ear_on_its_own_line(self):
         self._audiogram(self.user)
-        [card] = test_layout._cards(self._main())
+        [card] = [c for c in test_layout._cards(self._main()) if "audiogram-card" in c]
         # Each ear starts its own block; the text after each marker begins with that ear.
         lines = card.split('<span class="audiogram-ear">')[1:]
         self.assertEqual(len(lines), 2)

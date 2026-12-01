@@ -46,7 +46,7 @@
     background-color: var(--color-normal-bg);
     color: var(--color-normal);
     font-size: 1rem;
-    font-weight: 600;
+    font-weight: 700;
   }
 
   .result-saved svg {
@@ -181,7 +181,7 @@
   .score-ruler-you {
     flex: none;
     color: var(--color-heading);
-    font-weight: 600;
+    font-weight: 700;
     white-space: nowrap;
   }
 
@@ -246,7 +246,7 @@
 
   .score-ruler-names .is-current {
     color: var(--color-heading);
-    font-weight: 600;
+    font-weight: 700;
   }
 
   .score-ruler-names > span {

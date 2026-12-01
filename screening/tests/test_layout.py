@@ -162,8 +162,12 @@ class LayoutTests(TestCase):
     def test_audiogram_degree_badges(self):
         full, empty = self._hearing_audiograms()
         cards = _cards(self._get(reverse("audiogram_list")))
-        full_card = next(c for c in cards if reverse("audiogram_detail", args=[full.pk]) in c)
-        empty_card = next(c for c in cards if reverse("audiogram_detail", args=[empty.pk]) in c)
+        full_card = next(
+            c for c in cards if f'href="{reverse("audiogram_detail", args=[full.pk])}"' in c
+        )
+        empty_card = next(
+            c for c in cards if f'href="{reverse("audiogram_detail", args=[empty.pk])}"' in c
+        )
         self.assertEqual(BADGE.findall(full_card), [("severe", "中重度"), ("normal", "正常")])
         self.assertEqual(BADGE.findall(empty_card), [("unknown", "資料不足")] * 2)
 
