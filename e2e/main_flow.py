@@ -19383,3 +19383,169 @@ class ReadingProgressTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestC
             expect(self.line()).to_be_visible()
             self.page.emulate_media(media="print")
             expect(self.line()).to_be_hidden()
+
+
+class DoneTickTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
+    """#817 (spec #812 F6, acceptance 22-26): a copy button's ✓ 已複製 and IOI-HA's ✓ 已送出
+    turn green over 0.25 s while the tick draws itself in 0.25 s; the green 做完了 strip draws its
+    tick once in 0.3 s as the page shows. The words, their timing and what is read out stay;
+    with reduced motion the green and the whole tick are simply there."""
+
+    fixtures = ("questions_fixture.json",)
+    GREEN = "rgb(20, 87, 60)"  # --color-normal, the success green
+    # Each done moment that starts, kept for the tab so the strip on the next page adds to it:
+    # [where, what, milliseconds].
+    RECORD = """
+        const record = (entry) => {
+            const all = JSON.parse(sessionStorage.getItem("doneTicks") || "[]");
+            sessionStorage.setItem("doneTicks", JSON.stringify([...all, entry]));
+        };
+        const where = (el) => el.closest(".btn, .result-saved")?.textContent.trim();
+        document.addEventListener("animationstart", (event) => {
+            if (event.animationName !== "tick-draw") return;
+            const animation = event.target.getAnimations()
+                .find((a) => a.animationName === "tick-draw");
+            record([where(event.target), "tick-draw", animation.effect.getTiming().duration]);
+        }, true);
+        document.addEventListener("transitionrun", (event) => {
+            if (event.propertyName !== "background-color") return;
+            if (!event.target.matches(".is-copied, .is-sent")) return;
+            const transition = event.target.getAnimations()
+                .find((a) => a.transitionProperty === "background-color");
+            record([where(event.target), "green", transition.effect.getTiming().duration]);
+        }, true);
+    """
+    PLAYED = "JSON.parse(sessionStorage.getItem('doneTicks') || '[]')"
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.playwright = sync_playwright().start()
+        cls.browser = cls.playwright.chromium.launch()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.playwright.stop()
+        super().tearDownClass()
+
+    def open(self, path, reduced_motion="no-preference"):
+        user = consented_user(username="done_tick_e2e")
+        ReportShare.objects.create(user=user)
+        self.client.force_login(user)
+        self.context = self.browser.new_context(
+            **self.playwright.devices["Pixel 7"], reduced_motion=reduced_motion
+        )
+        self.context.add_cookies(
+            [
+                {
+                    "name": settings.SESSION_COOKIE_NAME,
+                    "value": self.client.cookies[settings.SESSION_COOKIE_NAME].value,
+                    "url": self.live_server_url,
+                }
+            ]
+        )
+        self.context.grant_permissions(
+            ["clipboard-read", "clipboard-write"], origin=self.live_server_url
+        )
+        self.context.add_init_script(self.RECORD)
+        self.context.tracing.start(screenshots=True, snapshots=True)
+        self.page = self.context.new_page()
+        self.addCleanup(self.context.close)
+        self.page.goto(f"{self.live_server_url}{path}")
+
+    def played(self):
+        return self.page.evaluate(self.PLAYED)
+
+    def assert_done(self, done):
+        """Green with white words (a button), and its tick whole once nothing moves."""
+        done.evaluate(
+            "el => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished))"
+        )
+        if "btn" in done.get_attribute("class"):
+            expect(done).to_have_css("background-color", self.GREEN)
+            expect(done).to_have_css("color", "rgb(255, 255, 255)")
+        tick = done.locator("svg")
+        expect(tick).to_be_visible()
+        self.assertEqual(tick.evaluate("el => getComputedStyle(el).strokeDashoffset"), "0px")
+
+    def copy_buttons(self):
+        return [
+            ("複製連結", self.main().locator("#copy-link")),
+            ("複製信箱", self.page.locator(".site-footer [data-copy]")),
+        ]
+
+    def send_ioi_ha(self):
+        """Answers IOI-HA and sends it: ✓ 已送出, said, then the result page's 做完了 strip."""
+        ioi_ha = Questionnaire.objects.get(code="ioi-ha")
+        self.page.goto(f"{self.live_server_url}/questionnaire/{ioi_ha.pk}")
+        app = self.main().locator(".answer-app")
+        for number in range(1, 8):
+            group = app.get_by_role("group")
+            expect(group).to_contain_text(f"第 {number} 題，共 7 題")
+            group.get_by_role("radio").first.check()
+            if number < 7:
+                self.next()
+        self.main().get_by_role("button", name="送出").click()
+        expect(self.main().get_by_role("button", name="已送出")).to_be_visible()
+        expect(app.get_by_role("status")).to_have_text("已送出")
+        expect(self.page).to_have_url(re.compile(r"/submission/\d+$"))
+        strip = self.main().locator(".result-saved")
+        expect(strip).to_have_text("做完了，已存到我的紀錄。")
+        expect(strip).to_have_attribute("role", "status")
+        return strip
+
+    # Acceptance 22 and 26: each copy button turns green over 0.25 s and draws its tick in
+    # 0.25 s; it is named 已複製 as before and goes back after 2 seconds.
+    def test_copy_turns_green_and_draws_its_tick(self):
+        self.open("/share")
+        with self.saving_artifacts():
+            for name, button in self.copy_buttons():
+                with self.subTest(name):
+                    self.click_mid_screen(button)
+                    expect(button).to_have_accessible_name("已複製")
+                    wait_until(self.page, f"{self.PLAYED}.length >= 2")
+                    self.assertEqual(
+                        sorted(self.played()),
+                        [["已複製", "green", 250], ["已複製", "tick-draw", 250]],
+                    )
+                    self.assert_done(button)
+                    expect(button).to_have_accessible_name(name, timeout=3000)
+                    self.page.evaluate("sessionStorage.removeItem('doneTicks')")
+
+    # Acceptance 23, 24 and 26: IOI-HA's 送出 turns green with its tick drawn, then the result
+    # page's 做完了 strip draws its tick once, its words there from the start.
+    def test_ioi_ha_sent_and_the_done_strip_draw_their_ticks(self):
+        self.open("/")
+        with self.saving_artifacts():
+            strip = self.send_ioi_ha()
+            wait_until(self.page, f"{self.PLAYED}.length >= 3")
+            self.assertEqual(
+                sorted(self.played()),
+                [
+                    ["做完了，已存到我的紀錄。", "tick-draw", 300],
+                    ["已送出", "green", 250],
+                    ["已送出", "tick-draw", 250],
+                ],
+            )
+            self.assert_done(strip)
+            self.page.wait_for_timeout(500)
+            self.assertEqual(len(self.played()), 3)
+
+    # Acceptance 25: with reduced motion each is green with its whole tick at once.
+    def test_reduced_motion_is_simply_done(self):
+        self.open("/share", reduced_motion="reduce")
+        with self.saving_artifacts():
+            for name, button in self.copy_buttons():
+                with self.subTest(name):
+                    self.click_mid_screen(button)
+                    expect(button).to_have_accessible_name("已複製")
+                    self.assertEqual(
+                        button.evaluate("el => el.getAnimations({ subtree: true }).length"), 0
+                    )
+                    self.assert_done(button)
+            strip = self.send_ioi_ha()
+            self.assertEqual(strip.evaluate("el => el.getAnimations({ subtree: true }).length"), 0)
+            self.assert_done(strip)
+            self.page.wait_for_timeout(500)
+            self.assertEqual(self.played(), [])
