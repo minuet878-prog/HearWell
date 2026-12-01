@@ -835,7 +835,6 @@
     background-color: #fff;
     color: var(--color-body);
     text-decoration: none;
-    transition: scale 0.1s;
   }
 
   .journey-audiogram:active {

@@ -177,7 +177,9 @@
   @media (prefers-reduced-motion: no-preference) {
     .link-card:active, .btn:not(.btn-link, :disabled):active,
     :is(a.journey-tile, .entry-card, .journey-audiogram, .chapter-tile):active { scale: 0.97; }
-    .link-card :is(.action-card-icon, .questionnaire-icon) { transition: scale 0.1s; }
+    .link-card :is(.action-card-icon, .questionnaire-icon), .journey-audiogram {
+      transition: scale 0.1s;
+    }
     .link-card:active :is(.action-card-icon, .questionnaire-icon) { scale: 1.1; }
   }
 
