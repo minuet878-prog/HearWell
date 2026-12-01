@@ -46,6 +46,15 @@
             document.documentElement.style.setProperty("--glow-x", sessionStorage.getItem("hearwell:glow-x") || "50%");
         } catch (error) {}
     </script>
+    {# #822 (spec #812 D5): arriving from a tab pressed on the page before (switch-slide.js), this page takes part in the fade too, marked before its first paint. #}
+    <script nonce="{{ request.csp_nonce }}">
+        try {
+            if (sessionStorage.getItem("hearwell:tab-fade")) {
+                sessionStorage.removeItem("hearwell:tab-fade");
+                document.documentElement.classList.add("tab-fade");
+            }
+        } catch (error) {}
+    </script>
     {# Smooth scrolling waits for the page and its fonts: a link into a page jumps straight to its section. #}
     <script nonce="{{ request.csp_nonce }}">
         addEventListener("load", () => {
