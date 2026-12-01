@@ -686,7 +686,7 @@
     .band-tile-wide .result-list { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
     .band-tile-wide :is(.band-grid-2, .qa-popular) { grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
     .band-tile-wide .qa-topics { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
-    .band-tile-wide section[aria-labelledby="qa-ask-title"] { max-width: var(--container-content); }
+    .band-tile-wide section[aria-labelledby="qa-ask-title"] { max-width: var(--container-content); margin-inline: auto; }
     .band-tile-wide :is(.band-grid-2, .audiogram-rows) > details { grid-column: 1 / -1; }
     .band-tile-wide :is(p:not(.quiet-links, .report-disclaimer, .report-paper *), .result-reminder) {
       max-width: var(--container-content);
