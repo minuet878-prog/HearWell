@@ -1178,8 +1178,9 @@
      and the mark goes once the tick is drawn. Reduced motion: simply chosen. */
   @media (prefers-reduced-motion: no-preference) {
     :is(.answer-app, #answer-form) div.choice-group label.is-just-chosen:has(input:checked) {
-      background: linear-gradient(var(--color-brand-selected), var(--color-brand-selected)) left /
-        100% 100% no-repeat #fff;
+      background-image: linear-gradient(var(--color-brand-selected), var(--color-brand-selected));
+      background-position: left;
+      background-repeat: no-repeat;
       animation: choice-fill 0.3s ease-out;
     }
 
@@ -1192,9 +1193,14 @@
     }
   }
 
+  /* White under the fill while it grows; the chosen soft blue as soon as it ends. */
   @keyframes choice-fill {
     from {
       background-size: 0% 100%;
+      background-color: #fff;
+    }
+    to {
+      background-color: #fff;
     }
   }
 

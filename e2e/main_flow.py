@@ -15116,6 +15116,11 @@ class ScreeningAnsweringT463Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLi
                     choice = self.main().locator("div.choice-group label").first
                     self.assertEqual(self.style(choice, "borderTopColor"), self.EDGE)
                     choice.locator("input").check()
+                    # Read once the fill from the left has played (#816, spec #812 F4b).
+                    choice.evaluate(
+                        "el => Promise.all(el.getAnimations({ subtree: true })"
+                        ".map((a) => a.finished))"
+                    )
                     # #755 (canvas ProAnswer), and the wizard's too since #759: chosen is the
                     # soft blue with a double blue edge, the headings' dark words and a tick.
                     self.assertEqual(self.style(choice, "borderTopColor"), "rgb(0, 102, 204)")
