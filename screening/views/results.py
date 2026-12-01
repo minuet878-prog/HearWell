@@ -55,9 +55,9 @@ def submission_delete(request, submission_id):
     )
     questionnaire = submission.questionnaire
     # As 我的紀錄's tab of this questionnaire: the time too when another record shares its date.
-    tab = request.user.submissions.defined().filter(questionnaire=questionnaire)
+    same_questionnaire = request.user.submissions.defined().filter(questionnaire=questionnaire)
     moment = timezone.localtime(submission.created_at)
-    if moment.date() in shared_days(tab.values_list("created_at", flat=True)):
+    if moment.date() in shared_days(same_questionnaire.values_list("created_at", flat=True)):
         when = f"{moment:%Y/%m/%d %H:%M}"
     else:
         when = f"{moment:%Y/%m/%d}"
@@ -66,7 +66,7 @@ def submission_delete(request, submission_id):
         name = f"{questionnaire.definition.topic}（{questionnaire.questionnaire_name}）"
         messages.success(request, f"已刪除 {when} 的「{name}」紀錄。")
         # Back to this questionnaire's tab; with none of it left, 我的紀錄 as it opens by itself.
-        if tab.exists():
+        if same_questionnaire.exists():
             return redirect(f"{reverse('my_hearing')}?questionnaire={questionnaire.code}")
         return redirect("my_hearing")
     return render(

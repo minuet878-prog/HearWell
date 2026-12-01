@@ -8183,8 +8183,21 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
                     self.assertGreater(cards.count(), 0)
                     for card in cards.all():
                         with self.subTest(card=card.inner_text()[:10]):
-                            self.assert_list_row(card)
+                            if "link-card-danger" in card.get_attribute("class"):
+                                self.assert_red_list_row(card)
+                            else:
+                                self.assert_list_row(card)
             self.assert_unlined(self.main().get_by_text(THI_SUPPORT_MESSAGE, exact=True))
+
+    def assert_red_list_row(self, card):
+        """A result page's 刪除這筆紀錄 (#797, DESIGN.md's red text exception): a row of the list
+        as the others, its title and arrow red as account settings' 刪除帳號."""
+        self.assertEqual(self.style(card, "backgroundColor"), self.WHITE)
+        self.assertEqual(self.style(card, "boxShadow"), "none")
+        self.assertEqual(self.style(card, "borderBottomColor"), self.LINE)
+        red = "rgb(143, 42, 18)"
+        self.assertEqual(self.style(card.locator(".link-card-title"), "color"), red)
+        self.assertEqual(self.style(card.locator(".link-card-arrow"), "color"), red)
 
     # #316: the 建議您下一步 box on every result page (the home page's since #459 is the 照顧旅程,
     # test_journey_home_card_tiles_and_links); #461 checks the box itself.

@@ -37,8 +37,8 @@
     <span class="link-card-arrow" aria-hidden="true">›</span>
 </a>
 {% endif %}
-{# Spec #794 (the #795 mockup's C, the owner's pick): last, red as account settings' 刪除帳號 row, to this record's confirm page. #}
-<a class="link-card action-card settings-card-danger" href="{% url 'submission_delete' submission.id %}">
+{# Spec #794 (the #795 mockup's C, the owner's pick): last, red as account settings' 刪除帳號 row (its grey line kept), to this record's confirm page. #}
+<a class="link-card action-card link-card-danger" href="{% url 'submission_delete' submission.id %}">
     {% include "screening/action_icon.html" with icon="trash" %}
     <span class="link-card-body"><span class="link-card-title">刪除這筆紀錄</span></span>
     <span class="link-card-arrow" aria-hidden="true">›</span>

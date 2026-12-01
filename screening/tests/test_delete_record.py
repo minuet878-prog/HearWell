@@ -61,6 +61,16 @@ class DeleteRecordTests(TestCase):
         self.assertFalse(Submission.objects.filter(pk=record.pk).exists())
         self.assertFalse(Answer.objects.filter(submission_id=record.pk).exists())
         self.assertContains(response, "已刪除 2026/11/28 的「聽力對生活的影響（HHIE-S）」紀錄。")
+        # Nothing left at all: 我的紀錄's empty state, not an error page.
+        self.assertContains(response, "還沒有紀錄")
+
+    def test_last_of_its_questionnaire_goes_to_records_showing_another(self):
+        self.record(2026, 10, 2, 10, 0, code=ssq12_tw.CODE, scores=[6] * 12)
+        record = self.record(2026, 11, 28, 10, 0)
+        response = self.client.post(reverse("submission_delete", args=[record.id]), follow=True)
+        self.assertRedirects(response, reverse("my_hearing"))
+        self.assertContains(response, "已刪除 2026/11/28 的「聽力對生活的影響（HHIE-S）」紀錄。")
+        self.assertContains(response, "日常聆聽能力（SSQ12-TW）")
 
     def test_same_day_record_shows_time_and_goes_back_to_its_tab(self):
         self.record(2026, 11, 28, 9, 30)
@@ -101,7 +111,7 @@ class DeleteRecordTests(TestCase):
                     r'<a class="link-card action-card[^"]*"[^>]*>.*?</a>', rows.group(1), re.S
                 )
                 last = cards[-1]
-                self.assertIn("settings-card-danger", last)
+                self.assertIn("link-card-danger", last)
                 self.assertIn(f'href="{reverse("submission_delete", args=[record.id])}"', last)
                 self.assertIn('<span class="link-card-title">刪除這筆紀錄</span>', last)
 
@@ -200,8 +210,8 @@ class DeleteRecordTests(TestCase):
         }
         for name, url in pages.items():  # the record is there to begin with
             with self.subTest(before=name):
-                self.assertIn("2026", self.client.get(url).content.decode())
-        self.assertContains(self.client.get(reverse("my_hearing")), "2026/11/28")
+                content = self.client.get(url).content.decode()
+                self.assertTrue("2026/11/28" in content or "2026-11-28" in content)
 
         # Followed, so the 已刪除 message (which names the date) is shown and gone.
         self.client.post(reverse("submission_delete", args=[record.id]), follow=True)
