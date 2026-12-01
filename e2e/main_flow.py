@@ -2386,6 +2386,13 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
                 self.main().get_by_text("看每一題的回答", exact=True).click()
                 expect(self.main().locator(".comparison-items li").first).to_be_visible()
                 self.assert_fits_a_phone_at_double_text_size("SSQ12-TW comparison")
+            with self.subTest(page="delete record confirm"):
+                # Spec #794 acceptance 23 (#797): the confirm page, reached from the result
+                # page's last row.
+                self.page.goto(f"{self.live_server_url}/submission/{hhie_other.pk}")
+                self.main().get_by_role("link", name="刪除這筆紀錄", exact=True).click()
+                expect(self.main().get_by_role("button", name="確定刪除")).to_be_visible()
+                self.assert_fits_a_phone_at_double_text_size("delete record confirm")
 
     # #198 (#183 batch 2 route): report -> share page -> make the link -> copy it -> the
     # family's cover -> the family's report, then the account page says the link is live.
