@@ -70,5 +70,7 @@ def submission_delete(request, submission_id):
             return redirect(f"{reverse('my_hearing')}?questionnaire={questionnaire.code}")
         return redirect("my_hearing")
     return render(
-        request, "screening/submission_delete.html", {"submission": submission, "when": when}
+        request,
+        "screening/submission_delete.html",
+        {"submission": submission, "when": when, "deletion": submission.deletion()},
     )

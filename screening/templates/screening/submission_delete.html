@@ -14,6 +14,13 @@
     <p class="mb-0 flex flex-wrap gap-x-3">{% include submission.result.row_template %}</p>
 </div>
 {% endwith %}
+{% if deletion.comparisons %}
+{# #798 (the #795 mockup, part 3 B): the report comparison it is in goes too; the system message's pale blue note with its i, not read out as a message. #}
+<div class="system-message system-message-info">
+    <span class="system-message-mark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 10.5v7.5M12 6v.5"/></svg></span>
+    <p>聽力報告裡「戴與不戴助聽器」的比較也會一起刪掉。</p>
+</div>
+{% endif %}
 <form method="post" class="flex flex-wrap justify-center gap-4 mt-6">
     {% csrf_token %}
     <button type="submit" class="btn btn-danger btn-lg">確定刪除</button>
