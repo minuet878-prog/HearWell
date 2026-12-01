@@ -174,7 +174,9 @@
      - play-once-wave: on an SVG, its shapes (up to 14) fade in one after another.
      - play-once-trace: on the trend chart's box (#756), its line draws from the left with its
        points, then the scores fade in.
-     - play-once-grow: a bar grows from its left end. */
+     - play-once-grow: a bar grows from its left end.
+     - play-once-rise: a card or block in-view.js finds below the screen (spec #812 D1) fades in
+       from 24px down. On screen only: one never scrolled to still prints. */
   @media (prefers-reduced-motion: no-preference) {
     .play-once-slide-up {
       animation: play-once-slide-up 0.6s ease-out both;
@@ -229,6 +231,19 @@
 
     .play-once-trace .recharts-label-list {
       animation: play-once-fade 0.4s 1.2s ease-out both;
+    }
+  }
+
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .play-once-rise {
+      animation: play-once-rise 0.45s ease-out both;
+    }
+  }
+
+  @keyframes play-once-rise {
+    from {
+      opacity: 0;
+      translate: 0 24px;
     }
   }
 

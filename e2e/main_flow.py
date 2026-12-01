@@ -18447,3 +18447,156 @@ class BirdAndHeroCardTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServe
                             self.assertLessEqual(box["x"] + box["width"], 320, words)
                             cut = element.evaluate("el => el.scrollWidth - el.clientWidth")
                             self.assertLessEqual(cut, 0, words)
+
+
+class SlideUpInViewTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
+    """Spec #812 D1 (ticket #820, ADR 0029, 0077, 0091): a clickable card or a side-by-side
+    block below the screen on arrival fades in from 24px down, about 0.45 seconds, once it is
+    scrolled into view, and only once. Headings, text, scores and levels never do; one with an
+    entrance of its own gets no second one; reduced motion and no JavaScript show it at once; a
+    screen reader reads it while it fades in."""
+
+    fixtures = ("questions_fixture.json",)
+    # A short phone screen, so the HHIE-S result's cards run below it.
+    SIZE = (390, 600)
+    # Every animation on an element and its contents: [name, ms, play state, element's classes].
+    ANIMATIONS = """el => el.getAnimations({subtree: true}).map(a => [
+        a.animationName, a.effect.getTiming().duration, a.playState,
+        String(a.effect.target.className?.baseVal ?? a.effect.target.className)])"""
+    # Where a card is as it starts: how far below its place, and how see-through.
+    FIRST_FRAME = """el => {
+        const a = el.getAnimations().find(a => a.animationName === 'play-once-rise');
+        const from = a.effect.getKeyframes()[0];
+        return [from.translate, from.opacity];
+    }"""
+    BELOW_SCREEN = "el => el.getBoundingClientRect().top >= innerHeight"
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.playwright = sync_playwright().start()
+        cls.browser = cls.playwright.chromium.launch()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.playwright.stop()
+        super().tearDownClass()
+
+    def setUp(self):
+        call_command("seed_questionnaires", verbosity=0)
+        self.user = consented_user(username="slide_up_e2e", birth_year=1950)
+        self.record = submission_with_answers(self.user, "hhie-s", [2] * 10)
+        client = Client()
+        client.force_login(self.user)
+        self.cookie = {
+            "name": settings.SESSION_COOKIE_NAME,
+            "value": client.cookies[settings.SESSION_COOKIE_NAME].value,
+            "url": self.live_server_url,
+        }
+
+    def open(self, path, motion=True, javascript=True):
+        width, height = self.SIZE
+        self.context = self.browser.new_context(
+            viewport={"width": width, "height": height},
+            reduced_motion="no-preference" if motion else "reduce",
+            java_script_enabled=javascript,
+        )
+        self.context.add_cookies([self.cookie])
+        self.context.tracing.start(screenshots=True, snapshots=True)
+        self.page = self.context.new_page()
+        self.addCleanup(self.context.close)
+        self.page.goto(f"{self.live_server_url}{path}")
+        self.page.wait_for_load_state("load")
+
+    def cards(self):
+        return self.main().locator("a.link-card")
+
+    def last_card(self):
+        card = self.cards().last
+        self.assertTrue(card.evaluate(self.BELOW_SCREEN), "the last card starts below the screen")
+        return card
+
+    def scroll_to(self, locator):
+        locator.evaluate("el => el.scrollIntoView({block: 'center', behavior: 'instant'})")
+
+    def test_a_card_below_the_screen_slides_up_once_when_scrolled_to(self):
+        self.open(f"/submission/{self.record.pk}")
+        with self.saving_artifacts():
+            card = self.last_card()
+            # Waiting on its first frame, below the screen: 24px down and clear.
+            self.assertEqual(
+                card.evaluate(self.ANIMATIONS)[0][:3], ["play-once-rise", 450, "paused"]
+            )
+            self.assertEqual(card.evaluate(self.FIRST_FRAME), ["0px 24px", "0"])
+            self.assertEqual(self.style(card, "opacity"), "0")
+
+            self.scroll_to(card)
+            # The scroll event comes a frame later.
+            self.page.wait_for_function(
+                "el => el.getAnimations()[0].playState !== 'paused'", arg=card.element_handle()
+            )
+            card.evaluate("el => Promise.all(el.getAnimations().map(a => a.finished))")
+            self.assertEqual(self.style(card, "opacity"), "1")
+            self.assertEqual(self.style(card, "translate"), "0px")
+
+            # Scrolled away and back: it stays where it ended, and nothing plays again.
+            self.page.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+            self.scroll_to(card)
+            self.assertEqual([a[2] for a in card.evaluate(self.ANIMATIONS)], ["finished"])
+
+    def test_one_on_the_first_screen_and_the_score_and_text_do_not_slide(self):
+        self.open(f"/submission/{self.record.pk}")
+        with self.saving_artifacts():
+            on_screen = self.main().locator(
+                "h1, h2, h3, p, .level-badge, .result-banner, .score-explain"
+            )
+            for element in on_screen.all():
+                with self.subTest(element=element.inner_text()[:10]):
+                    names = [a[0] for a in element.evaluate(self.ANIMATIONS)]
+                    self.assertNotIn("play-once-rise", names)
+            for card in self.cards().all():
+                if card.evaluate(self.BELOW_SCREEN):
+                    continue
+                with self.subTest(card=card.inner_text()[:10]):
+                    self.assertEqual(card.evaluate(self.ANIMATIONS), [])
+
+    def test_one_with_an_entrance_of_its_own_gets_no_slide_on_top(self):
+        # The home page's 照顧旅程 (its ticks, line and ring), the hero card and its gauge: each
+        # plays its own entrance; none sits inside or around a card that slides up.
+        self.open("/")
+        with self.saving_artifacts():
+            rising = self.page.locator(".play-once-rise")
+            self.assertGreater(rising.count(), 0)
+            self.page.evaluate("window.scrollTo({top: document.body.scrollHeight})")
+            stacked = self.page.evaluate(
+                """() => document.getAnimations()
+                    .filter(a => a.animationName === 'play-once-rise')
+                    .map(a => a.effect.target)
+                    .filter(el => el.querySelector('[data-play-in-view]:not(.play-once-rise)')
+                        || el.parentElement.closest('[data-play-in-view]'))
+                    .map(el => el.textContent.trim().slice(0, 10))"""
+            )
+            self.assertEqual(stacked, [])
+
+    def test_reduced_motion_and_no_javascript_show_the_cards_at_once(self):
+        for motion, javascript in ((False, True), (True, False)):
+            with self.subTest(motion=motion, javascript=javascript):
+                self.open(f"/submission/{self.record.pk}", motion=motion, javascript=javascript)
+                with self.saving_artifacts():
+                    card = self.last_card()
+                    self.assertEqual(card.evaluate(self.ANIMATIONS), [])
+                    self.assertEqual(self.style(card, "opacity"), "1")
+
+    def test_a_screen_reader_reads_a_card_while_it_waits_to_fade_in(self):
+        self.open(f"/submission/{self.record.pk}")
+        with self.saving_artifacts():
+            card = self.last_card()
+            self.assertEqual(self.style(card, "opacity"), "0")
+            title = card.locator(".link-card-title").inner_text()
+            expect(
+                self.main().get_by_role("link", name=re.compile(re.escape(title)))
+            ).to_have_count(1)
+
+    def style(self, locator, prop):
+        return locator.evaluate("(el, prop) => getComputedStyle(el)[prop]", prop)

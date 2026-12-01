@@ -56,6 +56,28 @@ function countUp(element, win) {
 const SHUT_FOLD = "details:not([open]) > :not(summary), details:not([open]) > :not(summary) *";
 const MARKED = "[data-play-in-view]:not([data-in-view]), [data-count-up]:not([data-count-done]):not([data-in-view])";
 
+// Spec #812 D1 (ticket #820, ADR 0091): the parts that come in on their own, and only this list
+// says which: the clickable cards (可點的卡片) and the side-by-side blocks (並列區塊: a report's
+// questionnaire, a family topic, an ear's result). Headings, text, scores and forms are not in
+// it. Left out: one with an entrance of its own (data-play-in-view, a play-once-* class), one
+// holding or inside such a one, and one inside another part (the outer one comes in for both).
+const PARTS = ".link-card, .entry-card, .report-fold, .family-part, .audiogram-ear-block";
+const OWN_ENTRANCE = "[data-play-in-view], [class*='play-once-']";
+
+export function entranceParts(doc) {
+  return [...doc.querySelectorAll(PARTS)].filter(
+    (part) =>
+      !part.matches(OWN_ENTRANCE) &&
+      !part.parentElement.closest(`${PARTS}, ${OWN_ENTRANCE}`) &&
+      !part.querySelector(OWN_ENTRANCE),
+  );
+}
+
+// Not seen yet, wherever its box is: inside something inert (a stacked card behind the front
+// one, #754), or in a shut fold past its summary (my guide's meters, #780), which a shut
+// <details> still lays out when asked, so its box alone would say in view.
+const putAway = (element) => element.closest("[inert]") || element.matches(SHUT_FOLD);
+
 export function setUpPlayInView(win = window) {
   const doc = win.document;
   const reducedMotion = win.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -72,15 +94,23 @@ export function setUpPlayInView(win = window) {
     return found.filter((element) => element.matches(MARKED));
   };
   let waiting = marked([doc.documentElement]);
+  // D1: a part below the screen on arrival slides up (site.css's play-once-rise) once it is in
+  // view. One on the screen already is simply there; one put away shows as it is when opened.
+  if (!reducedMotion) {
+    const inset = tabBarInset(win);
+    for (const part of entranceParts(doc)) {
+      if (putAway(part) || isInView(part.getBoundingClientRect(), win.innerHeight, inset)) continue;
+      part.classList.add("play-once-rise");
+      part.setAttribute("data-play-in-view", "");
+      waiting.push(part);
+    }
+  }
   let layout;
   const check = () => {
     const inset = tabBarInset(win);
     waiting = waiting.filter((element) => {
-      if (element.closest("[inert]")) return true;
-      // In a shut fold, past its summary (my guide's meters, #780), it is not seen, though a
-      // shut <details> still lays it out when asked, so its box alone would say in view. Opening
-      // it grows the page.
-      if (element.matches(SHUT_FOLD)) return true;
+      // Opening a fold grows the page; card-stack.js says when a card comes forward.
+      if (putAway(element)) return true;
       const rect = element.getBoundingClientRect();
       if (!isInView(rect, win.innerHeight, inset)) return true;
       const guideRow = element.closest(".guide-cards");
