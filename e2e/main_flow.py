@@ -8573,7 +8573,8 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
                     self.assertEqual(self.style(call, "backgroundColor"), self.WHITE)
                     self.assertEqual(self.style(call, "boxShadow"), "none")
                     number = call.get_by_text("119", exact=True)
-                    self.assertEqual(self.style(number, "fontWeight"), "800")
+                    # Only 400 and 700 are loaded (ADR 0080).
+                    self.assertEqual(self.style(number, "fontWeight"), "700")
                     self.assertEqual(self.style(number, "fontSize"), "31.5px")  # 1.75rem
                     for colour in set(call.evaluate(self.TEXT_COLOURS)):
                         with self.subTest(colour=colour):
