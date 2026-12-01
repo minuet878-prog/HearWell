@@ -2,9 +2,11 @@
 record from its result page, after a confirm page; it goes for good with its answers."""
 
 import re
+from dataclasses import replace
 from datetime import datetime, timedelta
 from functools import partial
 from io import StringIO
+from unittest.mock import patch
 
 from django.contrib.auth.views import redirect_to_login
 from django.core.management import call_command
@@ -351,3 +353,156 @@ class DeleteComparedRecordTests(TestCase):
 
     def get_text(self, url):
         return self.client.get(url).content.decode()
+
+
+class DeleteNormBasisTests(TestCase):
+    """#799 (spec #794 acceptance 9-12, the #795 mockup part 4 A as the owner picked it): an
+    HHIE-S or HHIA-S that one or more IOI-HA took their norm group from stays until they go;
+    the basis is never cleared or changed (ADR 0002)."""
+
+    fixtures = ("questions_fixture.json",)
+    TITLE = "這筆紀錄現在還不能刪除"
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_questionnaires", stdout=StringIO())
+
+    def setUp(self):
+        self.user = consented_user(username="owner", password="pw-12345678")
+        self.client.force_login(self.user)
+        # A norm basis is an unaided HHIE-S or HHIA-S (ADR 0002).
+        self.basis = self.unaided_hhie_s(2026, 11, 28, 10, 0)
+        self.url = reverse("submission_delete", args=[self.basis.id])
+
+    def record(self, *moment, code, scores, **fields):
+        record = taken(submission_with_answers(self.user, code, scores, **fields), *moment)
+        record.refresh_from_db()  # taken() moves it in the database only
+        return record
+
+    def unaided_hhie_s(self, *moment):
+        return self.record(*moment, code=hhie_s.CODE, scores=MILD, wearing_hearing_aid=False)
+
+    def ioi_ha(self, *moment, basis=None):
+        basis = basis or self.basis
+        return self.record(
+            *moment,
+            code=ioi_ha.CODE,
+            scores=[3] * 7,
+            norm_group=NormGroup.MILD_MODERATE,
+            norm_basis=basis,
+        )
+
+    def main(self, response):
+        page = response.content.decode()
+        return page[page.index("<main") : page.index("</main>")]
+
+    def rows(self, main):
+        rows = re.findall(
+            r'<a class="link-card" href="([^"]+)">\s*<span class="link-card-body">(.*?)</span>\s*'
+            r'<span class="link-card-arrow" aria-hidden="true">[^<]*</span>\s*</a>',
+            main,
+            re.S,
+        )
+        return [(href, text(body)) for href, body in rows]
+
+    def assert_blocked_page(self, response, *ioi_has):
+        self.assertEqual(response.status_code, 200)
+        main = self.main(response)
+        self.assertEqual(title(response), self.TITLE)
+        self.assertNotIn("bird-lead", main)
+        box = re.search(r'<div class="record-card">(.*?)</div>', main, re.S).group(1)
+        self.assertEqual(
+            text(box), "聽力對生活的影響（HHIE-S） 2026/11/28 總分：12 助聽器：沒戴 輕度到中度影響"
+        )
+        count = "這筆" if len(ioi_has) == 1 else f"這 {len(ioi_has)} 筆"
+        self.assertIn(f"<p>先刪掉下面{count}，才能刪這筆。</p>", main)
+        self.assertEqual(
+            self.rows(main),
+            [
+                (
+                    reverse("result", args=[record.id]),
+                    f"{timezone.localtime(record.created_at):%Y/%m/%d} 助聽器使用成效（IOI-HA）",
+                )
+                for record in ioi_has
+            ],
+        )
+        # No delete and no other button.
+        self.assertNotIn("確定刪除", main)
+        self.assertNotIn("<form", main)
+        self.assertNotIn('class="btn', main)
+        return main
+
+    def assert_kept(self, *ioi_has):
+        self.assertEqual(Answer.objects.filter(submission=self.basis).count(), 10)
+        for record in ioi_has:
+            record.refresh_from_db()
+            self.assertEqual(record.norm_basis_id, self.basis.pk)
+            self.assertEqual(record.norm_group, NormGroup.MILD_MODERATE)
+
+    def test_confirm_page_lists_the_ioi_ha_oldest_first_with_no_delete(self):
+        newer = self.ioi_ha(2026, 12, 1, 9, 0)
+        older = self.ioi_ha(2026, 11, 30, 9, 0)
+        self.assert_blocked_page(self.client.get(self.url), older, newer)
+
+    def test_one_ioi_ha_is_named_as_this_one(self):
+        only = self.ioi_ha(2026, 11, 30, 9, 0)
+        self.assert_blocked_page(self.client.get(self.url), only)
+
+    def test_posting_anyway_deletes_nothing_and_shows_the_same_page(self):
+        ioi_has = (self.ioi_ha(2026, 11, 30, 9, 0), self.ioi_ha(2026, 12, 1, 9, 0))
+        page = self.assert_blocked_page(self.client.get(self.url), *ioi_has)
+
+        response = self.client.post(self.url)
+
+        self.assertEqual(self.assert_blocked_page(response, *ioi_has), page)
+        self.assert_kept(*ioi_has)
+
+    def test_when_the_database_still_refuses_it_shows_the_same_page(self):
+        # The confirm page's check passed, then an IOI-HA took this record as its basis before
+        # the delete: RESTRICT is the last guard, and the page says what blocks it now.
+        real = Submission.deletion
+        calls = []
+
+        def stale(record):
+            calls.append(record)
+            deletion = real(record)
+            return replace(deletion, blocked_by=[]) if len(calls) == 1 else deletion
+
+        added = self.ioi_ha(2026, 11, 30, 9, 0)
+        with patch.object(Submission, "deletion", stale):
+            response = self.client.post(self.url)
+
+        self.assert_blocked_page(response, added)
+        self.assert_kept(added)
+
+    def test_once_its_ioi_ha_are_deleted_it_can_be_deleted(self):
+        ioi_has = (self.ioi_ha(2026, 11, 30, 9, 0), self.ioi_ha(2026, 12, 1, 9, 0))
+        for record in ioi_has:
+            self.client.post(reverse("submission_delete", args=[record.id]))
+
+        main = self.main(self.client.get(self.url))
+        self.assertIn('<button type="submit" class="btn btn-danger btn-lg">確定刪除</button>', main)
+        self.client.post(self.url)
+        self.assertFalse(Submission.objects.filter(pk=self.basis.pk).exists())
+        self.assertFalse(Answer.objects.filter(submission_id=self.basis.pk).exists())
+
+    def test_an_ioi_ha_itself_deletes_and_leaves_its_basis_and_the_others_groups(self):
+        other_basis = self.unaided_hhie_s(2026, 6, 1, 10, 0)
+        doomed = self.ioi_ha(2026, 11, 30, 9, 0)
+        sibling = self.ioi_ha(2026, 12, 1, 9, 0)
+        elsewhere = self.ioi_ha(2026, 7, 1, 9, 0, basis=other_basis)
+
+        response = self.client.get(reverse("submission_delete", args=[doomed.id]))
+        self.assertContains(response, "確定刪除")
+        self.client.post(reverse("submission_delete", args=[doomed.id]))
+
+        self.assertFalse(Submission.objects.filter(pk=doomed.pk).exists())
+        self.assertFalse(Answer.objects.filter(submission_id=doomed.pk).exists())
+        self.assert_kept(sibling)
+        elsewhere.refresh_from_db()
+        self.assertEqual(
+            (elsewhere.norm_basis_id, elsewhere.norm_group),
+            (other_basis.pk, NormGroup.MILD_MODERATE),
+        )
+        # The basis now waits on one IOI-HA only.
+        self.assert_blocked_page(self.client.get(self.url), sibling)

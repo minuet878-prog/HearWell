@@ -15,6 +15,9 @@ from screening.questionnaires import hhia_s, hhie_s
 class Deletion:
     # Spec #794: what deleting one record takes with it, for its confirm page and its POST.
     comparisons: list  # the report comparisons it is one of (ReportComparison)
+    # The IOI-HA that took it as their norm basis, oldest first: while any is left, it stays
+    # (#799; the basis is never cleared or changed, ADR 0002).
+    blocked_by: list
 
 
 def _score_expressions():
@@ -177,17 +180,27 @@ class Submission(models.Model):
         # Spec #794: deleting this record takes any report comparison it is one of (#798); the
         # pair's other record stays and no other is chosen in its place (ADR 0003).
         comparisons = ReportComparison.objects.filter(models.Q(unaided=self) | models.Q(aided=self))
-        return Deletion(comparisons=list(comparisons))
+        blocked_by = (
+            Submission.objects.filter(norm_basis=self)
+            .select_related("questionnaire")
+            .order_by("created_at", "id")
+        )
+        return Deletion(comparisons=list(comparisons), blocked_by=list(blocked_by))
 
     def delete_record(self):
         # Spec #794: the owner deletes this one record for good, with its answers and the
         # comparisons it is in, or nothing. Children first, as in User.delete_with_data: Answer
-        # and ReportComparison to Submission are PROTECT.
+        # and ReportComparison to Submission are PROTECT. False when an IOI-HA takes it as its
+        # norm basis, checked again here as a tab left open may post after one was made (#799).
         with transaction.atomic():
-            for comparison in self.deletion().comparisons:
+            deletion = self.deletion()
+            if deletion.blocked_by:
+                return False
+            for comparison in deletion.comparisons:
                 comparison.delete()
             self.answers.all().delete()
             self.delete()
+        return True
 
     def previous_same_wearing(self, earlier):
         # earlier: this questionnaire's records before this one, newest first. The record this one
