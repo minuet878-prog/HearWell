@@ -2,6 +2,7 @@
 // pull-to-refresh, page-loading indicator, view-transition switch slide, and scroll/header helpers
 // into one module request while keeping each underlying module independently testable.
 import { setUpBackToTop } from "./back-to-top.js";
+import { setUpChoiceFill } from "./choice-fill.js";
 import { setUpPlayInView } from "./in-view.js";
 import { setUpJumpHighlight } from "./jump-highlight.js";
 import { setUpPageGlow } from "./page-glow.js";
@@ -26,6 +27,7 @@ const helpers = [
   setUpTabBar,
   setUpSiteHeader,
   setUpAccountMenu,
+  setUpChoiceFill,
 ];
 for (const setUp of helpers) {
   try {

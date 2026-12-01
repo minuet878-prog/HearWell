@@ -1172,6 +1172,38 @@
     background-size: 1rem;
   }
 
+  /* Spec #812 F4b (#816, ADR 0091): the answer just chosen (choice-fill.js marks it, never one
+     already chosen when the page shows) fills with the soft blue from the left, then its tick
+     shows from left to right as a blue cover slides off it. Both end on the chosen look above,
+     and the mark goes once the tick is drawn. Reduced motion: simply chosen. */
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.answer-app, #answer-form) div.choice-group label.is-just-chosen:has(input:checked) {
+      background: linear-gradient(var(--color-brand-selected), var(--color-brand-selected)) left /
+        100% 100% no-repeat #fff;
+      animation: choice-fill 0.3s ease-out;
+    }
+
+    :is(.answer-app, #answer-form) div.choice-group label.is-just-chosen:has(input:checked)::after {
+      background-image: linear-gradient(var(--color-primary), var(--color-primary)), var(--icon-check);
+      background-position: right, center;
+      background-size: 0% 100%, 1rem;
+      background-repeat: no-repeat;
+      animation: choice-tick 0.25s ease-out 0.1s backwards;
+    }
+  }
+
+  @keyframes choice-fill {
+    from {
+      background-size: 0% 100%;
+    }
+  }
+
+  @keyframes choice-tick {
+    from {
+      background-size: 100% 100%, 1rem;
+    }
+  }
+
   /* While answering a phone shows no tab bar (#462 5B): 下一題 stays in the first screen, and 聽伴
      at the top left leads out; wide screens keep their top bar. Nothing to keep clear of, so the
      page's end and back to top need no room for it. */
