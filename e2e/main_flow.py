@@ -18540,21 +18540,35 @@ class PressShrinkTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase)
             force([])
             devtools.detach()
 
-    def scale_transition(self, locator):
-        """The milliseconds of the scale transition running on locator, None if there is none."""
-        return locator.evaluate(
+    @staticmethod
+    def watch_scale(locator):
+        """Starts listening for the end of locator's own scale transition. A 0.1s transition is
+        often over before a read after the press could find it running, so its end is caught."""
+        locator.evaluate(
             """el => {
-                const run = el.getAnimations().find(a => a.transitionProperty === 'scale');
-                return run ? run.effect.getTiming().duration : null;
+                el.scaleEnded = new Promise((resolve) => {
+                    el.addEventListener('transitionend', (event) => {
+                        if (event.target === el && event.propertyName === 'scale') {
+                            resolve(event.elapsedTime);
+                        }
+                    });
+                    setTimeout(() => resolve(null), 2000);
+                });
             }"""
         )
+
+    @staticmethod
+    def scale_seconds(locator):
+        """How long the scale transition watch_scale caught took, None if none ran."""
+        return locator.evaluate("el => el.scaleEnded")
 
     def assert_shrinks(self, target, pressed_colour=None):
         """Pressed: 97% within 0.1s, and the colour still changes; let go: back to full size."""
         before = self.style(target, "backgroundColor")
         self.assertEqual(self.style(target, "scale"), "none")
+        self.watch_scale(target)
         with self.forced(target, "active"):
-            self.assertEqual(self.scale_transition(target), 100)
+            self.assertAlmostEqual(self.scale_seconds(target), 0.1)
             self.assertEqual(self.style(self.settled(target), "scale"), "0.97")
             colour = self.style(target, "backgroundColor")
             self.assertNotEqual(colour, before)
@@ -18591,8 +18605,9 @@ class PressShrinkTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase)
                     icon = card.locator(self.ICONS)
                     self.assertEqual(self.style(icon, "scale"), "none")
                     self.assert_shrinks(card, None if width == 1024 else self.PRESSED_CARD)
+                    self.watch_scale(icon)
                     with self.forced(card, "active"):
-                        self.assertEqual(self.scale_transition(icon), 100)
+                        self.assertAlmostEqual(self.scale_seconds(icon), 0.1)
                         self.assertEqual(self.style(self.settled(icon), "scale"), "1.1")
                     self.assertEqual(self.style(self.settled(icon), "scale"), "none")
 

@@ -57,7 +57,7 @@
     background-color: #fff;
     color: inherit;
     text-decoration: none;
-    transition: border-color 0.15s ease-out, background-color 0.15s ease-out, scale 0.1s ease-out;
+    transition: border-color 0.15s ease-out, background-color 0.15s ease-out, scale 0.1s;
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -169,11 +169,12 @@
     background-color: #fff;
   }
 
-  /* F1 and F5 (ADR 0091): pressed, the card shrinks a little as a button does (base.css) and
-     its circle grows, both back when let go; with reduced motion only the colours change. */
+  /* F1 and F5 (ADR 0091): pressed, a clickable card or a button (base.css) also shrinks a
+     little and a card's circle grows, all back when let go; not a disabled button, nor a text
+     link, nor with reduced motion, when only the colours change. */
   @media (prefers-reduced-motion: no-preference) {
-    .link-card :is(.action-card-icon, .questionnaire-icon) { transition: scale 0.1s ease-out; }
-    .link-card:active { scale: 0.97; }
+    .link-card:active, .btn:not(.btn-link, :disabled):active { scale: 0.97; }
+    .link-card :is(.action-card-icon, .questionnaire-icon) { transition: scale 0.1s; }
     .link-card:active :is(.action-card-icon, .questionnaire-icon) { scale: 1.1; }
   }
 

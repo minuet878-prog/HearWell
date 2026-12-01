@@ -264,7 +264,7 @@
     border-radius: var(--radius-button);
     background-color: var(--btn-bg);
     transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out,
-      border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out, scale 0.1s ease-out;
+      border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out, scale 0.1s;
   }
   .btn-lg {
     --btn-padding-x: 1.25rem;
@@ -288,7 +288,7 @@
     --btn-disabled-border-color: #8da2bf;
   }
   /* #471 (mockup #470 D4): the level red, white words at 8.4:1; darker under a mouse and when
-     pressed (pressed, it also shrinks a little: F1 below). */
+     pressed (and a little smaller, ADR 0091). */
   .btn-danger {
     --btn-color: #fff;
     --btn-bg: var(--color-severe);
@@ -406,12 +406,6 @@
     color: var(--btn-active-color);
     background-color: var(--btn-active-bg);
     border-color: var(--btn-active-border-color);
-  }
-  /* F1 (ADR 0091): pressed, a button also shrinks a little and comes back when let go; not a
-     disabled one, nor a text link, nor with reduced motion. The clickable card does the same
-     (forms-and-cards.css). */
-  @media (prefers-reduced-motion: no-preference) {
-    .btn:not(.btn-link, :disabled):active { scale: 0.97; }
   }
   .btn:disabled, fieldset:disabled .btn {
     color: var(--btn-disabled-color);
