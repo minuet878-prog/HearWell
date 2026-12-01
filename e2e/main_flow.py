@@ -2689,11 +2689,12 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
             card = self.page.locator("a.link-card").first
             card.hover()
             # #491: the card fades to blue over 0.15 s but the circle turns white at once, so
-            # compare only after the fade has started and finished.
+            # compare only after the fade has started and finished. (Its first-visit entrance,
+            # spec #812 D3, stays among its animations once finished.)
             wait_until(
                 self.page,
                 """el => getComputedStyle(el).backgroundColor !== "rgb(255, 255, 255)"
-                    && el.getAnimations().length === 0""",
+                    && el.getAnimations().every(a => a.playState === "finished")""",
                 arg=card.element_handle(),
             )
             colour = "el => getComputedStyle(el).backgroundColor"
@@ -6103,9 +6104,12 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
         with self.saving_artifacts():
             self.page.goto(f"{self.live_server_url}/")
             main = self.page.get_by_role("main")
+            # The first screen's cards coming in one by one on a first visit (spec #812 D3) are
+            # FirstScreenStaggerTest's.
             animations = self.page.evaluate(
                 """() => document.getAnimations()
-                    .filter(a => a.effect.target.closest('main'))
+                    .filter(a => a.effect.target.closest('main')
+                        && a.animationName !== 'play-once-rise')
                     .map(a => ({ name: a.animationName, pseudo: a.effect.pseudoElement,
                                  iterations: a.effect.getComputedTiming().iterations,
                                  end: a.effect.getComputedTiming().endTime }))"""
@@ -6130,9 +6134,12 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
         with self.saving_artifacts():
             self.page.goto(f"{self.live_server_url}/")
             main = self.page.get_by_role("main")
+            # Besides the first screen's cards coming in on a first visit (spec #812 D3,
+            # FirstScreenStaggerTest's).
             animations = self.page.evaluate(
                 """() => document.getAnimations()
-                    .filter(a => a.effect.target.closest('main'))
+                    .filter(a => a.effect.target.closest('main')
+                        && a.animationName !== 'play-once-rise')
                     .map(a => ({ name: a.animationName,
                                  wave: !!a.effect.target.closest('.hero-wave'),
                                  iterations: a.effect.getComputedTiming().iterations,
@@ -7042,7 +7049,8 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
         with self.saving_artifacts():
             self.page.goto(f"{self.live_server_url}/questionnaire_list?choose=self")
             card = self.page.locator("a.link-card").first
-            before = card.bounding_box()
+            # Measured once its first-visit entrance (spec #812 D3) has ended.
+            before = self.settled(card).bounding_box()
             for _ in range(30):
                 self.page.keyboard.press("Tab")
                 if card.evaluate("el => el === document.activeElement"):
@@ -15610,7 +15618,10 @@ class LearnStackT754Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServer
                 with self.subTest(card=n + 1):
                     self.assertIsNone(drawings.nth(n).get_attribute("data-in-view"))
             animations = self.page.evaluate(self.ANIMATIONS)
-            played = [a for a in animations if a["state"] != "paused"]
+            # Besides the list's cards on the first screen coming in (spec #812 D3).
+            played = [
+                a for a in animations if a["state"] != "paused" and a["name"] != "play-once-rise"
+            ]
             self.assertEqual(len(played), 14)
             self.assertEqual({a["card"] for a in played}, {"第 1 張，共 5 張：聽損模擬"})
             # Held on their first frame: the ring, the family's three, the bubble, the shield.
@@ -19105,7 +19116,7 @@ class SlideUpInViewTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
             self.scroll_to(card)
             self.assertEqual([a[2] for a in card.evaluate(self.ANIMATIONS)], ["finished"])
 
-    def test_one_on_the_first_screen_and_the_score_and_text_do_not_slide(self):
+    def test_the_score_and_text_do_not_slide(self):
         self.open(f"/submission/{self.record.pk}")
         with self.saving_artifacts():
             on_screen = self.main().locator(
@@ -19115,11 +19126,6 @@ class SlideUpInViewTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
                 with self.subTest(element=element.inner_text()[:10]):
                     names = [a[0] for a in element.evaluate(self.ANIMATIONS)]
                     self.assertNotIn("play-once-rise", names)
-            for card in self.cards().all():
-                if card.evaluate(self.BELOW_SCREEN):
-                    continue
-                with self.subTest(card=card.inner_text()[:10]):
-                    self.assertEqual(card.evaluate(self.ANIMATIONS), [])
 
     def test_one_with_an_entrance_of_its_own_gets_no_slide_on_top(self):
         # The home page's 照顧旅程 (its ticks, line and ring), the hero card and its gauge: each
@@ -19549,3 +19555,126 @@ class DoneTickTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
             self.assert_done(strip)
             self.page.wait_for_timeout(500)
             self.assertEqual(self.played(), [])
+
+
+class FirstScreenStaggerTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
+    """Spec #812 D3 (ticket #821, ADR 0029, 0077, 0091; acceptance 36-38, 43): on a tab's first
+    visit to a page, the clickable cards and side-by-side blocks showing on arrival fade in from
+    a little below, one after another in the screen's order, 0.08 seconds apart, all started
+    within about 0.6 seconds. Coming back to the page in the same tab finds them simply there; a
+    new tab plays them again; reduced motion shows them at once."""
+
+    fixtures = ("questions_fixture.json",)
+    # The family page: three topics showing on a phone on arrival.
+    PATH = "/family"
+    SIZE = (390, 844)
+    # The cards showing on arrival, top to bottom on the page, each as [its animations' names,
+    # their delays in ms, its top on screen].
+    FIRST_SCREEN = """main => [...main.querySelectorAll('.link-card, .entry-card')]
+        .filter(el => { const box = el.getBoundingClientRect();
+            return box.bottom > box.top && box.top < innerHeight && box.bottom > 0; })
+        .map(el => [el.getAnimations().map(a => a.animationName),
+            el.getAnimations().map(a => a.effect.getTiming().delay),
+            Math.round(el.getBoundingClientRect().top)])"""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.playwright = sync_playwright().start()
+        cls.browser = cls.playwright.chromium.launch()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.playwright.stop()
+        super().tearDownClass()
+
+    def setUp(self):
+        call_command("seed_questionnaires", verbosity=0)
+        user = consented_user(username="first_screen_e2e", birth_year=1950)
+        client = Client()
+        client.force_login(user)
+        self.cookie = {
+            "name": settings.SESSION_COOKIE_NAME,
+            "value": client.cookies[settings.SESSION_COOKIE_NAME].value,
+            "url": self.live_server_url,
+        }
+
+    def open(self, motion=True):
+        width, height = self.SIZE
+        self.context = self.browser.new_context(
+            viewport={"width": width, "height": height},
+            reduced_motion="no-preference" if motion else "reduce",
+        )
+        self.context.add_cookies([self.cookie])
+        self.context.tracing.start(screenshots=True, snapshots=True)
+        self.addCleanup(self.context.close)
+        self.new_tab()
+
+    def new_tab(self):
+        self.page = self.context.new_page()
+        self.go()
+
+    def go(self, path=PATH):
+        self.page.goto(f"{self.live_server_url}{path}")
+        self.page.wait_for_load_state("load")
+
+    def first_screen(self):
+        return self.main().evaluate(self.FIRST_SCREEN)
+
+    def assert_plays_one_by_one(self):
+        cards = self.first_screen()
+        self.assertGreaterEqual(len(cards), 2, "more than one card on the first screen")
+        for names, _, top in cards:
+            self.assertEqual(names, ["play-once-rise"], top)
+        cards.sort(key=lambda card: card[2])
+        delays = [delays[0] for _, delays, _ in cards]
+        self.assertEqual(delays, [min(i, 7) * 80 for i in range(len(cards))])
+
+    def assert_simply_there(self):
+        for names, _, top in self.first_screen():
+            self.assertEqual(names, [], top)
+
+    # Acceptance 36: the first visit brings them in one by one, in the screen's order, the
+    # last starting within 0.6 seconds, each fading in from a little below.
+    def test_the_first_visit_brings_the_first_screen_in_one_by_one(self):
+        self.open()
+        with self.saving_artifacts():
+            self.assert_plays_one_by_one()
+            card = self.main().locator(".link-card, .entry-card").first
+            start = card.evaluate(
+                """el => { const a = el.getAnimations()[0];
+                    const from = a.effect.getKeyframes()[0];
+                    return [a.effect.getTiming().duration, from.opacity, from.translate]; }"""
+            )
+            self.assertEqual(start, [450, "0", "0px 24px"])
+            card.evaluate("el => Promise.all(el.getAnimations().map(a => a.finished))")
+            self.assertEqual(card.evaluate("el => getComputedStyle(el).opacity"), "1")
+
+    # Acceptance 37 and 38: back on the page in the same tab, by a link or the back button,
+    # they are simply there; a new tab plays them again.
+    def test_a_page_plays_once_a_tab(self):
+        self.open()
+        with self.saving_artifacts():
+            self.assert_plays_one_by_one()
+            self.go("/")
+            self.go()
+            self.assert_simply_there()
+            self.page.go_back()
+            self.page.go_forward()
+            self.page.wait_for_load_state("load")
+            self.assert_simply_there()
+
+            self.new_tab()
+            self.assert_plays_one_by_one()
+
+    # Acceptance 43: with reduced motion they are there from the start.
+    def test_reduced_motion_shows_the_first_screen_at_once(self):
+        self.open(motion=False)
+        with self.saving_artifacts():
+            self.assertGreaterEqual(len(self.first_screen()), 2)
+            self.assert_simply_there()
+            self.assertNotIn(
+                "play-once-rise",
+                self.page.evaluate(f"{TIMED_ANIMATIONS}.map(a => a.animationName)"),
+            )
