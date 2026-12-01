@@ -6718,7 +6718,12 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
         # No wait for my hearing's trend chart: its box keeps its height, so the cards stay put.
         card = self.page.locator("a.link-card").first
         card.scroll_into_view_if_needed()
-        return card
+        # One below the screen slides up once there (spec #812 D1): measured once it has.
+        self.page.wait_for_function(
+            "el => el.getAnimations().every(a => a.playState !== 'paused')",
+            arg=card.element_handle(),
+        )
+        return self.settled(card)
 
     def test_clickable_cards_lift_on_hover(self):
         self.submission(self.hhie_s, [2] * 10)
@@ -15595,7 +15600,8 @@ class LearnStackT754Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServer
             self.assertEqual(len(played), 14)
             self.assertEqual({a["card"] for a in played}, {"第 1 張，共 5 張：聽損模擬"})
             # Held on their first frame: the ring, the family's three, the bubble, the shield.
-            held = [a for a in animations if a["state"] == "paused"]
+            # (The list's cards below the screen wait to slide up too, spec #812 D1: not a card's.)
+            held = [a for a in animations if a["state"] == "paused" and a["card"]]
             self.assertEqual(len(held), 6)
             self.assertNotIn("第 1 張，共 5 張：聽損模擬", {a["card"] for a in held})
             # Then each card's own, once, when it comes forward: within 4 seconds (ADR 0006).
