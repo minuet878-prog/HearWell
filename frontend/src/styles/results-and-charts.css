@@ -406,6 +406,27 @@
   .copy-address:not(.is-copied) > svg, .send-to-him-button:not(.is-copied) > svg {
     stroke-width: 2;
   }
+  /* Spec #812 F6 (#817, ADR 0091): the button turns green over 0.25s (the colours only; the
+     press keeps its 0.1s) and its tick draws itself as it does; the green 做完了 strip
+     (results-redesign.css) draws its tick once in 0.3s as the page shows. The tick's path is
+     about 20 long. Reduced motion: green with the whole tick at once (.btn has no transition). */
+  .btn.is-copied, .btn.is-sent {
+    transition-duration: 0.25s, 0.25s, 0.25s, 0.15s, 0.1s;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .is-copied > svg, .is-sent > svg, .result-saved svg {
+      stroke-dasharray: 20;
+      animation: tick-draw 0.25s ease-out;
+    }
+    .result-saved svg {
+      animation-duration: 0.3s;
+    }
+  }
+  @keyframes tick-draw {
+    from {
+      stroke-dashoffset: 20;
+    }
+  }
 
   /* A thin grey line between the parts of a group (the result page's advice, a family topic's
      tips). */
