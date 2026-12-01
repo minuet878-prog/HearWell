@@ -1,4 +1,5 @@
 from collections import Counter
+from dataclasses import dataclass
 from functools import cached_property
 
 from django.conf import settings
@@ -8,6 +9,12 @@ from django.utils import timezone
 from screening import questionnaires
 from screening.models.questionnaires import Category, Question, Questionnaire
 from screening.questionnaires import hhia_s, hhie_s
+
+
+@dataclass(frozen=True)
+class Deletion:
+    # Spec #794: what deleting one record takes with it, for its confirm page and its POST.
+    comparisons: list  # the report comparisons it is one of (ReportComparison)
 
 
 def _score_expressions():
@@ -166,10 +173,19 @@ class Submission(models.Model):
     def total_answer_score(self):
         return self._calculate_scores()["score_total"]
 
+    def deletion(self):
+        # Spec #794: deleting this record takes any report comparison it is one of (#798); the
+        # pair's other record stays and no other is chosen in its place (ADR 0003).
+        comparisons = ReportComparison.objects.filter(models.Q(unaided=self) | models.Q(aided=self))
+        return Deletion(comparisons=list(comparisons))
+
     def delete_record(self):
-        # Spec #794: the owner deletes this one record for good, with its answers, or nothing.
-        # Children first, as in User.delete_with_data: Answer to Submission is PROTECT.
+        # Spec #794: the owner deletes this one record for good, with its answers and the
+        # comparisons it is in, or nothing. Children first, as in User.delete_with_data: Answer
+        # and ReportComparison to Submission are PROTECT.
         with transaction.atomic():
+            for comparison in self.deletion().comparisons:
+                comparison.delete()
             self.answers.all().delete()
             self.delete()
 

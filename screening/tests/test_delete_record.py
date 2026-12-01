@@ -3,10 +3,12 @@ record from its result page, after a confirm page; it goes for good with its ans
 
 import re
 from datetime import datetime, timedelta
+from functools import partial
 from io import StringIO
 
 from django.contrib.auth.views import redirect_to_login
 from django.core.management import call_command
+from django.db import transaction
 from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -267,3 +269,85 @@ class PrivacyNoticeTests(TestCase):
             with self.subTest(words=words[:12]):
                 self.assertIn(words, self.main)
         self.assertNotIn("保存到您刪除帳號或要求刪除為止", self.main)
+
+
+class DeleteComparedRecordTests(TestCase):
+    """#798: a record chosen for a questionnaire's report comparison (unaided or aided) takes
+    that comparison with it; other comparisons and the pair's other record stay."""
+
+    fixtures = ("questions_fixture.json",)
+    NOTE = "聽力報告裡「戴與不戴助聽器」的比較也會一起刪掉。"
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_questionnaires", stdout=StringIO())
+
+    def setUp(self):
+        self.user = consented_user(username="owner", password="pw-12345678")
+        self.client.force_login(self.user)
+        record = partial(submission_with_answers, self.user)
+        self.pair = {
+            "unaided": record(hhie_s.CODE, MILD, wearing_hearing_aid=False),
+            "aided": record(hhie_s.CODE, (0,) * 10, wearing_hearing_aid=True),
+        }
+        self.comparison = self.user.report_comparisons.create(
+            questionnaire=self.pair["unaided"].questionnaire, **self.pair
+        )
+        ssq_pair = {
+            "unaided": record(ssq12_tw.CODE, [4] * 12, wearing_hearing_aid=False),
+            "aided": record(ssq12_tw.CODE, [7] * 12, wearing_hearing_aid=True),
+        }
+        self.other = self.user.report_comparisons.create(
+            questionnaire=ssq_pair["unaided"].questionnaire, **ssq_pair
+        )
+
+    def main(self, url):
+        page = self.client.get(url).content.decode()
+        return page[page.index("<main") : page.index("</main>")]
+
+    def test_confirm_page_says_the_comparison_goes_too(self):
+        for side, record in self.pair.items():
+            with self.subTest(side):
+                main = self.main(reverse("submission_delete", args=[record.id]))
+                note = re.search(
+                    r'<div class="system-message system-message-info">(.*?)</div>', main, re.S
+                )
+                self.assertEqual(text(note.group(1)), self.NOTE)
+                # Under the grey box, before the buttons.
+                self.assertLess(main.index('class="tip-box"'), note.start())
+                self.assertLess(note.start(), main.index("<form"))
+
+    def test_record_in_no_comparison_has_no_note(self):
+        lone = submission_with_answers(self.user, hhie_s.CODE, MILD, wearing_hearing_aid=False)
+        self.assertNotIn(self.NOTE, self.main(reverse("submission_delete", args=[lone.id])))
+
+    def test_deleting_takes_its_comparison_and_leaves_the_rest(self):
+        report_heading = f'id="comparison-{self.comparison.questionnaire_id}"'
+        for side, record in self.pair.items():
+            other_side = self.pair["aided" if side == "unaided" else "unaided"]
+            with self.subTest(side):
+                with transaction.atomic():
+                    self.assertIn(report_heading, self.get_text(reverse("health_report")))
+                    data = self.client.get(reverse("download_my_data")).json()
+                    self.assertEqual(len(data["report_comparisons"]), 2)
+
+                    self.client.post(reverse("submission_delete", args=[record.id]))
+
+                    self.assertFalse(Submission.objects.filter(pk=record.pk).exists())
+                    self.assertFalse(Answer.objects.filter(submission_id=record.pk).exists())
+                    self.assertFalse(
+                        self.user.report_comparisons.filter(pk=self.comparison.pk).exists()
+                    )
+                    # The other questionnaire's comparison and the pair's other record stay,
+                    # and no other record is chosen in its place.
+                    self.assertEqual(list(self.user.report_comparisons.all()), [self.other])
+                    self.assertEqual(Answer.objects.filter(submission=other_side).count(), 10)
+                    self.assertNotIn(report_heading, self.get_text(reverse("health_report")))
+                    data = self.client.get(reverse("download_my_data")).json()
+                    self.assertEqual(
+                        [c["questionnaire"] for c in data["report_comparisons"]], ["SSQ12-TW"]
+                    )
+                    transaction.set_rollback(True)
+
+    def get_text(self, url):
+        return self.client.get(url).content.decode()
