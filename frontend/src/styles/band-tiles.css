@@ -681,10 +681,16 @@
   @media (min-width: 52em) {
     /* Desktop, as wide as the Home top row: card rows and charts only; a paragraph of three lines
        or more keeps the 40rem measure. */
-    .band-tile-in.band-tile-wide { max-width: var(--container-wide); }
-    .band-tile-wide :is(.catalogue-group + .band-stack, .records-rows) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .band-page .band-tile-in.band-tile-wide { max-width: var(--container-wide); }
+    .band-tile-wide :is(.catalogue-group + .band-stack, .records-rows, .audiogram-rows) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .band-tile-wide .result-list { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
-    .band-tile-wide > :is(p, .result-reminder) { max-width: var(--container-content); }
+    .band-tile-wide :is(.band-grid-2, .qa-popular) { grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
+    .band-tile-wide .qa-topics { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+    .band-tile-wide section[aria-labelledby="qa-ask-title"] { max-width: var(--container-content); }
+    .band-tile-wide :is(.band-grid-2, .audiogram-rows) > details { grid-column: 1 / -1; }
+    .band-tile-wide :is(p:not(.quiet-links, .report-disclaimer, .report-paper *), .result-reminder) {
+      max-width: var(--container-content);
+    }
 
     .band-grid-2,
     .result-list,

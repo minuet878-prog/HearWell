@@ -29,8 +29,8 @@
     </div>
 </section>
 <section class="band-tile band-tile-white">
-    <div class="band-tile-in">
-        <div class="band-stack">
+    <div class="band-tile-in band-tile-wide">
+        <div class="band-stack audiogram-rows">
             {% for audiogram in recent %}{% include "screening/audiogram_list_row.html" %}{% endfor %}
             {% if older %}
             <details class="result-details">
