@@ -18783,25 +18783,39 @@ class PressShrinkTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase)
 
     @staticmethod
     def watch_scale(locator):
-        """Starts listening for the end of locator's own scale transition. A 0.1s transition is
-        often over before a read after the press could find it running, so its end is caught."""
+        """Starts listening for locator's own scale transition. A 0.1s transition is often over
+        before a read after the press could find it running, so its start and end are caught."""
         locator.evaluate(
             """el => {
+                el.scaleRan = false;
+                el.addEventListener('transitionrun', (event) => {
+                    if (event.target === el && event.propertyName === 'scale') el.scaleRan = true;
+                });
                 el.scaleEnded = new Promise((resolve) => {
                     el.addEventListener('transitionend', (event) => {
                         if (event.target === el && event.propertyName === 'scale') {
                             resolve(event.elapsedTime);
                         }
                     });
-                    setTimeout(() => resolve(null), 2000);
                 });
             }"""
         )
 
     @staticmethod
     def scale_seconds(locator):
-        """How long the scale transition watch_scale caught took, None if none ran."""
-        return locator.evaluate("el => el.scaleEnded")
+        """How long the scale transition watch_scale caught took, None if none ran. Whether one
+        ran is judged two frames after the press, not by the clock: a busy machine can hold
+        frames back for seconds, and a transition only starts with a frame (#815, CI run where
+        a 2s timer won)."""
+        return locator.evaluate(
+            """async (el) => {
+                const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+                await frame();
+                await frame();
+                const running = el.getAnimations().some((a) => a.transitionProperty === 'scale');
+                return el.scaleRan || running ? el.scaleEnded : null;
+            }"""
+        )
 
     def assert_shrinks(self, target, pressed_colour=None):
         """Pressed: 97% within 0.1s, and the colour still changes; let go: back to full size."""
@@ -18851,6 +18865,37 @@ class PressShrinkTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase)
                         self.assertAlmostEqual(self.scale_seconds(icon), 0.1)
                         self.assertEqual(self.style(self.settled(icon), "scale"), "1.1")
                     self.assertEqual(self.style(self.settled(icon), "scale"), "none")
+
+    # Acceptance 11 with the owner's addition to spec #812 (2026-12-01): every other block
+    # that is one link shrinks too: the home's tile and white entry card, the audiogram's result
+    # on step 3, and my guide's chapter tiles. The tile no longer rises 1px as well.
+    def test_other_blocks_that_are_one_link_shrink(self):
+        submission_with_answers(self.user, "hhie-s", [2] * 10)
+        audiogram = Audiogram.objects.create(user=self.user, tested_on=date(2026, 10, 1))
+        AudiogramPoint.objects.bulk_create(
+            AudiogramPoint(audiogram=audiogram, ear=ear, conduction="air", frequency=f, db=55)
+            for ear in ("right", "left")
+            for f in (500, 1000, 2000, 4000)
+        )
+        cases = (
+            ("journey tile", "/", "a.journey-tile"),
+            ("entry card", "/", "a.entry-card:visible"),
+            ("audiogram result", "/", "a.journey-audiogram"),
+            ("chapter tile", "/guide", "a.chapter-tile"),
+        )
+        for width in (390, 1024):
+            for name, path, selector in cases:
+                with self.subTest(name, width=width):
+                    self.open(width=width)
+                    self.go(path)
+                    # Step 3, done, opens to the audiogram's result and an entry card.
+                    self.page.evaluate(
+                        "document.querySelector('a.journey-audiogram')?.closest('details')"
+                        ".setAttribute('open', '')"
+                    )
+                    block = self.main().locator(selector).first
+                    expect(block).to_be_visible()
+                    self.assert_shrinks(block)
 
     # Acceptance 12: the site's button styles, solid, framed and red.
     def test_pressed_buttons_shrink(self):

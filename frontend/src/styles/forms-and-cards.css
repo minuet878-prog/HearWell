@@ -171,9 +171,12 @@
 
   /* F1 and F5 (ADR 0091): pressed, a clickable card or a button (base.css) also shrinks a
      little and a card's circle grows, all back when let go; not a disabled button, nor a text
-     link, nor with reduced motion, when only the colours change. */
+     link, nor with reduced motion, when only the colours change. The owner's addition to spec
+     #812: every other block that is one link shrinks too, the home's tile, entry card and
+     audiogram result, and my guide's chapter tiles. */
   @media (prefers-reduced-motion: no-preference) {
-    .link-card:active, .btn:not(.btn-link, :disabled):active { scale: 0.97; }
+    .link-card:active, .btn:not(.btn-link, :disabled):active,
+    :is(a.journey-tile, .entry-card, .journey-audiogram, .chapter-tile):active { scale: 0.97; }
     .link-card :is(.action-card-icon, .questionnaire-icon) { transition: scale 0.1s; }
     .link-card:active :is(.action-card-icon, .questionnaire-icon) { scale: 1.1; }
   }

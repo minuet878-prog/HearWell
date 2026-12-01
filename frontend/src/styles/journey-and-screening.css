@@ -141,7 +141,8 @@
   }
 
   a.journey-tile {
-    transition: transform 0.22s, box-shadow 0.22s, border-color 0.22s, background-color 0.22s;
+    transition: transform 0.22s, box-shadow 0.22s, border-color 0.22s, background-color 0.22s,
+      scale 0.1s;
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -155,14 +156,9 @@
     }
   }
 
-  a.journey-tile:active {
-    transform: translateY(-0.0625rem);
-    box-shadow: 0 0.25rem 0.625rem rgba(29, 29, 31, 0.1);
-    background-color: var(--color-brand-soft);
-  }
-
-  /* F1 (ADR 0091): a home door shrinks when pressed, as every clickable card does
+  /* F1 (ADR 0091): the tile and a home door shrink when pressed, as every clickable card does
      (forms-and-cards.css), instead of sinking. */
+  a.journey-tile:active,
   .home-doors > li > .link-card.home-door:active {
     background-color: var(--color-brand-soft);
   }
@@ -450,7 +446,7 @@
     box-shadow: 0 1px 3px rgba(31, 78, 140, 0.08);
     color: var(--color-heading);
     text-decoration: none;
-    transition: background-color 0.15s, border-color 0.15s;
+    transition: background-color 0.15s, border-color 0.15s, scale 0.1s;
   }
 
   /* At least five characters a line: where the icon leaves less, the words take a line of
@@ -485,7 +481,7 @@
     stroke-linejoin: round;
   }
 
-  /* Pressing only changes colour (ADR 0028). */
+  /* Pressed, a deeper blue, and a little smaller (ADR 0091, forms-and-cards.css). */
   .entry-card:active {
     background-color: var(--color-brand-soft-deep);
     color: var(--color-heading);
@@ -839,6 +835,7 @@
     background-color: #fff;
     color: var(--color-body);
     text-decoration: none;
+    transition: scale 0.1s;
   }
 
   .journey-audiogram:active {
