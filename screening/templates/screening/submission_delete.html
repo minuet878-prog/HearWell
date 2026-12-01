@@ -8,7 +8,7 @@
 {% with definition=submission.questionnaire.definition %}
 {% capture bird_title %}確定要刪除 {{ when }} 的「{{ definition.topic }}」紀錄嗎？{% endcapture %}
 {% include "screening/bird_dialogue.html" with title=bird_title %}
-<div class="tip-box">
+<div class="record-card">
     <p class="mb-0"><strong>{{ definition.topic }}（{{ submission.questionnaire.questionnaire_name }}）</strong></p>
     <p class="mb-0"><strong>{{ when }}</strong></p>
     <p class="mb-0 flex flex-wrap gap-x-3">{% include submission.result.row_template %}</p>

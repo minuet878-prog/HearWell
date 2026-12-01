@@ -121,7 +121,7 @@ class DeleteRecordTests(TestCase):
         record = self.record(2026, 11, 28, 10, 0)
         page = self.client.get(reverse("submission_delete", args=[record.id])).content.decode()
         main = page[page.index("<main") : page.index("</main>")]
-        box = re.search(r'<div class="tip-box">(.*?)</div>', main, re.S).group(1)
+        box = re.search(r'<div class="record-card">(.*?)</div>', main, re.S).group(1)
         self.assertEqual(
             text(box), "聽力對生活的影響（HHIE-S） 2026/11/28 總分：12 助聽器：沒戴 輕度到中度影響"
         )
@@ -314,7 +314,7 @@ class DeleteComparedRecordTests(TestCase):
                 )
                 self.assertEqual(text(note.group(1)), self.NOTE)
                 # Under the grey box, before the buttons.
-                self.assertLess(main.index('class="tip-box"'), note.start())
+                self.assertLess(main.index('class="record-card"'), note.start())
                 self.assertLess(note.start(), main.index("<form"))
 
     def test_record_in_no_comparison_has_no_note(self):
