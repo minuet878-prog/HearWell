@@ -132,6 +132,7 @@ class ResultGaugePageTests(TestCase):
                 "分享給家人",
                 "看紀錄與趨勢",
                 "了解日常聆聽能力",
+                "刪除這筆紀錄",  # spec #794 (#797): last, red
             ],
         )
         # The 重測提醒 comes under the rows (P16), the card just above them.

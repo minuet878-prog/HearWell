@@ -11,6 +11,7 @@ from screening.models import RetestReminder, Submission, shared_days
 from screening.views.common import JUST_SAVED, health_data_page
 from screening.views.my_hearing import shows_wearing_comparison, wearing_pair
 
+
 @login_required
 @health_data_page
 def submission_result(request, submission_id):
@@ -56,9 +57,10 @@ def submission_delete(request, submission_id):
     # As 我的紀錄's tab of this questionnaire: the time too when another record shares its date.
     tab = request.user.submissions.defined().filter(questionnaire=questionnaire)
     moment = timezone.localtime(submission.created_at)
-    when = f"{moment:%Y/%m/%d}"
     if moment.date() in shared_days(tab.values_list("created_at", flat=True)):
-        when += f" {moment:%H:%M}"
+        when = f"{moment:%Y/%m/%d %H:%M}"
+    else:
+        when = f"{moment:%Y/%m/%d}"
     if request.method == "POST":
         submission.delete_record()
         name = f"{questionnaire.definition.topic}（{questionnaire.questionnaire_name}）"
