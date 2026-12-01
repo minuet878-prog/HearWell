@@ -6698,7 +6698,8 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
             self.assertEqual(self.style(card, "backgroundColor"), self.BRAND_SELECTED)
             self.assertEqual(self.style(card, "transform"), "none")
 
-    # Band gallery: clickable cards change colour only (no lift/shadow/sink).
+    # Band gallery: clickable cards change colour (no lift/shadow/sink); pressed they also
+    # shrink to 97% (#815, ADR 0091).
     CARD_PAGES = ("/questionnaire_list?choose=self", "/my_hearing", "/audiograms")
     LIFTED = "none"
     LIFTED_SHADOW = "none"
@@ -6755,18 +6756,20 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
             self.assertEqual(ripples[0]["iterations"], 1)
             self.assertLessEqual(ripples[0]["endTime"], 1000)
 
-    def test_pressed_cards_sink_on_a_touch_screen(self):
+    def test_pressed_cards_shrink_on_a_touch_screen(self):
         # Headless Chromium on Linux never sets :active from simulated touch (CI probe,
         # 2026-10-22), so the states are forced the way DevTools does. Whether a finger sets
         # them is the phone browser's job, checked by hand on a real phone.
         self.submission(self.hhie_s, [2] * 10)
         self.audiogram(date(2026, 9, 28))
-        sunk = {
+        pressed = {
             "transform": "none",
+            "scale": "0.97",
             "backgroundColor": self.PRESSED_CARD,
         }
         rest = {
             "transform": "none",
+            "scale": "none",
             "boxShadow": self.REST_SHADOW,
             "borderTopColor": self.LINE,
             "backgroundColor": self.WHITE,
@@ -6790,9 +6793,9 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
                             "CSS.forcePseudoState", {"nodeId": node, "forcedPseudoClasses": states}
                         )
 
-                    # Pressed: sunk and darker.
+                    # Pressed: a little smaller and darker, not sunk.
                     force("active", "hover")
-                    self.assertEqual(self.styles(self.settled(card), *sunk), sunk)
+                    self.assertEqual(self.styles(self.settled(card), *pressed), pressed)
                     # Let go: a phone still counts the tapped card as hovered; it looks at rest.
                     force("hover")
                     self.assertEqual(self.styles(self.settled(card), *rest), rest)
@@ -18447,3 +18450,259 @@ class BirdAndHeroCardTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServe
                             self.assertLessEqual(box["x"] + box["width"], 320, words)
                             cut = element.evaluate("el => el.scrollWidth - el.clientWidth")
                             self.assertLessEqual(cut, 0, words)
+
+
+class PressShrinkTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
+    """#815 (spec #812 acceptance 11-16, F1 and F5, ADR 0091): a clickable card and a button
+    shrink to 97% in 0.1s while pressed, the card's round icon grows to 110%; the colours change
+    as before. Tabs, switches, answer choices, text links and disabled buttons do not shrink, nor
+    anything with reduced motion. Presses are forced the way DevTools does: headless Chromium on
+    Linux never sets :active from simulated touch (CI probe, 2026-10-22); a real finger is checked
+    by hand on a phone."""
+
+    fixtures = ("questions_fixture.json",)
+    PRESSED_CARD = "rgb(238, 245, 252)"  # --color-brand-soft, as before
+    PRIMARY_ACTIVE = "rgb(0, 68, 136)"
+    FOCUS_RING = "rgba(0, 113, 227, 0.45) 0px 0px 0px 4.5px"
+    ICONS = ":is(.action-card-icon, .questionnaire-icon)"
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.playwright = sync_playwright().start()
+        cls.browser = cls.playwright.chromium.launch()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.playwright.stop()
+        super().tearDownClass()
+
+    def setUp(self):
+        self.user = consented_user(username="press_shrink_e2e", password="press-shrink-pass")
+        self.hhie_s = Questionnaire.objects.get(code="hhie-s")
+        self.client.force_login(self.user)
+        self.cookie = {
+            "name": settings.SESSION_COOKIE_NAME,
+            "value": self.client.cookies[settings.SESSION_COOKIE_NAME].value,
+            "url": self.live_server_url,
+        }
+
+    def open(self, width=390, motion=True, signed_in=True):
+        # Narrower than 1024, a phone without a mouse; at 1024, a computer with one.
+        phone = width < 1024
+        self.context = self.browser.new_context(
+            viewport={"width": width, "height": 900},
+            reduced_motion="no-preference" if motion else "reduce",
+            has_touch=phone,
+            is_mobile=phone,
+        )
+        if signed_in:
+            self.context.add_cookies([self.cookie])
+        self.context.tracing.start(screenshots=True, snapshots=True)
+        self.page = self.context.new_page()
+        self.addCleanup(self.context.close)
+
+    def go(self, path):
+        self.page.goto(f"{self.live_server_url}{path}")
+        self.page.wait_for_load_state("load")
+
+    def style(self, locator, prop):
+        return locator.evaluate("(el, prop) => getComputedStyle(el)[prop]", prop)
+
+    @staticmethod
+    def settled(locator):
+        """Wait for the element's own transitions to finish, then hand it back."""
+        locator.evaluate("el => Promise.all(el.getAnimations().map(a => a.finished))")
+        return locator
+
+    @contextmanager
+    def forced(self, target, *states):
+        """Forces states (e.g. "active") on target for the block, as DevTools does."""
+        target.scroll_into_view_if_needed()
+        devtools = self.context.new_cdp_session(self.page)
+        devtools.send("DOM.enable")
+        devtools.send("CSS.enable")
+        target.evaluate("el => el.setAttribute('data-e2e-forced', '')")
+        root = devtools.send("DOM.getDocument")["root"]["nodeId"]
+        node = devtools.send("DOM.querySelector", {"nodeId": root, "selector": "[data-e2e-forced]"})
+        target.evaluate("el => el.removeAttribute('data-e2e-forced')")
+
+        def force(states):
+            devtools.send(
+                "CSS.forcePseudoState", {"nodeId": node["nodeId"], "forcedPseudoClasses": states}
+            )
+
+        force(list(states))
+        try:
+            yield
+        finally:
+            force([])
+            devtools.detach()
+
+    def scale_transition(self, locator):
+        """The milliseconds of the scale transition running on locator, None if there is none."""
+        return locator.evaluate(
+            """el => {
+                const run = el.getAnimations().find(a => a.transitionProperty === 'scale');
+                return run ? run.effect.getTiming().duration : null;
+            }"""
+        )
+
+    def assert_shrinks(self, target, pressed_colour=None):
+        """Pressed: 97% within 0.1s, and the colour still changes; let go: back to full size."""
+        before = self.style(target, "backgroundColor")
+        self.assertEqual(self.style(target, "scale"), "none")
+        with self.forced(target, "active"):
+            self.assertEqual(self.scale_transition(target), 100)
+            self.assertEqual(self.style(self.settled(target), "scale"), "0.97")
+            colour = self.style(target, "backgroundColor")
+            self.assertNotEqual(colour, before)
+            if pressed_colour:
+                self.assertEqual(colour, pressed_colour)
+            # Shrunk around its middle, nothing else moved: no sink on top of it.
+            self.assertEqual(self.style(target, "transform"), "none")
+        self.assertEqual(self.style(self.settled(target), "scale"), "none")
+
+    def assert_stays_its_size(self, target, *states):
+        target.scroll_into_view_if_needed()
+        before = target.bounding_box()
+        with self.forced(target, *states):
+            self.settled(target)
+            self.assertEqual(self.style(target, "scale"), "none")
+            self.assertEqual(self.style(target, "transform"), "none")
+            self.assertEqual(target.bounding_box(), before)
+
+    # Acceptance 11: the card shrinks and its round icon grows, on a phone and under a mouse; the
+    # signed-out home's doors shrink instead of sinking.
+    def test_pressed_cards_shrink_and_their_icon_grows(self):
+        submission_with_answers(self.user, "hhie-s", [2] * 10)
+        cases = (
+            ("questionnaire card", "/questionnaire_list?choose=self", True),
+            ("action card", "/account", True),
+            ("home door", "/", False),
+        )
+        for width in (390, 1024):
+            for name, path, signed_in in cases:
+                with self.subTest(name, width=width):
+                    self.open(width=width, signed_in=signed_in)
+                    self.go(path)
+                    card = self.main().locator(f"a.link-card:has({self.ICONS})").first
+                    icon = card.locator(self.ICONS)
+                    self.assertEqual(self.style(icon, "scale"), "none")
+                    self.assert_shrinks(card, None if width == 1024 else self.PRESSED_CARD)
+                    with self.forced(card, "active"):
+                        self.assertEqual(self.scale_transition(icon), 100)
+                        self.assertEqual(self.style(self.settled(icon), "scale"), "1.1")
+                    self.assertEqual(self.style(self.settled(icon), "scale"), "none")
+
+    # Acceptance 12: the site's button styles, solid, framed and red.
+    def test_pressed_buttons_shrink(self):
+        cases = (
+            ("登入", "/login", "button", False, self.PRIMARY_ACTIVE),
+            ("註冊新帳號", "/login", "link", False, None),
+            ("刪除帳號", "/account/delete", "button", True, None),
+        )
+        for name, path, role, signed_in, pressed in cases:
+            with self.subTest(name):
+                self.open(signed_in=signed_in)
+                self.go(path)
+                button = self.main().get_by_role(role, name=name, exact=True)
+                self.assert_shrinks(button, pressed)
+
+    # Acceptance 13: a disabled button stays as it is.
+    def test_a_disabled_button_does_not_shrink(self):
+        self.open(signed_in=False)
+        with self.saving_artifacts():
+            self.go("/login")
+            button = self.main().get_by_role("button", name="登入", exact=True)
+            button.evaluate("el => { el.disabled = true; }")
+            self.assert_stays_its_size(button, "active")
+
+    # Acceptance 14: tabs, switches, answer choices and text links keep their own feedback.
+    def test_tabs_switches_choices_and_text_links_do_not_shrink(self):
+        submission_with_answers(self.user, "hhie-s", [2] * 10)
+        audiogram = Audiogram.objects.create(user=self.user, tested_on=date(2026, 9, 1))
+        AudiogramPoint.objects.create(
+            audiogram=audiogram, ear="right", conduction="air", frequency=1000, db=40
+        )
+        cases = (
+            (
+                "tab",
+                "/questionnaire_list",
+                lambda: self.page.get_by_role("navigation", name="主要導覽").get_by_role(
+                    "link", name="紀錄"
+                ),
+            ),
+            (
+                "records switch",
+                "/audiograms",
+                lambda: (
+                    self.main()
+                    .get_by_role("navigation", name="紀錄種類")
+                    .locator("a:not([aria-current])")
+                    .first
+                ),
+            ),
+            (
+                "answer choice",
+                f"/questionnaire/{self.hhie_s.pk}",
+                lambda: self.page.locator("#answer-app div.choice-group label").first,
+            ),
+            (
+                "text link",
+                "/privacy",
+                lambda: self.main().get_by_role("link", name="hearwellweb@gmail.com").last,
+            ),
+        )
+        self.open()
+        for name, path, find in cases:
+            with self.subTest(name):
+                self.go(path)
+                target = find()
+                expect(target).to_be_visible()
+                self.assert_stays_its_size(target, "active")
+
+    # Acceptance 15: keyboard focus alone neither shrinks nor moves a card or button, and the
+    # focus ring stays while a key presses the button.
+    def test_keyboard_focus_does_not_shrink(self):
+        self.open(width=1024, signed_in=False)
+        with self.saving_artifacts():
+            self.go("/login")
+            button = self.main().get_by_role("button", name="登入", exact=True)
+            button.focus()
+            self.assertTrue(button.evaluate("el => el.matches(':focus-visible')"))
+            self.assertEqual(self.style(self.settled(button), "scale"), "none")
+            self.assertEqual(self.style(button, "boxShadow"), self.FOCUS_RING)
+            self.page.keyboard.down("Space")
+            self.assertTrue(button.evaluate("el => el.matches(':active')"))
+            self.assertEqual(self.style(button, "boxShadow"), self.FOCUS_RING)
+            self.assertEqual(self.style(button, "transform"), "none")
+
+            self.open(width=1024)
+            self.go("/questionnaire_list?choose=self")
+            card = self.main().locator("a.link-card").first
+            card.focus()
+            self.assertTrue(card.evaluate("el => el.matches(':focus-visible')"))
+            self.assertEqual(self.style(self.settled(card), "scale"), "none")
+            self.assertEqual(self.style(card, "transform"), "none")
+
+    # Acceptance 16: with reduced motion only the colour changes.
+    def test_reduced_motion_presses_only_change_colour(self):
+        self.open(motion=False)
+        with self.saving_artifacts():
+            self.go("/questionnaire_list?choose=self")
+            card = self.main().locator("a.link-card").first
+            icon = card.locator(self.ICONS)
+            self.assertNotEqual(self.style(card, "backgroundColor"), self.PRESSED_CARD)
+            with self.forced(card, "active"):
+                self.assertEqual(self.style(card, "scale"), "none")
+                self.assertEqual(self.style(icon, "scale"), "none")
+                self.assertEqual(self.style(card, "backgroundColor"), self.PRESSED_CARD)
+
+            self.open(motion=False, signed_in=False)
+            self.go("/login")
+            button = self.main().get_by_role("button", name="登入", exact=True)
+            with self.forced(button, "active"):
+                self.assertEqual(self.style(button, "scale"), "none")
+                self.assertEqual(self.style(button, "backgroundColor"), self.PRIMARY_ACTIVE)

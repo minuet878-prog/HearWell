@@ -57,7 +57,7 @@
     background-color: #fff;
     color: inherit;
     text-decoration: none;
-    transition: border-color 0.15s ease-out, background-color 0.15s ease-out;
+    transition: border-color 0.15s ease-out, background-color 0.15s ease-out, scale 0.1s ease-out;
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -167,6 +167,14 @@
   /* The row turns pale blue under a mouse or a finger; the circle turns white to stay apart. */
   .link-card:active :is(.action-card-icon, .questionnaire-icon) {
     background-color: #fff;
+  }
+
+  /* F1 and F5 (ADR 0091): pressed, the card shrinks a little as a button does (base.css) and
+     its circle grows, both back when let go; with reduced motion only the colours change. */
+  @media (prefers-reduced-motion: no-preference) {
+    .link-card :is(.action-card-icon, .questionnaire-icon) { transition: scale 0.1s ease-out; }
+    .link-card:active { scale: 0.97; }
+    .link-card:active :is(.action-card-icon, .questionnaire-icon) { scale: 1.1; }
   }
 
   @media (hover: hover) and (pointer: fine) {

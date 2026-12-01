@@ -155,10 +155,15 @@
     }
   }
 
-  a.journey-tile:active,
-  .home-doors > li > .link-card.home-door:active {
+  a.journey-tile:active {
     transform: translateY(-0.0625rem);
     box-shadow: 0 0.25rem 0.625rem rgba(29, 29, 31, 0.1);
+    background-color: var(--color-brand-soft);
+  }
+
+  /* F1 (ADR 0091): a home door shrinks when pressed, as every clickable card does
+     (forms-and-cards.css), instead of sinking. */
+  .home-doors > li > .link-card.home-door:active {
     background-color: var(--color-brand-soft);
   }
 
