@@ -7,8 +7,10 @@ import { expect, it } from "vitest";
 
 const LIMIT = 80 * 1024;
 // Before the migration every page loaded the framework CSS (22,970 bytes) and the old
-// styles.css (5,489 bytes), measured brotli in the same way as below (#124).
-const CSS_LIMIT = 22_970 + 5_489;
+// styles.css (5,489 bytes), measured brotli in the same way as below (#124): 28,459 bytes, the
+// budget until ADR 0091 (2026-12-01) raised it to 29,000 for the desktop-wide card bands, when
+// 29 bytes were left.
+const CSS_BUDGET = 29_000;
 // Until #181 every page also loaded Google Fonts' Noto Sans TC stylesheet, 20,405 bytes measured
 // the same way; its @font-face rules now ship inside site.css (ADR 0014).
 const FONT_CSS_LIMIT = 20_405;
@@ -55,12 +57,12 @@ for (const name of ["answer", "audiogram-input", "audiogram-view", "speech-banan
 }
 
 // Every page loads the site's CSS on its first visit: its own rules cost no more than the
-// pre-migration CSS, and the font's rules no more than the Google Fonts stylesheet they replace.
+// budget above, and the font's rules no more than the Google Fonts stylesheet they replace.
 it("the site's CSS is built and costs no more than the CSS it replaced (brotli)", async () => {
   const css = (await buildOutput()).filter((o) => o.fileName.endsWith(".css"));
   expect(css.map((o) => o.fileName)).toContain("site.css");
   const source = css.map((o) => o.source).join("\n");
   const brotli = (text) => brotliCompressSync(text).length;
-  expect(brotli(source.replace(FONT_FACE, ""))).toBeLessThanOrEqual(CSS_LIMIT);
+  expect(brotli(source.replace(FONT_FACE, ""))).toBeLessThanOrEqual(CSS_BUDGET);
   expect(brotli((source.match(FONT_FACE) ?? []).join("\n"))).toBeLessThanOrEqual(FONT_CSS_LIMIT);
 }, 60_000);
