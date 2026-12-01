@@ -106,6 +106,31 @@
     .page-glow > div {
       transition: left 0.4s ease-out;
     }
+
+    /* #813 (spec #812 G1, ADR 0091): scrolling down, the glow stays put at the top of the screen
+       and shrinks and fades about its middle over the first 320px (the mockup's numbers); back
+       at the top it is as it was. Scroll-linked, so it never moves sideways off its tab. With
+       reduced motion, or where the browser cannot link it to the scroll, it scrolls away as
+       before. */
+    @supports (animation-timeline: scroll()) {
+      .page-glow {
+        position: fixed;
+      }
+
+      .page-glow > div {
+        animation: page-glow-fade linear both;
+        /* The page's own scroll: .page-glow's overflow:hidden would be the nearest scroller. */
+        animation-timeline: scroll(root);
+        animation-range: 0 320px;
+      }
+    }
+  }
+
+  @keyframes page-glow-fade {
+    to {
+      opacity: 0.25;
+      scale: 0.6;
+    }
   }
 
   @media print {
