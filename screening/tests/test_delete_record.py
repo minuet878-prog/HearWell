@@ -2,15 +2,16 @@
 record from its result page, after a confirm page; it goes for good with its answers."""
 
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from io import StringIO
 
+from django.contrib.auth.views import redirect_to_login
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from screening.models import Answer, NormGroup, Submission
+from screening.models import Answer, NormGroup, Questionnaire, ReportShare, Submission, User
 from screening.questionnaires import hhie_s, ioi_ha, sadl, ssq12_tw
 from screening.tests.helpers import consented_user, submission_with_answers
 
@@ -121,3 +122,117 @@ class DeleteRecordTests(TestCase):
         self.assertNotIn("bird-lead", main)
         self.assertNotIn("無法復原", main)
         self.assertNotIn("趨勢圖", main)
+
+    def assert_untouched(self, record, response, status=404):
+        if status == 404:
+            self.assertEqual(response.status_code, 404)
+        self.assertTrue(Submission.objects.filter(pk=record.pk).exists())
+        self.assertEqual(Answer.objects.filter(submission=record).count(), 10)
+
+    def test_someone_elses_missing_or_not_offered_record_is_404_and_kept(self):
+        someone = consented_user(username="someone")
+        theirs = submission_with_answers(someone, hhie_s.CODE, MILD)
+        retired = Questionnaire.objects.create(code="retired-q", questionnaire_name="OLD")
+        not_offered = Submission.objects.create(user=self.user, questionnaire=retired)
+        missing = reverse("submission_delete", args=[theirs.id + not_offered.id + 100])
+        for method in ("get", "post"):
+            with self.subTest(method):
+                url = reverse("submission_delete", args=[theirs.id])
+                self.assert_untouched(theirs, getattr(self.client, method)(url))
+                url = reverse("submission_delete", args=[not_offered.id])
+                self.assertEqual(getattr(self.client, method)(url).status_code, 404)
+                self.assertEqual(getattr(self.client, method)(missing).status_code, 404)
+        self.assertTrue(Submission.objects.filter(pk=not_offered.pk).exists())
+
+    def test_signed_out_goes_to_login_and_nothing_is_deleted(self):
+        record = self.record(2026, 11, 28, 10, 0)
+        url = reverse("submission_delete", args=[record.id])
+        self.client.logout()
+        for method in ("get", "post"):
+            with self.subTest(method):
+                response = getattr(self.client, method)(url)
+                self.assertRedirects(
+                    response, redirect_to_login(url).url, fetch_redirect_response=False
+                )
+        self.assert_untouched(record, response, status=302)
+
+    def test_without_the_latest_consent_goes_to_consent_first(self):
+        user = User.objects.create_user(username="not_agreed")
+        self.client.force_login(user)
+        record = submission_with_answers(user, hhie_s.CODE, MILD)
+        url = reverse("submission_delete", args=[record.id])
+        consent = redirect_to_login(url, reverse("consent")).url
+        self.assertRedirects(self.client.get(url), consent, fetch_redirect_response=False)
+        self.assertRedirects(self.client.post(url), consent, fetch_redirect_response=False)
+        self.assertTrue(Submission.objects.filter(pk=record.pk).exists())
+
+    def test_post_without_csrf_token_is_refused(self):
+        record = self.record(2026, 11, 28, 10, 0)
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.user)
+        response = client.post(reverse("submission_delete", args=[record.id]))
+        self.assertEqual(response.status_code, 403)
+        self.assert_untouched(record, response, status=403)
+
+    def test_admin_stays_view_only_and_the_api_has_no_delete(self):
+        record = self.record(2026, 11, 28, 10, 0)
+        admin = User.objects.create_superuser(username="admin", password="pw-12345678")
+        self.client.force_login(admin)
+        change = self.client.get(reverse("admin:screening_submission_change", args=[record.pk]))
+        self.assertEqual(change.status_code, 200)
+        self.assertNotContains(change, "deletelink")
+        delete = reverse("admin:screening_submission_delete", args=[record.pk])
+        self.assertEqual(self.client.post(delete, {"post": "yes"}).status_code, 403)
+
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.delete(f"/api/submissions/{record.pk}/").status_code, 405)
+        self.assert_untouched(record, None, status=None)
+
+    def test_the_record_is_gone_from_every_page_and_file(self):
+        self.record(2026, 3, 2, 10, 0)
+        record = self.record(2026, 11, 28, 10, 0)
+        share = ReportShare.objects.create(user=self.user)
+        pages = {
+            "my_hearing": reverse("my_hearing"),
+            "report": reverse("health_report"),
+            "shared report": reverse("shared_report", args=[share.token]),
+            "my data": reverse("download_my_data"),
+        }
+        for name, url in pages.items():  # the record is there to begin with
+            with self.subTest(before=name):
+                self.assertIn("2026", self.client.get(url).content.decode())
+        self.assertContains(self.client.get(reverse("my_hearing")), "2026/11/28")
+
+        # Followed, so the 已刪除 message (which names the date) is shown and gone.
+        self.client.post(reverse("submission_delete", args=[record.id]), follow=True)
+
+        for name, url in pages.items():
+            with self.subTest(after=name):
+                content = self.client.get(url).content.decode()
+                self.assertNotIn("2026/11/28", content)
+                self.assertNotIn("2026-11-28", content)
+                self.assertIn("2026", content)
+
+    def test_home_reckons_the_next_screening_from_the_records_left(self):
+        now = timezone.localtime()
+        old = now - timedelta(days=240)  # past 6 months: due again
+        self.record(old.year, old.month, old.day, 10, 0)
+        record = self.record(now.year, now.month, now.day, 0, 0)
+        tile = re.compile(r'<div class="journey-tile journey-tile-info">(.*?)</div>', re.S)
+        before = text(tile.search(self.client.get(reverse("index")).content.decode()).group(1))
+        self.assertNotIn("已到期", before)
+
+        self.client.post(reverse("submission_delete", args=[record.id]))
+
+        after = text(tile.search(self.client.get(reverse("index")).content.decode()).group(1))
+        self.assertIn("已到期", after)
+
+    def test_deleting_the_account_afterwards_still_removes_everything(self):
+        self.record(2026, 3, 2, 10, 0)
+        record = self.record(2026, 11, 28, 10, 0)
+        self.client.post(reverse("submission_delete", args=[record.id]))
+
+        self.user.delete_with_data()
+        self.assertFalse(User.objects.filter(pk=self.user.pk).exists())
+        self.assertFalse(Submission.objects.exists())
+        self.assertFalse(Answer.objects.exists())
