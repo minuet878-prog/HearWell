@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>動態與光暈比較頁</title>
+<style>
+  :root { --primary:#0066cc; --primary-active:#004488; --body:#1d1d1f; --muted:#4a5460; --border:#d2d2d7;
+          --surface:#f5f5f7; --soft:#eef5fc; --selected:#e6f0fb; --glow:#cfe3fb; --glow2:#e3eefc; --mark:#f2a33a; }
+  * { box-sizing:border-box; }
+  html { font-size:18px; }
+  body { margin:0; padding:16px; font-family:"Noto Sans TC",-apple-system,"PingFang TC",sans-serif; line-height:1.5; color:var(--body); background:#e8ebf0; }
+  h1 { font-size:1.5rem; margin:0 0 .25rem; }
+  .intro, .topic { max-width:1240px; margin:0 auto 16px; }
+  .intro ul { margin:.25rem 0; padding-left:1.2rem; }
+  .warn { background:#fff4d6; border-radius:10px; padding:.6rem .9rem; }
+  .topic { background:#fff; border-radius:12px; padding:16px; margin-top:28px; }
+  .topic > h2 { font-size:1.35rem; margin:0 0 .25rem; border-left:6px solid var(--primary); padding-left:.6rem; }
+  .row { display:flex; flex-wrap:wrap; gap:24px; justify-content:center; align-items:flex-start; }
+  .col { width:300px; }
+  .col h3 { font-size:1.1rem; margin:0 0 .25rem; }
+  .col .why { margin:0 0 .5rem; min-height:8.5em; font-size:.92rem; }
+  .pick { display:inline-block; background:var(--primary); color:#fff; border-radius:6px; padding:0 .45rem; font-weight:700; margin-right:.3rem; }
+  .now { background:#5f6b7a; }
+  .risk { display:block; margin-top:.25rem; color:var(--muted); }
+
+  /* A phone-sized page that scrolls on its own, so each option can be scrolled side by side. */
+  .phone { position:relative; height:520px; overflow-y:auto; border:8px solid #1d1d1f; border-radius:28px; background:#fff; isolation:isolate; scroll-timeline:--page block; }
+  .phone .bar { position:sticky; top:0; z-index:3; display:flex; align-items:center; gap:.4rem; padding:.55rem .9rem; font-weight:700; color:var(--primary); background:transparent; }
+  .phone .content { position:relative; z-index:1; padding:.25rem .9rem 1rem; }
+  .phone h4 { margin:.6rem 0 .5rem; font-size:1.15rem; border-left:5px solid var(--primary); padding-left:.5rem; }
+  .card { position:relative; display:block; background:#fff; border:1px solid var(--border); border-radius:14px; padding:.75rem .9rem; margin:0 0 .75rem; color:inherit; text-decoration:none; }
+  .card b { display:block; color:var(--primary); }
+  .card small { color:var(--muted); font-size:.85rem; }
+  .filler { height:90px; border-radius:10px; background:var(--surface); margin:0 0 .75rem; }
+  .foot { padding:1.2rem .9rem 1.6rem; text-align:center; color:var(--muted); font-size:.85rem; position:relative; z-index:1; }
+
+  /* Glow layer: sticky at the top of the phone, taking no room. */
+  .glow-pin { position:sticky; top:0; height:0; z-index:0; pointer-events:none; }
+  .glow { position:absolute; left:50%; top:-260px; width:720px; height:520px; translate:-50% 0;
+          background:radial-gradient(closest-side, var(--glow) 0%, var(--glow2) 38%, transparent 72%); }
+
+  /* G0 today: the glow sits at the top of the page and scrolls away with it. */
+  .g0 .glow-pin { position:absolute; top:0; left:0; right:0; }
+
+  /* G1 fades and shrinks while scrolling down; the bar turns frosted white. */
+  @keyframes g1-fade { to { opacity:.25; scale:.6; } }
+  @keyframes bar-frost { to { background:rgba(255,255,255,.85); box-shadow:0 1px 0 var(--border); backdrop-filter:blur(8px); } }
+  .g1 .glow { animation:g1-fade linear both; animation-timeline:--page; animation-range:0 320px; transform-origin:50% 50%; }
+  .g1 .bar, .g2 .bar, .g3 .bar, .g4 .bar { animation:bar-frost linear both; animation-timeline:--page; animation-range:0 80px; }
+
+  /* G2 parallax: the glow scrolls at half the page's speed, then fades. */
+  @keyframes g2-drift { 70% { opacity:1; } to { translate:-50% -260px; opacity:0; } }
+  .g2 .glow { animation:g2-drift linear both; animation-timeline:--page; animation-range:0 520px; }
+
+  /* G3 the card in the middle of the screen gets a soft glow behind it. */
+  .g3 .glow-pin { position:absolute; top:0; left:0; right:0; }
+  @keyframes g3-card { 0%,100% { opacity:0; } 40%,60% { opacity:1; } }
+  .g3 .card::before { content:""; position:absolute; inset:-14px; z-index:-1; border-radius:24px; opacity:0;
+          background:radial-gradient(closest-side, var(--glow) 0%, var(--glow2) 55%, transparent 100%);
+          animation:g3-card linear both; animation-timeline:view(); animation-range:cover 15% cover 85%; }
+
+  /* G4 the top glow stays as today; a second glow rises behind the footer at the bottom. */
+  .g4 .glow-pin { position:absolute; top:0; left:0; right:0; }
+  @keyframes g4-rise { from { opacity:0; translate:-50% 80px; } to { opacity:1; translate:-50% 0; } }
+  .g4 .foot::before { content:""; position:absolute; left:50%; bottom:-200px; width:600px; height:420px; z-index:-1; translate:-50% 0;
+          background:radial-gradient(closest-side, var(--glow) 0%, var(--glow2) 38%, transparent 72%);
+          animation:g4-rise ease-out both; animation-timeline:view(); animation-range:entry 0% cover 60%; }
+
+  /* Press feedback. Every card below is pressable: hold it down to see the effect. */
+  .press .phone { padding-top:.6rem; height:auto; overflow:visible; scroll-timeline:none; }
+  .f0 .card:active { background:var(--selected); }
+  .f1 .card { transition:scale .1s ease-out, background-color .1s; }
+  .f1 .card:active { scale:.97; background:var(--selected); }
+  .f2 .card { transition:box-shadow .15s ease-out, border-color .15s; }
+  .f2 .card:active { border-color:var(--primary); box-shadow:0 0 0 3px rgba(0,102,204,.25), 0 0 18px 6px rgba(0,102,204,.22); background:var(--selected); }
+  .f3 .card { overflow:hidden; }
+  .f3 .card::after { content:""; position:absolute; left:50%; top:50%; width:20px; height:20px; border-radius:50%; translate:-50% -50%;
+          background:rgba(0,102,204,.18); scale:0; opacity:0; pointer-events:none; }
+  .f3 .card:active::after { animation:ripple .5s ease-out both; }
+  @keyframes ripple { from { scale:0; opacity:1; } to { scale:22; opacity:0; } }
+
+  /* F4 answer choice: the fill sweeps in from the left and the tick draws itself. */
+  .choice { position:relative; display:flex; align-items:center; gap:.6rem; border:2px solid var(--border); border-radius:14px; padding:.7rem .9rem; margin:0 0 .6rem; cursor:pointer; overflow:hidden; }
+  .choice input { position:absolute; opacity:0; }
+  .choice .dot { flex:none; width:1.6rem; height:1.6rem; border:2px solid var(--muted); border-radius:50%; display:grid; place-items:center; background:#fff; }
+  .choice svg { width:1rem; height:1rem; stroke:#fff; stroke-width:3.5; fill:none; stroke-dasharray:24; stroke-dashoffset:24; }
+  .choice::before { content:""; position:absolute; inset:0; z-index:-1; background:var(--selected); transform-origin:left; scale:0 1; }
+  .choice:has(input:checked) { border-color:var(--primary); }
+  .choice:has(input:checked) .dot { background:var(--primary); border-color:var(--primary); }
+  .f4a .choice:has(input:checked)::before { scale:1 1; }
+  .f4b .choice:has(input:checked)::before { scale:1 1; transition:scale .3s ease-out; }
+  .f4b .choice:has(input:checked) svg { stroke-dashoffset:0; transition:stroke-dashoffset .25s ease-out .1s; }
+  .f4a .choice:has(input:checked) svg { stroke-dashoffset:0; }
+  .choice:has(input:focus-visible) { outline:3px solid #0071e3; outline-offset:2px; }
+
+  /* Liveliness: sections slide up as they come in; the heading bar grows. */
+  @keyframes rise { from { opacity:0; translate:0 24px; } }
+  .d1 .card, .d1 .filler { animation:rise ease-out both; animation-timeline:view(); animation-range:entry 0% entry 80%; }
+  @keyframes bar-grow { from { border-left-width:0; padding-left:0; } }
+  .d2 h4 { animation:bar-grow ease-out both; animation-timeline:view(); animation-range:entry 20% cover 35%; }
+
+  /* ---- Round 2 ---- */
+  /* G5 a thin glowing line under the bar grows with how far down the page you are. */
+  .g5 .glow-pin, .g6 .glow-pin, .g7 .glow-pin { position:absolute; top:0; left:0; right:0; }
+  .g6 .glow-pin { position:sticky; }
+  .g5 .bar, .g6 .bar, .g7 .bar { animation:bar-frost linear both; animation-timeline:--page; animation-range:0 80px; }
+  .progress { position:absolute; left:0; right:0; bottom:-3px; height:3px; background:var(--primary); transform-origin:left; scale:0 1;
+          box-shadow:0 0 8px 2px rgba(0,102,204,.45); border-radius:3px; }
+  @keyframes grow-x { to { scale:1 1; } }
+  .g5 .progress { animation:grow-x linear both; animation-timeline:--page; }
+  /* G6 the glow stays behind the top of the screen the whole way down, just paler. */
+  @keyframes g6-pale { to { opacity:.5; } }
+  .g6 .glow { animation:g6-pale linear both; animation-timeline:--page; animation-range:0 200px; }
+  .g6 .bar { animation:none; }
+  /* G7 the upper edge of a card catches light as it nears the glow at the top. */
+  .g7 .card { overflow:hidden; isolation:isolate; }
+  .g7 .card::before { content:""; position:absolute; inset:0; z-index:-1; opacity:0;
+          background:linear-gradient(to bottom, var(--glow) 0%, transparent 60%);
+          animation:g7-light linear both; animation-timeline:view(); animation-range:cover 30% exit 100%; }
+  @keyframes g7-light { to { opacity:1; } }
+  /* G8 computer only: the card under the mouse glows (phones skip it). */
+  @media (hover:hover) {
+    .g8 .card { transition:box-shadow .2s, border-color .2s; }
+    .g8 .card:hover { border-color:#8fb8e8; box-shadow:0 0 22px 4px rgba(0,102,204,.18); }
+  }
+
+  /* F5 the card's icon pops while pressed. */
+  .card.ic { display:flex; gap:.7rem; align-items:center; }
+  .ic svg { flex:none; width:2.2rem; height:2.2rem; stroke:var(--primary); stroke-width:2; fill:none; transition:scale .12s ease-out; }
+  .f5 .card:active { background:var(--selected); }
+  .f5 .card:active svg { scale:1.18; }
+  /* F6 a send button that turns green with a tick (ADR 0028's green moment). */
+  .send { position:relative; display:block; width:100%; text-align:center; border-radius:999px; padding:.7rem; font-weight:700; color:#fff; background:var(--primary); cursor:pointer; transition:background-color .25s; }
+  .send input { position:absolute; opacity:0; }
+  .send .done { display:none; }
+  .send:has(input:checked) { background:#14573c; }
+  .send:has(input:checked) .todo { display:none; }
+  .send:has(input:checked) .done { display:inline-flex; gap:.3rem; align-items:center; }
+  .send svg { width:1.1rem; height:1.1rem; stroke:#fff; stroke-width:3.5; fill:none; stroke-dasharray:24; stroke-dashoffset:24; }
+  .send:has(input:checked) svg { animation:draw .3s ease-out .1s both; }
+  @keyframes draw { to { stroke-dashoffset:0; } }
+  /* F7 an empty field shakes once and turns red. */
+  .field { display:block; border:2px solid #6c757d; border-radius:10px; padding:.6rem .8rem; color:var(--muted); margin-bottom:.5rem; }
+  .err { display:none; color:#8f2a12; font-weight:700; font-size:.9rem; margin-bottom:.5rem; }
+  .f7:has(input:checked) .field { border-color:#b3261e; animation:shake .35s ease-in-out; }
+  .f7:has(input:checked) .err { display:block; }
+  .f7 .send:has(input:checked) { background:var(--primary); }
+  @keyframes shake { 20%,60% { translate:-6px 0; } 40%,80% { translate:6px 0; } }
+  /* F8 a short buzz on Android phones. */
+  .buzz { display:block; width:100%; border:0; border-radius:999px; padding:.7rem; font:inherit; font-weight:700; color:#fff; background:var(--primary); cursor:pointer; }
+  .buzz:active { background:var(--primary-active); }
+
+  /* D3 cards come in one after another when the page opens (tick to replay). */
+  .replay { display:inline-flex; gap:.35rem; align-items:center; font-size:.9rem; margin-bottom:.4rem; cursor:pointer; }
+  .d3:has(.replay input:checked) .content > * { animation:rise .45s ease-out both; }
+  .d3 .content > :nth-child(2) { animation-delay:.08s !important; }
+  .d3 .content > :nth-child(3) { animation-delay:.16s !important; }
+  .d3 .content > :nth-child(4) { animation-delay:.24s !important; }
+  .d3 .content > :nth-child(5) { animation-delay:.32s !important; }
+  .d3 .content > :nth-child(6) { animation-delay:.40s !important; }
+  /* D4 line icons draw themselves as they come in. */
+  .d4 .card.ic svg path, .d4 .card.ic svg circle { stroke-dasharray:80; stroke-dashoffset:80; animation:draw linear both; animation-timeline:view(); animation-range:entry 30% cover 40%; }
+  /* D5 changing page cross-fades (view transition) instead of jumping. */
+  .tabs { display:flex; gap:.4rem; margin-bottom:.6rem; }
+  .tabs label { flex:1; text-align:center; border-radius:999px; padding:.45rem; border:1px solid var(--border); cursor:pointer; font-weight:700; }
+  .tabs input { position:absolute; opacity:0; }
+  .tabs label:has(input:checked) { background:var(--primary); color:#fff; border-color:var(--primary); }
+  .pane { display:none; }
+  .d5:has(#p1:checked) .pane1, .d5:has(#p2:checked) .pane2 { display:block; animation:fade .3s ease-out; }
+  @keyframes fade { from { opacity:0; } }
+
+  .skip { columns:2 300px; gap:24px; }
+  .skip li { break-inside:avoid; margin-bottom:.5rem; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation:none !important; transition:none !important; }
+  }
+  @supports not (animation-timeline: view()) {
+    .nosupport { display:block !important; }
+  }
+  .nosupport { display:none; background:#feece7; border-radius:10px; padding:.6rem .9rem; font-weight:700; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>動態感、回饋感、光暈：比較頁</h1>
+  <p class="warn"><b>本人選擇（2026-12-01）：</b>G1、G5、F1、F4b、F5、F6、F7、F8、D1、D2、D3、D5。不建議的 X1–X8 看過示範頁，都不選。細節待 grill-with-docs 拷問。</p>
+  <p>每個手機框都能各自捲動（光暈、動態）或按住（回饋）。每組挑一個（或「都不要」），也可以多挑。</p>
+  <p class="nosupport">這個瀏覽器不支援「跟著捲動」的效果，請用 Chrome 115 以上或 Safari 26 以上打開。</p>
+  <ul>
+    <li><b>捲動連動</b>（scroll-linked）：效果的進度直接綁在捲軸上，手指停、它就停；往回捲會倒回去。這跟現在的「只播一次」不同，是要你決定的新規則。</li>
+    <li>開了「減少動態效果」：全部不動，停在現在的樣子（這頁也照做）。</li>
+  </ul>
+  <p class="warn">現有規則要注意：ADR 0077 寫「按下回饋只變色」，但 11-21 的動畫拷問記錄「按下縮小 0.97 可以做」，兩者打架、也還沒實作。這次 F1 選了的話，要新寫一份 ADR 取代。</p>
+</div>
+
+<section class="topic">
+  <h2>一、光暈跟著捲動</h2>
+  <p>現在：光暈在每頁頂端，停在目前分頁下面（ADR 0087），往下捲就跟著頁面離開。</p>
+  <div class="row">
+    <div class="col g0"><h3><span class="pick now">G0</span>維持現況</h3>
+      <p class="why">光暈留在頂端，捲走就不見。<span class="risk">頭暈風險：無</span></p>
+      <div class="phone"><div class="glow-pin"><div class="glow"></div></div><div class="bar">聽伴</div><div class="content">
+        <h4>我的聽力</h4><a class="card" href="#"><b>上次篩檢</b><small>3 天前・輕度</small></a><div class="filler"></div><a class="card" href="#"><b>聽力圖</b><small>2 筆</small></a><div class="filler"></div><a class="card" href="#"><b>選配指引</b><small>第 3 站</small></a><div class="filler"></div><a class="card" href="#"><b>給家人</b><small>溝通小卡</small></a></div><div class="foot">頁尾</div></div></div>
+    <div class="col g1"><h3><span class="pick">G1</span>捲下去慢慢收淡</h3>
+      <p class="why">往下捲時光暈縮小、變淡，標題列漸漸變霧白；捲回頂端就恢復。改變最小、最安靜。<span class="risk">頭暈風險：低（只變淡，不移動）</span></p>
+      <div class="phone"><div class="glow-pin"><div class="glow"></div></div><div class="bar">聽伴</div><div class="content">
+        <h4>我的聽力</h4><a class="card" href="#"><b>上次篩檢</b><small>3 天前・輕度</small></a><div class="filler"></div><a class="card" href="#"><b>聽力圖</b><small>2 筆</small></a><div class="filler"></div><a class="card" href="#"><b>選配指引</b><small>第 3 站</small></a><div class="filler"></div><a class="card" href="#"><b>給家人</b><small>溝通小卡</small></a></div><div class="foot">頁尾</div></div></div>
+    <div class="col g2"><h3><span class="pick">G2</span>視差：光暈慢半拍</h3>
+      <p class="why">光暈移動的速度是內容的一半，往下捲時它多留一下才淡出，有「深度」感。<span class="risk">頭暈風險：中（兩層用不同速度移動，前庭敏感的人最容易不舒服的一種）</span></p>
+      <div class="phone"><div class="glow-pin"><div class="glow"></div></div><div class="bar">聽伴</div><div class="content">
+        <h4>我的聽力</h4><a class="card" href="#"><b>上次篩檢</b><small>3 天前・輕度</small></a><div class="filler"></div><a class="card" href="#"><b>聽力圖</b><small>2 筆</small></a><div class="filler"></div><a class="card" href="#"><b>選配指引</b><small>第 3 站</small></a><div class="filler"></div><a class="card" href="#"><b>給家人</b><small>溝通小卡</small></a></div><div class="foot">頁尾</div></div></div>
+    <div class="col g3"><h3><span class="pick">G3</span>捲到哪張卡、哪張亮</h3>
+      <p class="why">頂端光暈照舊；捲到畫面中間的白卡背後亮一圈淡藍，離開就淡掉。光暈像在「陪你看」。<span class="risk">頭暈風險：低（不移動），但不能點的框不能亮（ADR 0006），只給白卡</span></p>
+      <div class="phone"><div class="glow-pin"><div class="glow"></div></div><div class="bar">聽伴</div><div class="content">
+        <h4>我的聽力</h4><a class="card" href="#"><b>上次篩檢</b><small>3 天前・輕度</small></a><div class="filler"></div><a class="card" href="#"><b>聽力圖</b><small>2 筆</small></a><div class="filler"></div><a class="card" href="#"><b>選配指引</b><small>第 3 站</small></a><div class="filler"></div><a class="card" href="#"><b>給家人</b><small>溝通小卡</small></a></div><div class="foot">頁尾</div></div></div>
+    <div class="col g4"><h3><span class="pick">G4</span>頁尾也有一團光暈</h3>
+      <p class="why">頂端照舊；捲到底時，頁尾後面升起一團光暈，頭尾呼應，也讓人知道「到底了」。<span class="risk">頭暈風險：低（只在頁底小範圍）</span></p>
+      <div class="phone"><div class="glow-pin"><div class="glow"></div></div><div class="bar">聽伴</div><div class="content">
+        <h4>我的聽力</h4><a class="card" href="#"><b>上次篩檢</b><small>3 天前・輕度</small></a><div class="filler"></div><a class="card" href="#"><b>聽力圖</b><small>2 筆</small></a><div class="filler"></div><a class="card" href="#"><b>選配指引</b><small>第 3 站</small></a><div class="filler"></div><a class="card" href="#"><b>給家人</b><small>溝通小卡</small></a></div><div class="foot">頁尾</div></div></div>
+    <div class="col g5"><h3><span class="pick">G5</span>發光的進度線</h3>
+      <p class="why">標題列下面一條會發光的藍線，捲到哪、長到哪，捲到底就滿。長頁面（選配指引、結果說明）知道「還剩多少」。<span class="risk">頭暈風險：無；這是實用型，不只是好看</span></p>
+      <div class="phone"><div class="glow-pin"><div class="glow"></div></div><div class="bar">聽伴<span class="progress"></span></div><div class="content">
+        <h4>我的聽力</h4><a class="card" href="#"><b>上次篩檢</b><small>3 天前・輕度</small></a><div class="filler"></div><a class="card" href="#"><b>聽力圖</b><small>2 筆</small></a><div class="filler"></div><a class="card" href="#"><b>選配指引</b><small>第 3 站</small></a><div class="filler"></div><a class="card" href="#"><b>給家人</b><small>溝通小卡</small></a></div><div class="foot">頁尾</div></div></div>
+    <div class="col g6"><h3><span class="pick">G6</span>光暈一路陪著</h3>
+      <p class="why">光暈固定在畫面上方，往下捲也不離開，只是淡一半。整頁從頭到尾都有一層淡藍的天空。<span class="risk">頭暈風險：無（不移動）；要再量一次淡藍底上的字對比</span></p>
+      <div class="phone"><div class="glow-pin"><div class="glow"></div></div><div class="bar">聽伴</div><div class="content">
+        <h4>我的聽力</h4><a class="card" href="#"><b>上次篩檢</b><small>3 天前・輕度</small></a><div class="filler"></div><a class="card" href="#"><b>聽力圖</b><small>2 筆</small></a><div class="filler"></div><a class="card" href="#"><b>選配指引</b><small>第 3 站</small></a><div class="filler"></div><a class="card" href="#"><b>給家人</b><small>溝通小卡</small></a></div><div class="foot">頁尾</div></div></div>
+    <div class="col g7"><h3><span class="pick">G7</span>卡片上緣受光</h3>
+      <p class="why">卡片越往上捲（越靠近頂端的光）上緣越藍，像被光照到。很細微，整頁有「光從上面來」的一致感。<span class="risk">頭暈風險：無</span></p>
+      <div class="phone"><div class="glow-pin"><div class="glow"></div></div><div class="bar">聽伴</div><div class="content">
+        <h4>我的聽力</h4><a class="card" href="#"><b>上次篩檢</b><small>3 天前・輕度</small></a><div class="filler"></div><a class="card" href="#"><b>聽力圖</b><small>2 筆</small></a><div class="filler"></div><a class="card" href="#"><b>選配指引</b><small>第 3 站</small></a><div class="filler"></div><a class="card" href="#"><b>給家人</b><small>溝通小卡</small></a></div><div class="foot">頁尾</div></div></div>
+    <div class="col g8"><h3><span class="pick">G8</span>滑鼠指到的卡發光（只有電腦）</h3>
+      <p class="why">用滑鼠指到可點的卡片時，卡片周圍亮淡藍光（取代或加上現在的浮起）。手機沒有「指到」，不出現。<span class="risk">頭暈風險：無；家屬用電腦時才看得到</span></p>
+      <div class="phone"><div class="glow-pin"><div class="glow"></div></div><div class="bar">聽伴</div><div class="content">
+        <h4>我的聽力</h4><a class="card" href="#"><b>上次篩檢</b><small>3 天前・輕度</small></a><div class="filler"></div><a class="card" href="#"><b>聽力圖</b><small>2 筆</small></a><div class="filler"></div><a class="card" href="#"><b>選配指引</b><small>第 3 站</small></a></div><div class="foot">頁尾</div></div></div>
+  </div>
+</section>
+
+<section class="topic press">
+  <h2>二、回饋感：按下去的那一下</h2>
+  <p>按住卡片看效果（電腦用滑鼠按住）。現在只有 F0 的變色。</p>
+  <div class="row">
+    <div class="col f0"><h3><span class="pick now">F0</span>只變色（現況）</h3>
+      <p class="why">按下時底色變淡藍。<span class="risk">頭暈風險：無</span></p>
+      <div class="phone"><div class="content"><a class="card" href="#" onclick="return false"><b>開始篩檢</b><small>約 5 分鐘</small></a><a class="card" href="#" onclick="return false"><b>上傳聽力圖</b><small>拍照或輸入</small></a></div></div></div>
+    <div class="col f1"><h3><span class="pick">F1</span>變色＋縮一點</h3>
+      <p class="why">按下時整張卡縮到 97%、0.1 秒，放開彈回。最像實體按鈕被按下去。<span class="risk">頭暈風險：極低（原地）；要新 ADR</span></p>
+      <div class="phone"><div class="content"><a class="card" href="#" onclick="return false"><b>開始篩檢</b><small>約 5 分鐘</small></a><a class="card" href="#" onclick="return false"><b>上傳聽力圖</b><small>拍照或輸入</small></a></div></div></div>
+    <div class="col f2"><h3><span class="pick">F2</span>變色＋外圈亮藍光</h3>
+      <p class="why">按下時邊框變藍、外圈亮一圈光暈，跟網站的光暈同一個語言。不位移，符合現有「只變色」。<span class="risk">頭暈風險：無</span></p>
+      <div class="phone"><div class="content"><a class="card" href="#" onclick="return false"><b>開始篩檢</b><small>約 5 分鐘</small></a><a class="card" href="#" onclick="return false"><b>上傳聽力圖</b><small>拍照或輸入</small></a></div></div></div>
+    <div class="col f3"><h3><span class="pick">F3</span>漣漪散開</h3>
+      <p class="why">按下時從中間散開一圈淡藍水波，0.5 秒消失。正式版可以從手指位置散開（要 JavaScript）。<span class="risk">頭暈風險：低；比較「花」</span></p>
+      <div class="phone"><div class="content"><a class="card" href="#" onclick="return false"><b>開始篩檢</b><small>約 5 分鐘</small></a><a class="card" href="#" onclick="return false"><b>上傳聽力圖</b><small>拍照或輸入</small></a></div></div></div>
+  </div>
+  <h3 style="text-align:center;margin:1.5rem 0 .5rem">更多回饋（第二輪）</h3>
+  <div class="row">
+    <div class="col f5"><h3><span class="pick">F5</span>圖示彈一下</h3>
+      <p class="why">按住時只有卡片上的小圖示放大一點，卡片本身只變色。動的範圍很小，但看得出「按到了」。<span class="risk">頭暈風險：極低</span></p>
+      <div class="phone"><div class="content">
+        <a class="card ic" href="#" onclick="return false"><svg viewBox="0 0 24 24"><path d="M9 3h6v4H9zM6 5h3M15 5h3v16H6V5h0M9 12h6M9 16h4"/></svg><span><b>開始篩檢</b><small>約 5 分鐘</small></span></a>
+        <a class="card ic" href="#" onclick="return false"><svg viewBox="0 0 24 24"><path d="M3 18l5-6 4 3 5-8 4 5"/></svg><span><b>上傳聽力圖</b><small>拍照或輸入</small></span></a></div></div></div>
+    <div class="col f6"><h3><span class="pick">F6</span>送出後按鈕變綠打勾</h3>
+      <p class="why">點「送出」後整顆按鈕變成綠色「✓ 已送出」，勾勾畫出來。ADR 0028 已經允許「剛完成那一刻」用綠色，這是把它做在按鈕本身。<span class="risk">頭暈風險：無</span></p>
+      <div class="phone"><div class="content"><p style="margin:.3rem 0 .8rem">（點一下送出，再點一次恢復）</p>
+        <label class="send"><input type="checkbox"><span class="todo">送出</span><span class="done"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5"/></svg>已送出</span></label></div></div></div>
+    <div class="col f7"><h3><span class="pick">F7</span>漏填的欄位抖一下</h3>
+      <p class="why">漏填就送出時，那一格變紅、左右抖一次（0.35 秒），錯誤文字照舊。11-21 討論決定過可以做，但還沒做。<span class="risk">頭暈風險：極低（原地、只一次）</span></p>
+      <div class="phone"><div class="content"><span class="field">出生年</span><span class="err">！請填寫出生年</span>
+        <label class="send"><input type="checkbox"><span class="todo">送出（空白）</span><span class="done">再試一次</span></label></div></div></div>
+    <div class="col f8"><h3><span class="pick">F8</span>手機輕震一下</h3>
+      <p class="why">按下重要按鈕（送出問卷、存檔）時手機短短震一下。聽損的人特別靠觸覺和視覺確認。<span class="risk">限制：只有 Android 有效，iPhone 的瀏覽器不讓網站震動</span></p>
+      <div class="phone"><div class="content"><p style="margin:.3rem 0 .8rem">（用 Android 手機打開這頁再按）</p>
+        <button class="buzz" type="button" onclick="navigator.vibrate&&navigator.vibrate(20)">送出問卷</button></div></div></div>
+  </div>
+  <h3 style="text-align:center;margin:1.5rem 0 .5rem">作答選項（點選看看）</h3>
+  <div class="row">
+    <div class="col f4a"><h3><span class="pick now">F4a</span>直接變（現況類似）</h3>
+      <div class="phone"><div class="content">
+        <label class="choice"><input type="radio" name="a"><span class="dot"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span>是</label>
+        <label class="choice"><input type="radio" name="a"><span class="dot"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span>有時候</label>
+        <label class="choice"><input type="radio" name="a"><span class="dot"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span>否</label></div></div></div>
+    <div class="col f4b"><h3><span class="pick">F4b</span>底色從左填滿＋勾勾畫出</h3>
+      <div class="phone"><div class="content">
+        <label class="choice"><input type="radio" name="b"><span class="dot"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span>是</label>
+        <label class="choice"><input type="radio" name="b"><span class="dot"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span>有時候</label>
+        <label class="choice"><input type="radio" name="b"><span class="dot"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span>否</label></div></div></div>
+  </div>
+</section>
+
+<section class="topic">
+  <h2>三、動態感：捲動時內容的出場</h2>
+  <p>ADR 0077 已經允許「區塊捲到時滑上來、只播一次」，但還沒做。比較頁為了方便看用捲動連動；正式版照 0077 只播一次。</p>
+  <div class="row">
+    <div class="col"><h3><span class="pick now">D0</span>不動（現況）</h3>
+      <p class="why">內容一直在那裡。</p>
+      <div class="phone"><div class="content"><h4>我的聽力</h4><a class="card" href="#"><b>上次篩檢</b><small>3 天前</small></a><div class="filler"></div><h4>了解</h4><a class="card" href="#"><b>聽力圖</b><small>2 筆</small></a><div class="filler"></div><h4>給家人</h4><a class="card" href="#"><b>選配指引</b><small>第 3 站</small></a><div class="filler"></div><a class="card" href="#"><b>給家人</b><small>溝通小卡</small></a></div></div></div>
+    <div class="col d1"><h3><span class="pick">D1</span>卡片淡入上滑</h3>
+      <p class="why">卡片進畫面時從下面 24px 淡入滑上來。</p>
+      <div class="phone"><div class="content"><h4>我的聽力</h4><a class="card" href="#"><b>上次篩檢</b><small>3 天前</small></a><div class="filler"></div><h4>了解</h4><a class="card" href="#"><b>聽力圖</b><small>2 筆</small></a><div class="filler"></div><h4>給家人</h4><a class="card" href="#"><b>選配指引</b><small>第 3 站</small></a><div class="filler"></div><a class="card" href="#"><b>給家人</b><small>溝通小卡</small></a></div></div></div>
+    <div class="col d2"><h3><span class="pick">D2</span>標題藍條長出來</h3>
+      <p class="why">只有標題左邊的藍條從 0 長出，內容不動。最安靜的一種。</p>
+      <div class="phone"><div class="content"><h4>我的聽力</h4><a class="card" href="#"><b>上次篩檢</b><small>3 天前</small></a><div class="filler"></div><h4>了解</h4><a class="card" href="#"><b>聽力圖</b><small>2 筆</small></a><div class="filler"></div><h4>給家人</h4><a class="card" href="#"><b>選配指引</b><small>第 3 站</small></a><div class="filler"></div><a class="card" href="#"><b>給家人</b><small>溝通小卡</small></a></div></div></div>
+    <div class="col d3"><h3><span class="pick">D3</span>打開頁面時依序出現</h3>
+      <p class="why">一進頁面，第一屏的卡片間隔 0.08 秒一張一張淡入，全部 0.8 秒內完成。只在進頁時一次。<span class="risk">風險：慢的手機會覺得「等一下才出來」</span></p>
+      <div class="phone"><label class="replay" style="margin:.5rem .9rem 0"><input type="checkbox" checked>播放（取消再勾就重播）</label><div class="content"><h4>我的聽力</h4><a class="card" href="#"><b>上次篩檢</b><small>3 天前</small></a><a class="card" href="#"><b>聽力圖</b><small>2 筆</small></a><a class="card" href="#"><b>選配指引</b><small>第 3 站</small></a><a class="card" href="#"><b>給家人</b><small>溝通小卡</small></a><a class="card" href="#"><b>了解</b><small>聽損小知識</small></a></div></div></div>
+    <div class="col d4"><h3><span class="pick">D4</span>線條圖示畫出來</h3>
+      <p class="why">卡片上的線條圖示捲到時像用筆畫出來一樣，字和卡片不動。跟現在選配路線的勾勾是同一種動法。<span class="risk">頭暈風險：無</span></p>
+      <div class="phone"><div class="content"><h4>工具</h4><div class="filler"></div>
+        <a class="card ic" href="#"><svg viewBox="0 0 24 24"><path d="M9 3h6v4H9zM6 5h3M15 5h3v16H6V5h0M9 12h6M9 16h4"/></svg><span><b>開始篩檢</b><small>約 5 分鐘</small></span></a><div class="filler"></div>
+        <a class="card ic" href="#"><svg viewBox="0 0 24 24"><path d="M3 18l5-6 4 3 5-8 4 5"/></svg><span><b>聽力圖</b><small>2 筆</small></span></a><div class="filler"></div>
+        <a class="card ic" href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span><b>重測提醒</b><small>還有 30 天</small></span></a><div class="filler"></div>
+        <a class="card ic" href="#"><svg viewBox="0 0 24 24"><path d="M4 6h16v10H8l-4 4z"/></svg><span><b>問答小助手</b><small>常見問題</small></span></a></div></div></div>
+    <div class="col d5"><h3><span class="pick">D5</span>換頁淡入淡出</h3>
+      <p class="why">點底部分頁換頁時，舊頁淡出、新頁淡入（0.3 秒），不是「啪」一下跳過去，比較像 App。瀏覽器內建的跨頁轉場，不用改架構。<span class="risk">頭暈風險：無（只改透明度）；Firefox 不支援，會照舊直接換</span></p>
+      <div class="phone"><div class="content" style="padding-top:.8rem"><div class="tabs"><label><input type="radio" name="tab" id="p1" checked>首頁</label><label><input type="radio" name="tab" id="p2">紀錄</label></div>
+        <div class="pane pane1"><h4>首頁</h4><a class="card" href="#"><b>開始篩檢</b><small>約 5 分鐘</small></a><div class="filler"></div></div>
+        <div class="pane pane2"><h4>紀錄</h4><a class="card" href="#"><b>HHIE-S</b><small>11 月 28 日・輕度</small></a><a class="card" href="#"><b>聽力圖</b><small>2 筆</small></a></div></div></div></div>
+  </div>
+</section>
+
+<section class="topic">
+  <h2>四、想過但不建議（列給你參考）</h2>
+  <p>每一個都做成可以操作的頁面：<a href="mockup-motion-not-recommended.html">不建議效果示範 →</a></p>
+  <ul class="skip">
+    <li><b>光暈會呼吸（一直明暗循環）</b>：好看，但違反 ADR 0006「不循環」，WCAG 2.2.2 要多做暫停鈕。</li>
+    <li><b>光暈跟著手指或滑鼠跑</b>：手機上手指一直在動，光暈會一直晃，頭暈風險高。</li>
+    <li><b>光暈依分級變色（輕度黃、重度紅）</b>：分級顏色是保留給結果的（ADR 0007），而且壞消息配一大片紅光太嚇人。</li>
+    <li><b>背景粒子、漂浮泡泡</b>：一直在動、會吃手機效能，對長輩是干擾。</li>
+    <li><b>卡片 3D 傾斜（跟著手指歪）</b>：位移大、讀字時會晃。</li>
+    <li><b>分數從 0 往上跑</b>：11-21 已經決定不做（延遲讀結果、不適合壞消息）。</li>
+    <li><b>捲動時標題列縮小</b>：長輩找不到固定位置的東西；標題列大小維持不變比較好。</li>
+    <li><b>按鈕按下時發出聲音</b>：使用者是聽損族群，聲音回饋幫不上忙；配戴助聽器的人突然聽到也會嚇到。</li>
+  </ul>
+</section>
+</body>
+</html>
