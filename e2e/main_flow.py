@@ -2425,6 +2425,8 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
                     self.assertEqual(css(btn, "backgroundColor"), "rgb(255, 255, 255)")
                     self.assertEqual(css(btn, "color"), "rgb(143, 42, 18)")
 
+                # Measure resting layout without #812's play-once-rise 24px offset below fold.
+                self.page.emulate_media(reduced_motion="reduce")
                 self.page.set_viewport_size({"width": 360, "height": 640})
                 self.page.goto(f"{self.live_server_url}/my_hearing?questionnaire=hhie-s")
                 title_box = self.main().locator("#records-title").bounding_box()
