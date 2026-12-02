@@ -9,7 +9,6 @@ import { setUpJumpHighlight } from "./jump-highlight.js";
 import { setUpPageGlow } from "./page-glow.js";
 import { setUpPageLoading } from "./page-loading.js";
 import { setUpPwaNav } from "./pwa-nav.js";
-import { setUpReadingProgress } from "./reading-progress.js";
 import { setUpSaveBuzz } from "./save-buzz.js";
 import { setUpScrollHint } from "./scroll-hint.js";
 import { setUpAccountMenu, setUpSiteHeader } from "./site-header.js";
@@ -32,7 +31,6 @@ const helpers = [
   setUpTabBar,
   setUpSiteHeader,
   setUpAccountMenu,
-  () => setUpReadingProgress(window),
   setUpChoiceFill,
   () => setUpSaveBuzz(window),
 ];
