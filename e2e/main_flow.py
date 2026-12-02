@@ -2412,6 +2412,13 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
                 def css(loc, prop):
                     return loc.evaluate("(el, p) => getComputedStyle(el)[p]", prop)
 
+                def assert_red_frame(btn):
+                    self.assertEqual(css(btn, "borderTopWidth"), "2px")
+                    self.assertEqual(css(btn, "borderTopStyle"), "solid")
+                    self.assertEqual(css(btn, "borderTopColor"), "rgb(143, 42, 18)")
+                    self.assertEqual(css(btn, "backgroundColor"), "rgb(255, 255, 255)")
+                    self.assertEqual(css(btn, "color"), "rgb(143, 42, 18)")
+
                 self.page.set_viewport_size({"width": 360, "height": 640})
                 self.page.goto(f"{self.live_server_url}/my_hearing?questionnaire=hhie-s")
                 title_box = self.main().locator("#records-title").bounding_box()
@@ -2453,11 +2460,7 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
                         del_box = del_btn.bounding_box()
                         self.assertGreaterEqual(del_box["x"], card_box["x"] + card_box["width"])
                         self.assertLess(del_box["y"], card_box["y"] + card_box["height"])
-                        self.assertEqual(css(del_btn, "borderTopWidth"), "2px")
-                        self.assertEqual(css(del_btn, "borderTopStyle"), "solid")
-                        self.assertEqual(css(del_btn, "borderTopColor"), "rgb(143, 42, 18)")
-                        self.assertEqual(css(del_btn, "backgroundColor"), "rgb(255, 255, 255)")
-                        self.assertEqual(css(del_btn, "color"), "rgb(143, 42, 18)")
+                        assert_red_frame(del_btn)
                 fold_body = fold.locator(".records-fold-rows")
                 fold_body_box = fold_body.bounding_box()
                 fold_pairs = fold_body.locator(".records-pair")
@@ -2486,8 +2489,10 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
                     self.assertEqual(len(pairs), expected_count)
                     for pair in pairs:
                         card_box = pair.locator(".link-card").bounding_box()
-                        del_box = pair.locator(".records-delete").bounding_box()
+                        del_btn = pair.locator(".records-delete")
+                        del_box = del_btn.bounding_box()
                         self.assertGreaterEqual(del_box["y"], card_box["y"] + card_box["height"])
+                        assert_red_frame(del_btn)
                 fold_body_box_200 = fold_body.bounding_box()
                 p0_card = fold_pairs.nth(0).locator(".link-card").bounding_box()
                 p0_del = fold_pairs.nth(0).locator(".records-delete").bounding_box()
