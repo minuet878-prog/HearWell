@@ -236,7 +236,7 @@ class RecordsManageQuestionnaireTests(TestCase):
         for response in (self.client.get(url), self.client.post(url)):
             self.assertEqual(response.status_code, 200)
             self.assertEqual(title(response), "這筆紀錄現在還不能刪除")
-            self.assertIn(reverse("result", args=[ioi.id]), main(response))
+            self.assertIn(reverse("submission_delete", args=[ioi.id]) + "?", main(response))
             self.assertNotIn("<form", main(response))
         self.assertEqual(Answer.objects.filter(submission=basis).count(), 10)
 
