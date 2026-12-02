@@ -199,10 +199,18 @@ class AudiogramListTests(Records):
         self.make(date(2025, 4, 12))
         newest = self.make(date(2026, 10, 3))
         banana = reverse("audiogram_speech_banana", args=[newest.pk])
-        button = f'<a class="btn btn-outline-primary btn-lg w-full mt-3" href="{banana}">'
         main = self.main(reverse("audiogram_list"))
-        self.assertIn(f"{button}看語言香蕉區</a>", main)
-        self.assertLess(main.index("比較聽力圖"), main.index("看語言香蕉區"))
+        card = re.search(rf'<a class="link-card action-card" href="{banana}">(.*?)</a>', main, re.S)
+        self.assertIn("看語言香蕉區 看哪些說話聲可能不容易聽到", text(card[1]))
+
+    def test_import_banana_and_compare_are_cards_under_the_add_button(self):
+        # The owner's pick B (docs/planning/redesign/mockup-audiogram-actions.html).
+        self.make(date(2025, 4, 12))
+        self.make(date(2026, 10, 3))
+        main = self.main(reverse("audiogram_list"))
+        titles = re.findall(r'<span class="link-card-title">(.*?)</span>', main)
+        self.assertEqual(titles[:3], ["從 iPhone 匯入", "看語言香蕉區", "比較聽力圖"])
+        self.assertLess(main.index("記錄聽力圖"), main.index("從 iPhone 匯入"))
 
     def test_no_speech_banana_button_without_the_newest_s_air_marks(self):
         # As on the audiogram page (#440): the speech banana reads air conduction only.

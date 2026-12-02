@@ -13,16 +13,16 @@
 </div>
 </div>
 <div class="band-tile band-tile-white">
-<div class="band-tile-in">
+<div class="band-tile-in band-tile-wide">
 <h2 class="h4 band-section-title">依主題找</h2>
 {# #398: each topic is a page of its questions. #}
 {% include "screening/qa/topic_tiles.html" %}
 </div>
 </div>
 <div class="band-tile band-tile-parchment">
-<div class="band-tile-in">
+<div class="band-tile-in band-tile-wide">
 <h2 class="h4 band-section-title">大家常問</h2>
-<ul class="list-unstyled mb-0 band-stack">
+<ul class="list-unstyled mb-0 band-stack qa-popular">
     {% for faq in popular %}
     {% include "screening/qa/question_link.html" %}
     {% endfor %}

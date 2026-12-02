@@ -107,7 +107,7 @@
       transition: left 0.4s ease-out;
     }
 
-    /* #813 (spec #812 G1, ADR 0091): scrolling down, the glow stays put at the top of the screen
+    /* #813 (spec #812 G1, ADR 0092): scrolling down, the glow stays put at the top of the screen
        and shrinks and fades about its middle over the first 320px (the mockup's numbers); back
        at the top it is as it was. Scroll-linked, so it never moves sideways off its tab. With
        reduced motion, or where the browser cannot link it to the scroll, it scrolls away as
@@ -139,7 +139,7 @@
     }
   }
 
-  /* Spec #812 G5 (ADR 0091): the reading progress line, a thin glowing blue line that grows with
+  /* Spec #812 G5 (ADR 0092): the reading progress line, a thin glowing blue line that grows with
      the scroll, empty at the top and full at the foot. reading-progress.js shows it (it is
      hidden in layout.html) only on a page over about two screens long, in a browser with scroll
      timelines; never without JavaScript. Phones: at the very top of the screen, under the
@@ -594,7 +594,7 @@
     border-radius: var(--radius-pill);
     background-color: #fff;
     color: var(--color-primary);
-    font-weight: 600;
+    font-weight: 700;
   }
 
   .site-leave {
@@ -608,7 +608,7 @@
     border-radius: var(--radius-pill);
     background-color: #fff;
     color: var(--color-heading);
-    font-weight: 600;
+    font-weight: 700;
     text-decoration: none;
   }
 

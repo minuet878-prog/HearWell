@@ -92,6 +92,8 @@ ONE_LINE = {
     "audiogram_edit",
     "audiogram_detail",
     "qa_answer",
+    # The typed question's results: the title alone (the owner, 2026-12-01).
+    "qa_results",
     "questionnaire_list",
     "health_report",
     "learn",

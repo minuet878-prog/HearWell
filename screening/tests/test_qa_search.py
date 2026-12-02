@@ -13,7 +13,7 @@ from screening.qa_assistant import content
 from screening.tests import test_guide, test_pages, test_qa_pages
 from screening.tests.helpers import consented_user
 
-NOT_FOUND = "沒有找到相符的題目，我們會參考您的問題補充。可以換個說法再試，或從下面的主題找。"
+NOT_FOUND = "我們會參考您的問題補充。可以換個說法再試，或從下面的主題找。"
 
 
 def main_of(response):
@@ -96,7 +96,11 @@ class QaSearchTests(TestCase):
             self.assertIn("sudden-hearing-loss", question_links(main_of(response)))
 
     def test_nothing_found_says_so_and_lists_the_topics_and_popular(self):
-        main = main_of(self.ask("今天天氣如何", follow=True))
+        response = self.ask("今天天氣如何", follow=True)
+        main = main_of(response)
+        self.assertIn('<h1 class="bird-title">沒有找到相符的題目</h1>', main)
+        page = response.content.decode()
+        self.assertRegex(page, r"<title>\s*沒有找到相符的題目｜聽伴\s*</title>")  # noqa: RUF001
         self.assertIn(NOT_FOUND, main)
         self.assertEqual(
             [(slug, name) for slug, _, name in test_qa_pages.topic_tiles(main)],

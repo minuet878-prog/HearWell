@@ -1,4 +1,4 @@
-# 0091 跟著捲動的光暈與進度線、按下縮一點
+# 0092 跟著捲動的光暈與進度線、按下縮一點
 
 日期：2026-12-01（本人在[動態與光暈比較頁](../planning/redesign/mockup-motion-glow.html)與[卡片按下比較頁](../planning/redesign/mockup-press-card-icon.html)挑選，之後拷問決定）
 

@@ -652,7 +652,7 @@ class SubsidyEstimatePageTests(TestCase):
         response = self.client.get(self.url)
         content = response.content.decode()
         self.assertNotIn("X-Robots-Tag", response)
-        title = "助聽器補助可以拿多少？回答幾題算算看｜聽伴"  # noqa: RUF001
+        title = "助聽器補助申請與試算：最多可以拿多少？｜聽伴"  # noqa: RUF001
         self.assertRegex(content, rf"<title>\s*{title}\s*</title>")
         description = (
             "回答有沒有身障證明、辦到哪一步、助聽器等級和福利身分，"

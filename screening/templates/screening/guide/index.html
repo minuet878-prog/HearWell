@@ -21,7 +21,7 @@
 {% endif %}
 {% if not user.is_authenticated %}
 <p>登入後，這裡會依您的問卷和聽力圖，整理出要不要找聽力師評估，以及有沒有達到身障鑑定門檻。下面的章節不用登入也能看。</p>
-<p><a class="btn btn-primary btn-lg" href="{% url 'login' %}?next={{ request.path|urlencode }}">登入</a></p>
+<p><a class="btn btn-primary btn-lg" href="{% url 'login' %}?next={{ request.path|urlencode }}" rel="nofollow">登入</a></p>
 {% else %}
 {% if not audiogram %}<p>依您在聽伴最新的紀錄，整理出現在的狀況，和接下來可以看的章節。</p>{% endif %}
 {% if not has_records %}
@@ -35,7 +35,7 @@
 </section>
 {# #779 (spec #774, ADR 0083, the owner's 版 1 of the guided cards mockup): the five 引導卡 in a row that scrolls sideways and snaps to each card, without JavaScript; each a short title, one line and one button, 已完成 stamped by the 選配路線 stops behind it. They slide up once when in view (ADR 0077), not under reduced motion; nothing turns by itself. #}
 <section class="band-tile band-tile-white" data-jump-box aria-labelledby="contents-title">
-<div class="band-tile-in">
+<div class="band-tile-in band-tile-wide">
     <h2 id="contents-title" class="h4 band-section-title">選配與補助，一步一步看</h2>
     <div class="guide-card-controls">
     <div class="guide-card-arrows" hidden>
@@ -61,7 +61,7 @@
 </section>
 {# #779: the 章節磚, two by three in the route's reading order, each an icon and the chapter's short name. #}
 <div class="band-tile band-tile-parchment">
-<div class="band-tile-in">
+<div class="band-tile-in band-tile-wide">
 <section aria-labelledby="chapters-title">
     <h2 id="chapters-title" class="h4 band-section-title">直接看章節</h2>
     <ul class="chapter-tiles" role="list">

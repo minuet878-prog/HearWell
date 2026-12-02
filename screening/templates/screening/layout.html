@@ -10,6 +10,7 @@
     {% if public_page %}
     <meta name="description" content="{{ public_page.description }}">
     <link rel="canonical" href="{{ canonical_url }}">
+    <script type="application/ld+json">{{ structured_data_json|safe }}</script>
     {% endif %}
     {# LINE preview on every page (spec #583, #590): LINE reads these three only. #}
     <meta property="og:title" content="{{ page_title }}">
@@ -139,7 +140,7 @@
             {% endif %}
             {% endblock %}
         </div>
-        {# Spec #812 G5 (ADR 0091): on a page over about two screens long, a glowing line under the header grows with the scroll: reading-progress.js shows it, site.css draws it. Hidden from screen readers. #}
+        {# Spec #812 G5 (ADR 0092): on a page over about two screens long, a glowing line under the header grows with the scroll: reading-progress.js shows it, site.css draws it. Hidden from screen readers. #}
         <div class="reading-progress" aria-hidden="true" hidden></div>
     </header>
 
@@ -155,7 +156,7 @@
                 <li><a href="{% url 'family_guide' %}"><svg class="site-footer-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 20a5.5 5.5 0 0 1 11 0M13 20a4 4 0 0 1 8 0"/></svg>家人專區</a></li>
                 <li><a href="{% url 'about' %}"><svg class="site-footer-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>關於聽伴</a></li>
                 {# Spec #633 (#636, the #634 mockup's A): the link names this page and the way back (context_processors.feedback_link). #}
-                <li><a href="{{ feedback_url }}"><svg class="site-footer-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h16v12H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>意見回饋</a></li>
+                <li><a href="{{ feedback_url }}" rel="nofollow"><svg class="site-footer-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h16v12H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>意見回饋</a></li>
                 <li><a href="{% url 'privacy' %}"><svg class="site-footer-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>隱私權說明</a></li>
                 {% if user.is_authenticated %}<li><a href="{% url 'account_settings' %}"><svg class="site-footer-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>帳號設定</a></li>{% endif %}
             </ul>

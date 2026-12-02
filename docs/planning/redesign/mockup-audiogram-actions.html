@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>聽力圖按鈕比較頁</title>
+<style>
+  :root { --primary:#0066cc; --body:#1d1d1f; --muted:#4a5460; --line:#d2d2d7; --soft:#eef5fc; --surface:#f5f5f7; }
+  * { box-sizing:border-box; }
+  html { font-size:18px; }
+  body { margin:0; padding:16px; font-family:"Noto Sans TC",-apple-system,"PingFang TC",sans-serif; line-height:1.5; color:var(--body); background:#e8ebf0; }
+  h1 { font-size:1.5rem; margin:0 0 .25rem; }
+  .intro { max-width:1600px; margin:0 auto 16px; }
+  .row { max-width:1600px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:20px; align-items:start; }
+  .opt h2 { font-size:1.1rem; margin:0 0 .25rem; }
+  .opt > p { margin:0 0 .8rem; font-size:.9rem; min-height:6em; }
+  .pick { display:inline-block; background:var(--primary); color:#fff; border-radius:6px; padding:0 .45rem; font-weight:700; margin-right:.3rem; }
+  .rec { color:#14573c; font-weight:700; }
+
+  .phone { background:linear-gradient(#e9eff9, var(--surface) 40%); border-radius:20px; padding:20px 16px; border:1px solid var(--line); }
+  .head { display:flex; justify-content:center; align-items:center; gap:.6rem; font-size:1.4rem; font-weight:800; margin-bottom:.8rem; }
+  .bird { width:2.4rem; height:2.4rem; border-radius:50%; background:var(--primary); }
+  .switch { display:flex; background:#e4e4e8; border-radius:999px; padding:4px; margin:0 auto 1.1rem; max-width:300px; font-weight:700; }
+  .switch span { flex:1; text-align:center; padding:.35rem; border-radius:999px; }
+  .switch .on { background:#fff; }
+
+  .btn { display:block; width:100%; border-radius:999px; padding:.7rem; font-weight:700; text-align:center; background:var(--primary); color:#fff; border:2px solid var(--primary); }
+  .btn-o { background:#fff; color:var(--primary); }
+  .textlink { display:block; text-align:center; margin-top:.6rem; color:var(--primary); font-weight:700; text-decoration:underline; text-underline-offset:3px; }
+  .muted { color:var(--muted); font-size:.9rem; }
+
+  .card { display:flex; align-items:center; gap:.7rem; background:#fff; border:1px solid var(--line); border-radius:14px; padding:.8rem .9rem; margin-top:.6rem; }
+  .icon { flex:none; width:2.4rem; height:2.4rem; border-radius:50%; background:var(--soft); display:flex; align-items:center; justify-content:center; }
+  .icon svg { width:1.3rem; height:1.3rem; stroke:var(--primary); stroke-width:2; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+  .card .t { flex:1; }
+  .card b { display:block; }
+  .card small { color:var(--muted); }
+  .arrow { flex:none; width:1rem; height:1rem; stroke:var(--primary); stroke-width:2.5; fill:none; }
+  .card.off { background:#fafafc; }
+  .card.off b { color:var(--muted); }
+  .card.off .icon svg { stroke:#8a94a3; }
+
+  .group { background:#fff; border:1px solid var(--line); border-radius:14px; margin-top:.6rem; overflow:hidden; }
+  .group .card { border:0; border-radius:0; margin:0; border-top:1px solid #e0e0e0; }
+  .group .card:first-child { border-top:0; }
+  .label { font-size:.85rem; color:var(--muted); font-weight:700; margin:1rem 0 0 .3rem; }
+
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:.6rem; }
+  .tile { background:#fff; border:1px solid var(--line); border-radius:14px; padding:.9rem .6rem; text-align:center; font-weight:700; }
+  .tile .icon { margin:0 auto .4rem; }
+  .tile.main { background:var(--primary); color:#fff; border-color:var(--primary); }
+  .tile.main .icon { background:rgba(255,255,255,.2); }
+  .tile.main .icon svg { stroke:#fff; }
+  .tile.off { color:var(--muted); background:#fafafc; }
+  .tile small { display:block; font-weight:400; font-size:.8rem; color:var(--muted); }
+
+  .list { background:#fff; margin:1.1rem -16px -20px; padding:12px 16px 16px; border-radius:0 0 20px 20px; }
+  .rowitem { display:flex; justify-content:space-between; align-items:center; padding:.7rem 0; border-top:1px solid #e0e0e0; }
+  .rowitem:first-of-type { border-top:0; }
+  .chip { font-size:.8rem; background:var(--soft); color:var(--primary); border-radius:999px; padding:.1rem .6rem; font-weight:700; }
+  .toolbar { display:flex; gap:.5rem; margin-bottom:.4rem; }
+  .pill { flex:1; text-align:center; border:1px solid var(--line); border-radius:999px; padding:.4rem; font-weight:700; color:var(--primary); font-size:.9rem; background:#fff; }
+  .pill.off { color:#8a94a3; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>聽力圖頁：四個按鈕太多，換成哪一種？</h1>
+  <p>現在：記錄、匯入、比較、香蕉區四顆一樣大的按鈕排成一列，看不出哪個最重要，「比較」還是一顆按不下去的灰按鈕。下面四種都假設已有 1 張聽力圖（所以比較還不能用）。</p>
+</div>
+<div class="row">
+
+<section class="opt"><h2><span class="pick">A</span>一顆主按鈕＋文字連結，其餘下移到清單</h2>
+  <p><span class="rec">建議。</span>上面只留「記錄聽力圖」；匯入變成按鈕下的一行連結。比較、香蕉區是「看資料」的功能，搬到下方清單頂端當兩個小藥丸按鈕。按鈕數量從 4 顆大的變 1 顆大的。</p>
+  <div class="phone">
+    <div class="head"><span class="bird"></span>我的紀錄</div>
+    <div class="switch"><span>問卷</span><span class="on">聽力圖</span></div>
+    <span class="btn">記錄聽力圖</span>
+    <a class="textlink">或從 iPhone 匯入</a>
+    <div class="list">
+      <div class="toolbar"><span class="pill">看語言香蕉區</span><span class="pill off">比較（需 2 張）</span></div>
+      <div class="rowitem"><span><b>2026/11/20</b><br><small class="muted">台大醫院</small></span><span class="chip">輕度</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="opt"><h2><span class="pick">B</span>一顆主按鈕＋圖示卡片清單</h2>
+  <p>用網站其他頁已有的「可點的卡片」（左邊圖示、右邊箭頭）。每張卡有一行小字說明，長輩比較知道按下去是什麼。比較還不能用時卡片變淡、小字說原因。</p>
+  <div class="phone">
+    <div class="head"><span class="bird"></span>我的紀錄</div>
+    <div class="switch"><span>問卷</span><span class="on">聽力圖</span></div>
+    <span class="btn">記錄聽力圖</span>
+    <div class="group">
+      <div class="card"><span class="icon"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span><span class="t"><b>從 iPhone 匯入</b><small>健康 App 裡的聽力檢查</small></span><svg class="arrow" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></div>
+      <div class="card"><span class="icon"><svg viewBox="0 0 24 24"><path d="M4 16c4-10 12-10 16 0"/></svg></span><span class="t"><b>看語言香蕉區</b><small>聽不到哪些說話聲</small></span><svg class="arrow" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></div>
+      <div class="card off"><span class="icon"><svg viewBox="0 0 24 24"><path d="M3 18l5-6 4 3 5-8 4 5"/></svg></span><span class="t"><b>比較聽力圖</b><small>要有兩張聽力圖才能比較</small></span></div>
+    </div>
+  </div>
+</section>
+
+<section class="opt"><h2><span class="pick">C</span>2×2 圖示方塊</h2>
+  <p>四個功能排成田字格，主按鈕塗滿藍色。很省高度、一眼看完；但四格還是一樣大小，「太多按鈕」的感覺只減輕一點，字也比較擠。</p>
+  <div class="phone">
+    <div class="head"><span class="bird"></span>我的紀錄</div>
+    <div class="switch"><span>問卷</span><span class="on">聽力圖</span></div>
+    <div class="tiles">
+      <div class="tile main"><span class="icon"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>記錄聽力圖</div>
+      <div class="tile"><span class="icon"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span>從 iPhone 匯入</div>
+      <div class="tile"><span class="icon"><svg viewBox="0 0 24 24"><path d="M4 16c4-10 12-10 16 0"/></svg></span>語言香蕉區</div>
+      <div class="tile off"><span class="icon"><svg viewBox="0 0 24 24"><path d="M3 18l5-6 4 3 5-8 4 5"/></svg></span>比較<small>需 2 張</small></div>
+    </div>
+  </div>
+</section>
+
+<section class="opt"><h2><span class="pick">D</span>分兩組：「新增」和「查看」</h2>
+  <p>像 iPhone 設定頁，加上小標題把四個功能分成兩組，每組一個白色框。邏輯最清楚，但高度和現在差不多，畫面不會變短。</p>
+  <div class="phone">
+    <div class="head"><span class="bird"></span>我的紀錄</div>
+    <div class="switch"><span>問卷</span><span class="on">聽力圖</span></div>
+    <div class="label" style="margin-top:0">新增聽力圖</div>
+    <div class="group">
+      <div class="card"><span class="icon"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="t"><b>照報告描進來</b></span><svg class="arrow" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></div>
+      <div class="card"><span class="icon"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span><span class="t"><b>從 iPhone 匯入</b></span><svg class="arrow" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></div>
+    </div>
+    <div class="label">查看</div>
+    <div class="group">
+      <div class="card"><span class="icon"><svg viewBox="0 0 24 24"><path d="M4 16c4-10 12-10 16 0"/></svg></span><span class="t"><b>語言香蕉區</b></span><svg class="arrow" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></div>
+      <div class="card off"><span class="icon"><svg viewBox="0 0 24 24"><path d="M3 18l5-6 4 3 5-8 4 5"/></svg></span><span class="t"><b>比較聽力圖</b><small>要有兩張才能比較</small></span></div>
+    </div>
+  </div>
+</section>
+
+</div>
+</body>
+</html>

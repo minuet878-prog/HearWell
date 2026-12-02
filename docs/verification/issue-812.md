@@ -1,6 +1,6 @@
 # #812 動態感、回饋感與光暈 驗收紀錄
 
-[規格 #812](https://github.com/minuet878-prog/HearWell/issues/812)，子票 #813–#822，決策見 [ADR 0091](../adr/0091-scroll-linked-glow-and-press-shrink.md)、[拷問決定](../planning/redesign/motion-glow-grill-decisions.md)。驗證的程式版本為 `feat/812-motion`。
+[規格 #812](https://github.com/minuet878-prog/HearWell/issues/812)，子票 #813–#822，決策見 [ADR 0092](../adr/0092-scroll-linked-glow-and-press-shrink.md)、[拷問決定](../planning/redesign/motion-glow-grill-decisions.md)。驗證的程式版本為 `feat/812-motion`。
 
 本人看過的設計圖（2026-12-01）：
 - [動態與光暈比較頁](../planning/redesign/mockup-motion-glow.html)：選了 G1、G5、F1、F4b、F5、F6、F7、F8、D1、D3、D5。D2 後來拿掉。
@@ -9,13 +9,13 @@
 
 實作中本人另外做的決定都寫在規格 #812 的「實作中本人補充」。
 
-不需要交叉審查：這次只改畫面動態，沒有碰計分、門檻、資料或權限。自審（`/mattpocock-skills:code-review`）沒有「要修」的程式錯誤。審出兩處文件跟決定不一致，已補進 ADR 0091 和 `CODING_STANDARDS.md` 第 22 條。本人選要修的建議（補測試缺口、小整理）也已做完。
+不需要交叉審查：這次只改畫面動態，沒有碰計分、門檻、資料或權限。自審（`/mattpocock-skills:code-review`）沒有「要修」的程式錯誤。審出兩處文件跟決定不一致，已補進 ADR 0092 和 `CODING_STANDARDS.md` 第 22 條。本人選要修的建議（補測試缺口、小整理）也已做完。
 
 ## 測試結果（2026-12-02）
 
 - 前端測試：880 個全過，CSS 體積檢查包含在內。
 - 前端建置：成功。
-- CSS 體積：這次比開工前多 527 bytes（brotli 壓縮後，28,411 → 28,938）。上限收緊到 28,938。
+- CSS 體積：合併最新 main 後，這次在 main 之上多 536 bytes（brotli 壓縮後，28,545 → 29,081）。main 已為電腦寬版卡片把上限調到 29,000，這次再收緊到剛好 29,081。
 - Django 測試：3386 個通過，跳過 1 個。
 - 整套 e2e（`--parallel 4`）：569 個全過。
 - Ruff 的 check 和 format 都通過。
@@ -43,7 +43,7 @@ e2e 測試都在 `e2e/main_flow.py`，表內只寫「類別.測試」；單元�
 | 36–38 | `FirstScreenStaggerTest` 三個測試；`in-view.test.js` | 通過 |
 | 39–45 | `SlideUpInViewTest` 七個測試；`FirstScreenStaggerTest.test_reduced_motion_shows_the_first_screen_at_once` | 通過 |
 | 46–51 | `TabFadeTest` 七個測試；`switch-slide.test.js` | 通過 |
-| 52 | 人工對照 ADR 0006、0029、0077、0091（自審與規格審查） | 通過 |
+| 52 | 人工對照 ADR 0006、0029、0077、0092（自審與規格審查） | 通過 |
 | 53 | 上面的測試結果；`PressShrinkTest`、`SlidingPillTest` 已依規格改寫 | 本機通過；CI 待 PR |
 
 ## 待本人實機看

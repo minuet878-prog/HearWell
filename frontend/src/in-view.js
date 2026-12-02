@@ -56,7 +56,7 @@ function countUp(element, win) {
 const SHUT_FOLD = "details:not([open]) > :not(summary), details:not([open]) > :not(summary) *";
 const MARKED = "[data-play-in-view]:not([data-in-view]), [data-count-up]:not([data-count-done]):not([data-in-view])";
 
-// Spec #812 D1 (ticket #820, ADR 0091): the parts that come in on their own, and only this list
+// Spec #812 D1 (ticket #820, ADR 0092): the parts that come in on their own, and only this list
 // says which: the clickable cards (可點的卡片) and the side-by-side blocks (並列區塊: a report's
 // questionnaire, a family topic, an ear's result). Headings, text, scores and forms are not in
 // it. Left out: one with an entrance of its own (data-play-in-view, a play-once-* class), one

@@ -1,29 +1,49 @@
 {% extends "screening/layout.html" %}
-{% load custom_filters %}
 
-{% block title %}打字問的結果｜聽伴{% endblock %}
+{% block title %}{% if faqs %}這是我找到的回答{% else %}沒有找到相符的題目{% endif %}｜聽伴{% endblock %}
 
-{% block main_class %}band-page band-doc-page{% endblock %}
+{% block main_class %}band-page{% endblock %}
 {% block body %}
-{# #399 (spec #396, prototype #373 B): the questions a typed question matched, from the session; the question itself is not kept. #}
-{% include "screening/bird_dialogue.html" with lead="qa_results"|page_lead title="打字問的結果" %}
+{# #399 (spec #396, prototype #373 B): the questions a typed question matched, from the session; the question itself is not kept. Bands as the Q&A home's; the title alone, no lead, and 沒有找到相符的題目 when nothing matched (the owner, 2026-12-01). #}
+<div class="band-tile band-tile-first band-tile-center">
+<div class="band-tile-in">
 {% if faqs %}
-<p>找到 {{ faqs|length }} 題可能相關，點題目看答案。</p>
-<ul class="list-unstyled mb-0">
+{% include "screening/bird_dialogue.html" with title="這是我找到的回答" %}
+<p class="mb-0">找到 {{ faqs|length }} 題可能相關，點題目看答案。</p>
+{% else %}
+{% include "screening/bird_dialogue.html" with title="沒有找到相符的題目" %}
+<p class="mb-0">我們會參考您的問題補充。可以換個說法再試，或從下面的主題找。</p>
+{% endif %}
+</div>
+</div>
+{% if faqs %}
+<div class="band-tile band-tile-white">
+<div class="band-tile-in">
+<ul class="list-unstyled mb-0 band-stack">
     {% for faq in faqs %}
     {% include "screening/qa/question_link.html" %}
     {% endfor %}
 </ul>
+<p class="mt-6 mb-0"><a href="{% url 'qa_home' %}#qa-ask-title">換個說法再問一次</a></p>
+</div>
+</div>
 {% else %}
-<p>沒有找到相符的題目，我們會參考您的問題補充。可以換個說法再試，或從下面的主題找。</p>
-<h2 class="h4 mt-6">依主題找</h2>
+<div class="band-tile band-tile-white">
+<div class="band-tile-in band-tile-wide">
+<h2 class="h4 band-section-title">依主題找</h2>
 {% include "screening/qa/topic_tiles.html" %}
-<h2 class="h4 mt-6">大家常問</h2>
-<ul class="list-unstyled mb-0">
+</div>
+</div>
+<div class="band-tile band-tile-parchment">
+<div class="band-tile-in band-tile-wide">
+<h2 class="h4 band-section-title">大家常問</h2>
+<ul class="list-unstyled mb-0 band-stack qa-popular">
     {% for faq in popular %}
     {% include "screening/qa/question_link.html" %}
     {% endfor %}
 </ul>
+<p class="mt-6 mb-0"><a href="{% url 'qa_home' %}#qa-ask-title">換個說法再問一次</a></p>
+</div>
+</div>
 {% endif %}
-<p class="mt-6"><a href="{% url 'qa_home' %}#qa-ask-title">換個說法再問一次</a></p>
 {% endblock %}

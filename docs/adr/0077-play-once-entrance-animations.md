@@ -4,7 +4,7 @@
 
 > 取代 [ADR 0006](0006-motion-rules.md) 的「不做卡片進場動畫、數字往上跑」、[ADR 0028](0028-button-feedback-motion.md) 的「位移只限列出的幾種」、[ADR 0029](0029-scroll-aware-motion.md) 的「結果頁分數位置條不動」。[ADR 0075](0075-stamp-and-countdown-ring-animations.md) 的蓋章與圓環併入這條。
 
-> 「按鈕、作答選項的按下回饋仍然只變色」已由 [ADR 0091](0091-scroll-linked-glow-and-press-shrink.md) 取代：卡片和按鈕按下縮一點。
+> 「按鈕、作答選項的按下回饋仍然只變色」已由 [ADR 0092](0092-scroll-linked-glow-and-press-shrink.md) 取代：卡片和按鈕按下縮一點。
 
 ## 情境
 

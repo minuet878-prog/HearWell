@@ -131,7 +131,7 @@ def type_audiogram_date(main, year, month, day):
     main.get_by_label("日", exact=True).fill(day)
 
 
-# The page's timed animations: not scroll-linked ones (ADR 0091: the glow's fade, #813, and the
+# The page's timed animations: not scroll-linked ones (ADR 0092: the glow's fade, #813, and the
 # reading progress line, #814), which follow the scroll rather than the clock and never end; the
 # line stays with reduced motion.
 TIMED_ANIMATIONS = "document.getAnimations().filter(a => !(a.timeline instanceof ScrollTimeline))"
@@ -4734,7 +4734,7 @@ class BottomTabsTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
             with self.saving_artifacts():
                 self.page.goto(f"{self.live_server_url}/audiograms")
                 self.page.wait_for_load_state("load")
-                card = self.main().locator(".link-card")
+                card = self.main().locator(".audiogram-card")
                 thumbnail = card.locator(".audiogram-thumbnail")
                 date_text = card.locator(".link-card-body strong")
                 with self.subTest(width=width, text="normal"):
@@ -6717,7 +6717,7 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
             self.assertEqual(self.style(card, "transform"), "none")
 
     # Band gallery: clickable cards change colour (no lift/shadow/sink); pressed they also
-    # shrink to 97% (#815, ADR 0091).
+    # shrink to 97% (#815, ADR 0092).
     CARD_PAGES = ("/questionnaire_list?choose=self", "/my_hearing", "/audiograms")
     LIFTED = "none"
     LIFTED_SHADOW = "none"
@@ -8600,7 +8600,8 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
                     self.assertEqual(self.style(call, "backgroundColor"), self.WHITE)
                     self.assertEqual(self.style(call, "boxShadow"), "none")
                     number = call.get_by_text("119", exact=True)
-                    self.assertEqual(self.style(number, "fontWeight"), "800")
+                    # Only 400 and 700 are loaded (ADR 0080).
+                    self.assertEqual(self.style(number, "fontWeight"), "700")
                     self.assertEqual(self.style(number, "fontSize"), "31.5px")  # 1.75rem
                     for colour in set(call.evaluate(self.TEXT_COLOURS)):
                         with self.subTest(colour=colour):
@@ -17739,6 +17740,17 @@ class EmptyStatesT648Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServe
                         self.double_text(on=False)
                         self.assertGreaterEqual(solid.bounding_box()["height"], 44, path)
 
+    def test_the_button_keeps_its_gap_and_width_without_a_sentence(self):
+        # 我的紀錄 has no sentence: the button had stuck to the title and spanned the tile.
+        with self.saving_artifacts():
+            self.open("/audiograms", (1280, 900))
+            narrow = self.main().get_by_role("link", name="記錄聽力圖").bounding_box()["width"]
+            self.open("/my_hearing", (1280, 900))
+            title = self.main().get_by_role("heading", name="還沒有紀錄").bounding_box()
+            button = self.main().get_by_role("link", name="去做問卷").bounding_box()
+            self.assertGreaterEqual(button["y"] - (title["y"] + title["height"]), 16)
+            self.assertAlmostEqual(button["width"], narrow, delta=1)
+
 
 class LastResultT649Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTestCase):
     """#649 (spec #644 Q1, acceptance 38): the catalogue's cards, the recommended one too, say
@@ -18020,7 +18032,7 @@ class AppleHearingTestImportTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLi
     def test_imports_a_pdf_and_opens_its_audiogram(self):
         self.open("/audiograms", size=(320, 640))
         with self.saving_artifacts():
-            self.main().get_by_role("link", name="從 iPhone 匯入", exact=True).click()
+            self.main().get_by_role("link", name=re.compile("^從 iPhone 匯入")).click()
             expect(self.main().get_by_role("heading", level=1)).to_have_text("從 iPhone 匯入")
             self.assert_fits_a_phone_at_double_text_size("import steps")
             self.double_text(on=False)
@@ -18710,7 +18722,7 @@ class ChoiceFillTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
 
 
 class PressShrinkTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
-    """#815 (spec #812 acceptance 11-16, F1 and F5, ADR 0091): a clickable card and a button
+    """#815 (spec #812 acceptance 11-16, F1 and F5, ADR 0092): a clickable card and a button
     shrink to 97% in 0.1s while pressed, the card's round icon grows to 110%; the colours change
     as before. Tabs, switches, answer choices, text links and disabled buttons do not shrink, nor
     anything with reduced motion. Presses are forced the way DevTools does: headless Chromium on
@@ -19044,7 +19056,7 @@ class PressShrinkTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase)
 
 
 class SlideUpInViewTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
-    """Spec #812 D1 (ticket #820, ADR 0029, 0077, 0091): a clickable card or a side-by-side
+    """Spec #812 D1 (ticket #820, ADR 0029, 0077, 0092): a clickable card or a side-by-side
     block below the screen on arrival fades in from 24px down, about 0.45 seconds, once it is
     scrolled into view, and only once. Headings, text, scores and levels never do; one with an
     entrance of its own gets no second one; reduced motion and no JavaScript show it at once; a
@@ -19255,7 +19267,7 @@ class SlideUpInViewTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
 
 
 class GlowFadeTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTestCase):
-    """#813 (spec #812 G1, ADR 0091): scrolling down shrinks and fades the glow at the top of the
+    """#813 (spec #812 G1, ADR 0092): scrolling down shrinks and fades the glow at the top of the
     page, and scrolling back to the top restores it; it does not move, staying under the current
     tab (ADR 0087). With reduced motion it stays as it was."""
 
@@ -19374,7 +19386,7 @@ class GlowFadeTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTestCa
 
 
 class ReadingProgressTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
-    """Spec #812 G5 (ticket #814, ADR 0091; acceptance 3-8, 10): a page over about two screens
+    """Spec #812 G5 (ticket #814, ADR 0092; acceptance 3-8, 10): a page over about two screens
     long has a thin glowing line under the header that grows with the scroll; a shorter page has
     none."""
 
@@ -19711,7 +19723,7 @@ class DoneTickTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
 
 
 class FirstScreenStaggerTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
-    """Spec #812 D3 (ticket #821, ADR 0029, 0077, 0091; acceptance 36-38, 43): on a tab's first
+    """Spec #812 D3 (ticket #821, ADR 0029, 0077, 0092; acceptance 36-38, 43): on a tab's first
     visit to a page, the clickable cards and side-by-side blocks showing on arrival fade in from
     a little below, one after another in the screen's order, 0.08 seconds apart, all started
     within about 0.6 seconds. Coming back to the page in the same tab finds them simply there; a

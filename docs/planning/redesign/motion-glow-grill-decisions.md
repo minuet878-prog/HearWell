@@ -1,6 +1,6 @@
 # 動態感、回饋感、光暈：拷問決定
 
-日期：2026-12-01。設計圖：[比較頁](mockup-motion-glow.html)、[不建議效果示範](mockup-motion-not-recommended.html)、[卡片按下比較頁](mockup-press-card-icon.html)。規則見 [ADR 0091](../../adr/0091-scroll-linked-glow-and-press-shrink.md)。
+日期：2026-12-01。設計圖：[比較頁](mockup-motion-glow.html)、[不建議效果示範](mockup-motion-not-recommended.html)、[卡片按下比較頁](mockup-press-card-icon.html)。規則見 [ADR 0092](../../adr/0092-scroll-linked-glow-and-press-shrink.md)。
 
 本人選：G1、G5、F1、F4b、F5、F6、F7、F8、D1、D2、D3、D5。X1–X8 看過示範都不選。
 

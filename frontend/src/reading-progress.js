@@ -1,4 +1,4 @@
-// Spec #812 G5 (ticket #814, ADR 0091): a thin glowing blue line under the header grows with
+// Spec #812 G5 (ticket #814, ADR 0092): a thin glowing blue line under the header grows with
 // how far down the page you are (site.css, by the browser's scroll timeline). It is hidden in
 // layout.html; this shows it only on a page over about two screens long, and decides again when
 // the page grows or shrinks (bigger text, a fold opened) or the window changes size. A browser

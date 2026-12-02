@@ -17,20 +17,45 @@
         {% include "screening/records_switch.html" with side="audiograms" %}
         <div class="band-tile-narrow">
             <a class="btn btn-primary btn-lg w-full" href="{% url 'audiogram_new' %}">記錄聽力圖</a>
-            <a class="btn btn-outline-primary btn-lg w-full mt-3" href="{% url 'audiogram_import' %}">從 iPhone 匯入</a>
-            {% if audiograms|length >= 2 %}
-            <a class="btn btn-outline-primary btn-lg w-full mt-3" href="{% url 'audiogram_compare' %}">比較聽力圖</a>
-            {% else %}
-            <button type="button" class="btn btn-outline-primary btn-lg w-full mt-3" disabled aria-describedby="compare-needs-two">比較聽力圖</button>
-            <p id="compare-needs-two" class="mt-2 text-(--color-muted)">要有兩張聽力圖才能比較</p>
-            {% endif %}
-            {% if banana_audiogram %}<a class="btn btn-outline-primary btn-lg w-full mt-3" href="{% url 'audiogram_speech_banana' banana_audiogram.id %}">看語言香蕉區</a>{% endif %}
+            {# The owner's pick B (docs/planning/redesign/mockup-audiogram-actions.html): one solid button, the rest as cards with a line each. #}
+            <div class="band-stack mt-4 text-left">
+                <a class="link-card action-card" href="{% url 'audiogram_import' %}">
+                    {% include "screening/action_icon.html" with icon="add-home" %}
+                    <span class="link-card-body">
+                        <span class="link-card-title">從 iPhone 匯入</span>
+                        <span>健康 App 裡的聽力檢查</span>
+                    </span>
+                    <span class="link-card-arrow" aria-hidden="true">›</span>
+                </a>
+                {% if banana_audiogram %}<a class="link-card action-card" href="{% url 'audiogram_speech_banana' banana_audiogram.id %}">
+                    {% include "screening/action_icon.html" with icon="sound" %}
+                    <span class="link-card-body">
+                        <span class="link-card-title">看語言香蕉區</span>
+                        <span>看哪些說話聲可能不容易聽到</span>
+                    </span>
+                    <span class="link-card-arrow" aria-hidden="true">›</span>
+                </a>{% endif %}
+                {% if audiograms|length >= 2 %}<a class="link-card action-card" href="{% url 'audiogram_compare' %}">
+                    {% include "screening/action_icon.html" with icon="compare" %}
+                    <span class="link-card-body">
+                        <span class="link-card-title">比較聽力圖</span>
+                        <span>看聽力有沒有變化</span>
+                    </span>
+                    <span class="link-card-arrow" aria-hidden="true">›</span>
+                </a>{% else %}<div class="link-card action-card link-card-off">
+                    {% include "screening/action_icon.html" with icon="compare" %}
+                    <span class="link-card-body">
+                        <span class="link-card-title">比較聽力圖</span>
+                        <span>要有兩張聽力圖才能比較</span>
+                    </span>
+                </div>{% endif %}
+            </div>
         </div>
     </div>
 </section>
 <section class="band-tile band-tile-white">
-    <div class="band-tile-in">
-        <div class="band-stack">
+    <div class="band-tile-in band-tile-wide">
+        <div class="band-stack audiogram-rows">
             {% for audiogram in recent %}{% include "screening/audiogram_list_row.html" %}{% endfor %}
             {% if older %}
             <details class="result-details">

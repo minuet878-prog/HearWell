@@ -1231,7 +1231,9 @@ class AudiogramComparePageTests(TestCase):
         main = self._main(self.client.get(reverse("audiogram_list")))
         self.assertIn("要有兩張聽力圖才能比較", main)
         self.assertNotIn(f'href="{self.URL}"', main)
-        self.assertRegex(main, r"<button[^>]*disabled[^>]*>比較聽力圖</button>")
+        # A greyed card, not a link, its line saying why.
+        self.assertRegex(main, r'<div class="link-card action-card link-card-off">\s*<span')
+        self.assertIn('<span class="link-card-title">比較聽力圖</span>', main)
         self._make(_four(_air, "right", (30,) * 4))
         main = self._main(self.client.get(reverse("audiogram_list")))
         self.assertIn(f'href="{self.URL}"', main)

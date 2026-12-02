@@ -197,7 +197,7 @@
     line-height: 1.3;
     background-color: #fff;
     color: var(--color-ink-80);
-    font-weight: 600;
+    font-weight: 700;
     text-align: center;
     text-decoration: none;
   }
@@ -251,7 +251,7 @@
     border-radius: var(--radius-pill);
     background-color: transparent;
     color: var(--color-ink-80);
-    font-weight: 600;
+    font-weight: 700;
     text-decoration: none;
     cursor: pointer;
   }
@@ -456,7 +456,7 @@
   .copy-address:not(.is-copied) > svg, .send-to-him-button:not(.is-copied) > svg {
     stroke-width: 2;
   }
-  /* Spec #812 F6 (#817, ADR 0091): the button turns green over 0.25s (the colours only; the
+  /* Spec #812 F6 (#817, ADR 0092): the button turns green over 0.25s (the colours only; the
      press keeps its 0.1s) and its tick draws itself as it does; the green 做完了 strip
      (results-redesign.css) draws its tick once in 0.3s as the page shows. The tick's path is
      about 20 long. Reduced motion: green with the whole tick at once (.btn has no transition). */

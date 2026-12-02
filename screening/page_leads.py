@@ -42,7 +42,6 @@ LEADS = {
     "hearing_loss_simulator": "聽聽看，聽力不好的人聽到什麼。",
     "qa_home": "有問題，可以問我。",
     "qa_topic": "這是這個主題常見的問題。",
-    "qa_results": "這是我找到的回答。",
     "about": "想知道是誰做的嗎？",
     "privacy": "您的資料怎麼保管，都寫在這裡。",
     "feedback": "有什麼想法，都可以告訴我們。",
