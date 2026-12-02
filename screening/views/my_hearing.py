@@ -213,6 +213,8 @@ def my_hearing(request):
                 else None
             ),
             "same_day": same_day,
+            # Spec #794 (the owner's 2026-12-02 pick): 歷史's 管理, a red-framed 刪除 per record.
+            "manage": request.GET.get("manage") == "1",
             "questionnaires": questionnaires,
             "current": current,
             "user_state": user_state,

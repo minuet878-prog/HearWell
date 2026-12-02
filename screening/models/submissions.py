@@ -1,13 +1,23 @@
 from collections import Counter
+from dataclasses import dataclass
 from functools import cached_property
 
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
 from django.utils import timezone
 
 from screening import questionnaires
 from screening.models.questionnaires import Category, Question, Questionnaire
 from screening.questionnaires import hhia_s, hhie_s
+
+
+@dataclass(frozen=True)
+class Deletion:
+    # Spec #794: what deleting one record takes with it, for its confirm page and its POST.
+    comparisons: list  # the report comparisons it is one of (ReportComparison)
+    # The IOI-HA that took it as their norm basis, oldest first: while any is left, it stays
+    # (#799; the basis is never cleared or changed, ADR 0002).
+    blocked_by: list
 
 
 def _score_expressions():
@@ -165,6 +175,39 @@ class Submission(models.Model):
     @property
     def total_answer_score(self):
         return self._calculate_scores()["score_total"]
+
+    def deletion(self):
+        # Spec #794: deleting this record takes any report comparison it is one of (#798); the
+        # pair's other record stays and no other is chosen in its place (ADR 0003).
+        comparisons = ReportComparison.objects.filter(models.Q(unaided=self) | models.Q(aided=self))
+        blocked_by = (
+            Submission.objects.filter(norm_basis=self)
+            .select_related("questionnaire")
+            .order_by("created_at", "id")
+        )
+        return Deletion(comparisons=list(comparisons), blocked_by=list(blocked_by))
+
+    def delete_record(self):
+        # Spec #794: the owner deletes this one record for good, with its answers and the
+        # comparisons it is in, or nothing. Children first, as in User.delete_with_data: Answer
+        # and ReportComparison to Submission are PROTECT. False when an IOI-HA takes it as its
+        # norm basis, checked again here as a tab left open may post after one was made (#799).
+        # The row is locked first, so an IOI-HA saved meanwhile in another tab waits for this
+        # to finish and cannot take it as its basis between the check and the delete.
+        try:
+            with transaction.atomic():
+                list(Submission.objects.select_for_update().filter(pk=self.pk))
+                deletion = self.deletion()
+                if deletion.blocked_by:
+                    return False
+                for comparison in deletion.comparisons:
+                    comparison.delete()
+                self.answers.all().delete()
+                self.delete()
+        except (models.ProtectedError, models.RestrictedError):
+            # The database's last guard (RESTRICT, PROTECT) held, so nothing went.
+            return False
+        return True
 
     def previous_same_wearing(self, earlier):
         # earlier: this questionnaire's records before this one, newest first. The record this one

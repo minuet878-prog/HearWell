@@ -123,6 +123,11 @@ urlpatterns = [
     path("account/sign-in-methods/google/add", sign_in_methods.google_add, name="google_add"),
     path("account/sign-in-methods/line/add", sign_in_methods.line_add, name="line_add"),
     path("submission/<int:submission_id>", results.submission_result, name="result"),
+    path(
+        "submission/<int:submission_id>/delete",
+        results.submission_delete,
+        name="submission_delete",
+    ),
     path("audiograms", audiograms.audiogram_list, name="audiogram_list"),
     path("audiograms/new", audiograms.audiogram_new, name="audiogram_new"),
     path("audiograms/import", audiograms.audiogram_import, name="audiogram_import"),

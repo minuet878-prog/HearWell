@@ -85,6 +85,7 @@ PAGE_NAMES = {
     "audiogram_detail": "聽力圖",
     "audiogram_edit": "修改聽力圖",
     "audiogram_delete": "刪除聽力圖",
+    "submission_delete": "刪除問卷紀錄",
     "audiogram_speech_banana": "聽力圖的語言香蕉區",
 }
 GUIDE_CHAPTER_TITLES = {chapter.slug: chapter.title for chapter in GUIDE_CHAPTERS}

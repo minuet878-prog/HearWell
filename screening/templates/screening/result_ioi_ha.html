@@ -99,6 +99,7 @@
         <div class="result-list">
             {% include "screening/result_rows.html" %}
         </div>
+        {% include "screening/result_delete_row.html" %}
         <div class="mt-8">{% include "screening/ioi_ha_source.html" with with_norms=True with_notes=True %}</div>
     </div>
 </section>

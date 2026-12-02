@@ -789,6 +789,16 @@
     color: var(--color-heading);
   }
 
+  /* #797 (the #795 mockup's grey card): which record the delete confirm page is about, as its
+     我的紀錄 row, on pale grey with no frame. */
+  .record-card {
+    margin: 0 0 1rem;
+    padding: 1.125rem 1.3333rem;
+    border-radius: var(--radius-large);
+    background-color: var(--color-surface);
+    color: var(--color-heading);
+  }
+
   .tip-box > :last-child {
     margin-bottom: 0;
   }

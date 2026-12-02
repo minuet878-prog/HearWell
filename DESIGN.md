@@ -76,8 +76,8 @@
 | `--color-aid-right` #c62828 | 助聽器的右耳記號（ADR 0058） |
 | `--color-aid-part` #b5c9e6 | 佩戴線條圖的助聽器零件 |
 | `--color-stamp` #b3261e | 照顧旅程「已完成」印章（ADR 0075） |
-| `--color-severe` 實心 | 會刪資料或讓分享失效的按鈕（`.btn-danger`） |
-| `--color-severe` 文字 | 會刪資料或讓分享失效的連結和清單列：「刪除這張」（`.quiet-link-danger`）、「取消分享」、帳號設定的「刪除帳號」列 |
+| `--color-severe` 實心 | 會刪資料或讓分享失效的按鈕（`.btn-danger`）；我的紀錄「管理」裡每筆的「刪除」是紅框白底（`.btn-outline-danger`，滑過與按下才填紅，#794） |
+| `--color-severe` 文字 | 會刪資料或讓分享失效的連結和清單列：「刪除這張」（`.quiet-link-danger`）、「取消分享」、帳號設定的「刪除帳號」列、結果頁的「刪除這筆紀錄」列（`.link-card-danger`：紅字、紅圖示，分隔線照樣淡灰，#797） |
 | 成功綠填滿 | 剛完成的那一刻（ADR 0028） |
 | Google／LINE 品牌色 | 只在第三方登入的標誌本身 |
 

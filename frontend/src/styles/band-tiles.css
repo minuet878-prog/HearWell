@@ -62,9 +62,17 @@
     text-wrap: balance;
   }
 
-  #records-title { margin-bottom: 1.25rem; }
-  #records-title ~ :is(.records-rows, .result-details) { margin-top: 0.75rem; }
+  .records-head ~ :is(.records-rows, .result-details) { margin-top: 0.75rem; }
+  /* Spec #794 (mockup-794-records-manage A): 管理 beside 歷史; in it, 刪除 beside each record,
+     under it when the words are large. */
+  .records-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; margin-bottom: 1.25rem; }
+  .records-head > #records-title { margin: 0; }
+  .records-head > .inline-link { display: inline-flex; align-items: center; justify-content: center; min-width: var(--spacing-touch); min-height: var(--spacing-touch); padding: 0 0.25rem; margin: -0.35rem 0; }
+  .records-pair { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .records-pair > .link-card { flex: 999 1 10rem; min-width: 0; }
+  .records-pair > .records-delete { flex: 1 0 auto; }
   .records-rows { display: grid; gap: 0.75rem; }
+  .result-details-body.records-fold-rows:has(.records-pair) { display: grid; gap: 0.75rem; padding: 0.75rem; }
 
   .band-lead,
   .result-one-line,
@@ -688,7 +696,7 @@
     .band-tile-wide .qa-topics { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
     .band-tile-wide section[aria-labelledby="qa-ask-title"] { max-width: var(--container-content); margin-inline: auto; }
     .band-tile-wide :is(.band-grid-2, .audiogram-rows) > details { grid-column: 1 / -1; }
-    .band-tile-wide :is(p:not(.quiet-links, .report-disclaimer, .report-paper *), .result-reminder) {
+    .band-tile-wide :is(p:not(.quiet-links, .report-disclaimer, .report-paper *), .result-reminder, .result-delete) {
       max-width: var(--container-content);
     }
 

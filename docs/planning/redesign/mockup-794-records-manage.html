@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的紀錄管理模式設計圖</title>
+<style>
+  /* Mockup for spec #794's 2026-12-02 addition: 我的紀錄's 管理 mode. Colours from DESIGN.md / base.css @theme. No JavaScript (memory: comparison pages are static). */
+  :root { --primary:#0066cc; --ink:#1d1d1f; --muted:#4a5460; --surface:#f5f5f7; --soft:#eef5fc; --soft-deep:#d6e7fa;
+          --line:#e0e0e0; --line-strong:#8a94a3; --mark:#f2a33a;
+          --normal:#14573c; --normal-bg:#e3f4ec; --mild:#704800; --mild-bg:#fff4d6; --severe:#8f2a12; --severe-bg:#feece7; }
+  * { box-sizing:border-box; }
+  html { font-size:18px; }
+  body { margin:0; padding:16px; font-family:"Noto Sans TC",-apple-system,"PingFang TC",sans-serif; line-height:1.5; color:var(--ink); background:#e4e7ec; }
+  h1 { font-size:1.5rem; margin:0 0 .25rem; }
+  .intro, .topic { max-width:1240px; margin:0 auto 16px; }
+  .intro ul, .topic ul { margin:.25rem 0; padding-left:1.2rem; }
+  .intro a { color:var(--primary); font-weight:700; }
+  .topic { background:#fff; border-radius:12px; padding:16px; margin-top:28px; }
+  .topic > h2 { font-size:1.35rem; margin:0 0 .25rem; }
+  .topic > p { margin:.25rem 0 .75rem; }
+  .row { display:flex; flex-wrap:wrap; gap:24px; justify-content:center; align-items:flex-start; }
+  .col { width:377px; }
+  .col.narrow { width:322px; }
+  .col h3 { font-size:1.15rem; margin:0 0 .25rem; }
+  .col .why { margin:0 0 .5rem; min-height:7.5em; }
+  .pick { display:inline-block; background:var(--primary); color:#fff; border-radius:6px; padding:0 .5rem; font-weight:700; margin-right:.35rem; }
+  .rec { display:inline-block; background:var(--normal-bg); color:var(--normal); border-radius:6px; padding:0 .4rem; font-weight:700; font-size:.9rem; }
+  table.words { border-collapse:collapse; width:100%; margin:.5rem 0 0; }
+  table.words th, table.words td { border:1px solid #ced4da; padding:.45rem .6rem; text-align:left; vertical-align:top; }
+  table.words th { background:var(--surface); white-space:nowrap; }
+
+  /* ---------- Phone (em units, so the 200% frame scales from its own font-size) ---------- */
+  .phone { width:377px; border:1px solid #8a96a8; background:#fff; overflow:hidden; font-size:18px; line-height:1.5; overflow-wrap:anywhere; }
+  .phone.zoom { width:322px; font-size:36px; }
+  .phone p { margin:0 0 .75em; }
+  .cut { text-align:center; color:#6b7684; padding:.35em; font-size:.9em; background:repeating-linear-gradient(135deg,#fff 0 8px,#f1f3f6 8px 16px); border-bottom:1px dashed #8a96a8; }
+  .cut.end { border-bottom:0; border-top:1px dashed #8a96a8; }
+  .tile { padding:1.5em .9em 1.75em; }
+  .zoom .tile { padding:1em .45em 1.25em; }
+  .parch { background:var(--surface); }
+
+  .head { display:flex; align-items:baseline; justify-content:space-between; gap:.5em; flex-wrap:wrap; margin:0 0 .75em; }
+  .head h4 { font-size:1.3em; margin:0; }
+  .tlink { color:var(--primary); font-weight:700; text-decoration:underline; text-underline-offset:.2em; }
+  .tbtn { display:inline-flex; align-items:center; min-height:2.5em; padding:0 1em; border:2px solid var(--primary); border-radius:99px; color:var(--primary); background:#fff; font-weight:700; }
+  .tbtn.solid { background:var(--primary); color:#fff; }
+
+  .rows { display:grid; gap:1em; }
+  .card { display:flex; align-items:center; gap:.7em; padding:.9em 1em; background:#fff; border:1px solid var(--line); border-radius:1em; }
+  .card .t { flex:1; min-width:0; display:flex; flex-wrap:wrap; gap:.15em .7em; }
+  .card .t b { white-space:nowrap; }
+  .card .ar { color:var(--primary); font-size:1.6em; font-weight:700; line-height:1; }
+  .badge { display:inline-block; border-radius:99px; padding:0 .6em; font-weight:700; }
+  .badge.mild { background:var(--mild-bg); color:var(--mild); }
+  .badge.normal { background:var(--normal-bg); color:var(--normal); }
+  .fold { display:flex; align-items:center; gap:.7em; padding:.9em 1em; background:#fff; border:1px solid var(--line); border-radius:1em; margin-top:1em; }
+  .fold .t { flex:1; } .fold .t span { display:block; color:var(--muted); }
+
+  /* A: a red 刪除 button beside each row */
+  .pair { display:flex; align-items:stretch; gap:.5em; }
+  .pair .card { flex:1; min-width:0; }
+  .delbtn { flex:none; display:inline-flex; align-items:center; justify-content:center; gap:.3em; padding:0 .9em; border:2px solid var(--severe); border-radius:1em; color:var(--severe); background:#fff; font-weight:700; }
+  .zoom .pair { flex-direction:column; }
+  .zoom .delbtn { min-height:2.6em; }
+  /* B: the whole row turns into a red row to the confirm page */
+  .card.danger { border-color:var(--severe); }
+  .card.danger .ar { color:var(--severe); }
+  .trash { flex:none; width:2.2em; height:2.2em; border-radius:50%; background:var(--severe-bg); display:grid; place-items:center; }
+  .trash svg { width:1.2em; height:1.2em; fill:none; stroke:var(--severe); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .redword { color:var(--severe); font-weight:700; }
+  /* C: a red text link inside each card */
+  .card.stack { flex-direction:column; align-items:stretch; }
+  .card.stack .t { flex:none; }
+  .card.stack .ln { border-top:1px solid var(--line); padding-top:.5em; margin-top:.3em; }
+  .dlink { color:var(--severe); font-weight:700; text-decoration:underline; text-underline-offset:.2em; }
+
+  .hint { background:var(--soft); border-radius:1em; padding:.7em 1em; margin:0 0 1em; }
+  .new { outline:3px solid var(--mark); outline-offset:3px; border-radius:.4em; }
+</style>
+</head>
+<body>
+
+<div class="intro">
+  <h1>我的紀錄「管理」模式：設計圖（規格 #794，2026-12-02 補充）</h1>
+  <p>四件事各自挑一種：
+    <a href="#entry">一、「管理」放哪裡</a>　<a href="#mode">二、管理模式的樣子</a>　<a href="#after">三、刪完、取消回哪裡</a>　<a href="#privacy">四、隱私權說明要不要改</a>　（<a href="#zoom">五、手機 320px＋字級 200%</a> 只看不挑）</p>
+  <ul>
+    <li>手機框寬 375px，顏色、字級照 DESIGN.md。藍底英文字母是可以選的做法，綠底「建議」是我的建議；橘框是這次新增的東西。</li>
+    <li>做法：不用 JavaScript。按「管理」就是換一個網址（同一頁多帶一個參數），列表換成可以刪的樣子；按「完成」回原本的樣子。手機、電腦、字放大都一樣。</li>
+    <li>刪除一律走結果頁那個確認頁（標題、灰卡、「確定刪除」「取消」），擋下規則（常模依據）也一樣，這次只多一個入口。</li>
+    <li>範例資料：HHIE-S 三筆，2026/11/28 12 分、2026/05/20 8 分、2025/11/18 6 分。</li>
+  </ul>
+  <div class="hint" style="background:#e3f4ec">
+    <b>本人選定（2026-12-02）：四段都是 A。</b>
+    <ul>
+      <li>入口：「歷史」標題右邊藍色文字連結「管理」，進去後變「完成」。</li>
+      <li>管理模式：紀錄卡照舊（點了進結果頁），每筆右邊一顆紅框「刪除」；上面一行「按「刪除」會先問您，確定後才刪。」；字放大時按鈕換到卡片下面。</li>
+      <li>從管理模式刪：刪完和按「取消」都回管理模式（刪完上面有綠色「已刪除…」）。</li>
+      <li>隱私權說明：「…問卷紀錄在那次結果頁最下面按「刪除這筆紀錄」，或在我的紀錄按「管理」；聽力圖在那張聽力圖的頁面按「刪除這張」。刪除後無法復原。」</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ============ 一、入口 ============ -->
+<div class="topic" id="entry">
+  <h2>一、「管理」放哪裡</h2>
+  <p>現在的「歷史」：標題下面一張一張紀錄卡，點了進那筆的結果頁。</p>
+  <div class="row">
+    <div class="col">
+      <h3><span class="pick">A</span>標題右邊一個文字連結 <span class="rec">建議</span></h3>
+      <p class="why">跟 iPhone 列表的「編輯」同一個位置，平常很安靜、不搶紀錄的注意力。代價：字小一點，要找一下。</p>
+      <div class="phone">
+        <div class="cut">（上面是分頁和趨勢圖）</div>
+        <div class="tile parch">
+          <div class="head"><h4>歷史</h4><span class="tlink new">管理</span></div>
+          <div class="rows">
+            <div class="card"><span class="t"><b>2026/11/28</b><span>總分：12</span><span>助聽器：沒戴</span><span class="badge mild">輕度到中度影響</span></span><span class="ar">›</span></div>
+            <div class="card"><span class="t"><b>2026/05/20</b><span>總分：8</span><span>助聽器：沒戴</span><span class="badge normal">沒有明顯影響</span></span><span class="ar">›</span></div>
+          </div>
+          <div class="fold"><span class="t"><b>看以前的 1 筆</b><span>2025/11/18</span></span><span class="ar">⌄</span></div>
+        </div>
+        <div class="cut end">（下面是傳給家人看…）</div>
+      </div>
+    </div>
+    <div class="col">
+      <h3><span class="pick">B</span>標題右邊一顆藍框小按鈕</h3>
+      <p class="why">同一個位置，做成按鈕比較看得出來能按。代價：這頁原本只有一顆實心主按鈕（ADR 0043），藍框按鈕再多一顆，畫面重一點。</p>
+      <div class="phone">
+        <div class="cut">（上面是分頁和趨勢圖）</div>
+        <div class="tile parch">
+          <div class="head"><h4>歷史</h4><span class="tbtn new">管理</span></div>
+          <div class="rows">
+            <div class="card"><span class="t"><b>2026/11/28</b><span>總分：12</span><span>助聽器：沒戴</span><span class="badge mild">輕度到中度影響</span></span><span class="ar">›</span></div>
+            <div class="card"><span class="t"><b>2026/05/20</b><span>總分：8</span><span>助聽器：沒戴</span><span class="badge normal">沒有明顯影響</span></span><span class="ar">›</span></div>
+          </div>
+          <div class="fold"><span class="t"><b>看以前的 1 筆</b><span>2025/11/18</span></span><span class="ar">⌄</span></div>
+        </div>
+        <div class="cut end">（下面是傳給家人看…）</div>
+      </div>
+    </div>
+    <div class="col">
+      <h3><span class="pick">C</span>列表最下面一張「管理紀錄」連結卡</h3>
+      <p class="why">跟頁面其他連結卡同一個樣子，大、好按。代價：紀錄多的時候在很下面，要捲過所有紀錄才看得到。</p>
+      <div class="phone">
+        <div class="cut">（上面是分頁和趨勢圖）</div>
+        <div class="tile parch">
+          <div class="head"><h4>歷史</h4></div>
+          <div class="rows">
+            <div class="card"><span class="t"><b>2026/11/28</b><span>總分：12</span><span>助聽器：沒戴</span><span class="badge mild">輕度到中度影響</span></span><span class="ar">›</span></div>
+            <div class="card"><span class="t"><b>2026/05/20</b><span>總分：8</span><span>助聽器：沒戴</span><span class="badge normal">沒有明顯影響</span></span><span class="ar">›</span></div>
+          </div>
+          <div class="fold"><span class="t"><b>看以前的 1 筆</b><span>2025/11/18</span></span><span class="ar">⌄</span></div>
+          <div class="fold new"><span class="t"><b>管理紀錄</b><span>刪除不要的紀錄</span></span><span class="ar">›</span></div>
+        </div>
+        <div class="cut end">（下面是傳給家人看…）</div>
+      </div>
+    </div>
+  </div>
+  <table class="words">
+    <tr><th>入口的字</th><td>「管理」<span class="rec">建議</span>／「編輯」／「刪除紀錄」</td></tr>
+    <tr><th>回去的字</th><td>「完成」<span class="rec">建議</span>／「返回」</td></tr>
+  </table>
+</div>
+
+<!-- ============ 二、管理模式 ============ -->
+<div class="topic" id="mode">
+  <h2>二、管理模式的樣子</h2>
+  <p>按「管理」之後。三種都是：上面一行說明、「管理」變成「完成」；「看以前的 N 筆」照樣摺著，打開裡面也一樣可以刪。</p>
+  <div class="row">
+    <div class="col">
+      <h3><span class="pick">A</span>每筆右邊一顆紅框「刪除」 <span class="rec">建議</span></h3>
+      <p class="why">紀錄卡照舊（點了還是進結果頁），旁邊多一顆紅框按鈕，一看就知道按哪裡刪哪筆。字放大時按鈕換到卡片下面。代價：卡片變窄，分數那幾個字比較容易換行。</p>
+      <div class="phone">
+        <div class="cut">（上面是分頁和趨勢圖）</div>
+        <div class="tile parch">
+          <div class="head"><h4>歷史</h4><span class="tlink">完成</span></div>
+          <p class="hint new">按「刪除」會先問您，確定後才刪。</p>
+          <div class="rows">
+            <div class="pair"><div class="card"><span class="t"><b>2026/11/28</b><span>總分：12</span><span>助聽器：沒戴</span><span class="badge mild">輕度到中度影響</span></span></div><span class="delbtn new">刪除</span></div>
+            <div class="pair"><div class="card"><span class="t"><b>2026/05/20</b><span>總分：8</span><span>助聽器：沒戴</span><span class="badge normal">沒有明顯影響</span></span></div><span class="delbtn new">刪除</span></div>
+          </div>
+          <div class="fold"><span class="t"><b>看以前的 1 筆</b><span>2025/11/18</span></span><span class="ar">⌄</span></div>
+        </div>
+        <div class="cut end">（下面是傳給家人看…）</div>
+      </div>
+    </div>
+    <div class="col">
+      <h3><span class="pick">B</span>整張卡片變紅色刪除列</h3>
+      <p class="why">每張卡片左邊多紅色垃圾桶、右邊紅箭頭，整張點下去就是那筆的確認頁。版面最乾淨。代價：管理模式裡點卡片不會進結果頁；紅色一次一整排比較嚇人。</p>
+      <div class="phone">
+        <div class="cut">（上面是分頁和趨勢圖）</div>
+        <div class="tile parch">
+          <div class="head"><h4>歷史</h4><span class="tlink">完成</span></div>
+          <p class="hint new">點一筆就到刪除確認頁，確定後才刪。</p>
+          <div class="rows">
+            <div class="card danger new"><span class="trash"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></span><span class="t"><b>2026/11/28</b><span>總分：12</span><span class="badge mild">輕度到中度影響</span></span><span class="ar">›</span></div>
+            <div class="card danger new"><span class="trash"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></span><span class="t"><b>2026/05/20</b><span>總分：8</span><span class="badge normal">沒有明顯影響</span></span><span class="ar">›</span></div>
+          </div>
+          <div class="fold"><span class="t"><b>看以前的 1 筆</b><span>2025/11/18</span></span><span class="ar">⌄</span></div>
+        </div>
+        <div class="cut end">（下面是傳給家人看…）</div>
+      </div>
+    </div>
+    <div class="col">
+      <h3><span class="pick">C</span>卡片裡多一行紅字「刪除這筆」</h3>
+      <p class="why">卡片寬度不變，分數那行不會被擠；紅字連結跟結果頁刪聽力圖的寫法一樣。代價：每張卡片變高，紀錄多時要捲比較久；紅字比按鈕小，手抖較難點準。</p>
+      <div class="phone">
+        <div class="cut">（上面是分頁和趨勢圖）</div>
+        <div class="tile parch">
+          <div class="head"><h4>歷史</h4><span class="tlink">完成</span></div>
+          <p class="hint new">按「刪除這筆」會先問您，確定後才刪。</p>
+          <div class="rows">
+            <div class="card stack"><span class="t"><b>2026/11/28</b><span>總分：12</span><span>助聽器：沒戴</span><span class="badge mild">輕度到中度影響</span></span><span class="ln"><span class="dlink new">刪除這筆</span></span></div>
+            <div class="card stack"><span class="t"><b>2026/05/20</b><span>總分：8</span><span>助聽器：沒戴</span><span class="badge normal">沒有明顯影響</span></span><span class="ln"><span class="dlink new">刪除這筆</span></span></div>
+          </div>
+          <div class="fold"><span class="t"><b>看以前的 1 筆</b><span>2025/11/18</span></span><span class="ar">⌄</span></div>
+        </div>
+        <div class="cut end">（下面是傳給家人看…）</div>
+      </div>
+    </div>
+  </div>
+  <table class="words">
+    <tr><th>上面那行說明</th><td>A「按「刪除」會先問您，確定後才刪。」<span class="rec">建議</span>／B「選一筆要刪除的紀錄。」／C 不加說明</td></tr>
+    <tr><th>按鈕的字</th><td>「刪除」<span class="rec">建議</span>／「刪除這筆」</td></tr>
+  </table>
+</div>
+
+<!-- ============ 三、刪完、取消 ============ -->
+<div class="topic" id="after">
+  <h2>三、從管理模式刪，刪完和取消回哪裡</h2>
+  <p>從結果頁進確認頁的那條路不變（取消回結果頁、刪完回我的紀錄）。這裡只問從管理模式進去的。</p>
+  <table class="words">
+    <tr><th></th><th>刪完</th><th>按「取消」</th><th>代價</th></tr>
+    <tr><td><span class="pick">A</span><span class="rec">建議</span></td><td>回我的紀錄那份問卷，<b>還在管理模式</b>，上面綠色「已刪除…」</td><td>回管理模式</td><td>要連刪好幾筆很順；要記得按「完成」才回一般樣子（不按也沒關係，換頁就回去了）</td></tr>
+    <tr><td><span class="pick">B</span></td><td>回我的紀錄一般樣子，綠色「已刪除…」</td><td>回管理模式</td><td>刪一筆就結束管理；要再刪要再按一次「管理」</td></tr>
+    <tr><td><span class="pick">C</span></td><td>回我的紀錄一般樣子</td><td>回我的紀錄一般樣子</td><td>最簡單；取消後還要再按「管理」</td></tr>
+  </table>
+</div>
+
+<!-- ============ 四、隱私權說明 ============ -->
+<div class="topic" id="privacy">
+  <h2>四、隱私權說明那段要不要改</h2>
+  <p>現在（#796 定稿）：「您可以自己刪除單筆紀錄：問卷紀錄在那次結果頁最下面按「刪除這筆紀錄」，聽力圖在那張聽力圖的頁面按「刪除這張」。刪除後無法復原。」</p>
+  <table class="words">
+    <tr><th><span class="pick">A</span><span class="rec">建議</span></th><td>「您可以自己刪除單筆紀錄：問卷紀錄在那次結果頁最下面按「刪除這筆紀錄」，或在我的紀錄按「管理」；聽力圖在那張聽力圖的頁面按「刪除這張」。刪除後無法復原。」</td></tr>
+    <tr><th><span class="pick">B</span></th><td>不改：結果頁那條路還在，說明寫一條就夠。</td></tr>
+  </table>
+  <p>改字只動說明，同意書版本不變，已同意的人不用重按。</p>
+</div>
+
+<!-- ============ 五、200% ============ -->
+<div class="topic" id="zoom">
+  <h2>五、手機 320px＋字級 200%（建議的 A＋A）</h2>
+  <p>紅框「刪除」換到卡片下面，整排寬，不用左右捲。</p>
+  <div class="row">
+    <div class="col narrow">
+      <div class="phone zoom">
+        <div class="tile parch">
+          <div class="head"><h4>歷史</h4><span class="tlink">完成</span></div>
+          <p class="hint">按「刪除」會先問您，確定後才刪。</p>
+          <div class="rows">
+            <div class="pair"><div class="card"><span class="t"><b>2026/11/28</b><span>總分：12</span><span>助聽器：沒戴</span><span class="badge mild">輕度到中度影響</span></span></div><span class="delbtn">刪除</span></div>
+          </div>
+        </div>
+        <div class="cut end">（下面還有…）</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

@@ -377,8 +377,11 @@
     overflow-wrap: anywhere;
   }
 
+  /* Spec #794, the owner's 2026-12-02 check: the 重測提醒 and 刪除這筆紀錄 a list gap apart. */
+  .result-delete { margin-top: 1rem; }
+
   .result-reminder {
-    margin-top: 0;
+    margin-top: 1rem;
     padding: 1.25rem;
     border: 1px solid var(--color-line);
     border-radius: var(--radius-large);

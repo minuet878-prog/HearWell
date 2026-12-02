@@ -445,15 +445,17 @@
     border-color: var(--color-severe);
   }
 
-  .settings-card-danger :is(.link-card-title, .link-card-arrow) {
+  /* A result page's 刪除這筆紀錄 (#797, the #795 mockup's C): red as 刪除帳號, but a row of its
+     list, so its grey line stays. */
+  :is(.settings-card-danger, .link-card-danger) :is(.link-card-title, .link-card-arrow) {
     color: var(--color-severe);
   }
 
-  .settings-card-danger .action-card-icon {
+  :is(.settings-card-danger, .link-card-danger) .action-card-icon {
     background-color: var(--color-severe-bg);
   }
 
-  .settings-card-danger .action-card-icon svg {
+  :is(.settings-card-danger, .link-card-danger) .action-card-icon svg {
     stroke: var(--color-severe);
   }
 

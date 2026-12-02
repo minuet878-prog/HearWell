@@ -2392,6 +2392,140 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
                 self.main().get_by_text("看每一題的回答", exact=True).click()
                 expect(self.main().locator(".comparison-items li").first).to_be_visible()
                 self.assert_fits_a_phone_at_double_text_size("SSQ12-TW comparison")
+            with self.subTest(page="delete record confirm"):
+                # Spec #794 acceptance 23 (#797): the confirm page, reached from the result
+                # page's last row; hhie_aided is in the report comparison, so the note is too.
+                self.page.goto(f"{self.live_server_url}/submission/{hhie_aided.pk}")
+                self.main().get_by_role("link", name="刪除這筆紀錄", exact=True).click()
+                expect(self.main().get_by_role("button", name="確定刪除")).to_be_visible()
+                expect(self.main().locator(".system-message-info")).to_be_visible()
+                self.assert_fits_a_phone_at_double_text_size("delete record confirm")
+            with self.subTest(page="delete record blocked"):
+                # Spec #794 acceptance 23 (#799): hhie_s is the norm basis of setUp's two
+                # IOI-HA, so its delete page says to delete those first.
+                self.page.goto(f"{self.live_server_url}/submission/{hhie_s.pk}/delete")
+                expect(self.main().locator("h1")).to_have_text("這筆紀錄現在還不能刪除")
+                expect(self.main().locator("a.link-card")).to_have_count(2)
+                self.assert_fits_a_phone_at_double_text_size("delete record blocked")
+            with self.subTest(page="records manage"):
+                # Spec #794, the owner's 2026-12-02 addition: 管理 beside 歷史 (blue, >= touch),
+                # 刪除 beside each record at 100% (even inside the fold on a 360px phone, natural
+                # width on desktop), under each record at 200%, with folded pairs spaced apart;
+                # deleting from inside the fold returns to 管理, and 完成 leaves it.
+                hhie_old1 = self.record("hhie-s", 2, False, (2026, 8, 1, 10, 0))
+                self.record("hhie-s", 2, False, (2026, 7, 1, 10, 0))
+
+                def css(loc, prop):
+                    return loc.evaluate("(el, p) => getComputedStyle(el)[p]", prop)
+
+                def assert_red_frame(btn):
+                    self.assertEqual(css(btn, "borderTopWidth"), "2px")
+                    self.assertEqual(css(btn, "borderTopStyle"), "solid")
+                    self.assertEqual(css(btn, "borderTopColor"), "rgb(143, 42, 18)")
+                    self.assertEqual(css(btn, "backgroundColor"), "rgb(255, 255, 255)")
+                    self.assertEqual(css(btn, "color"), "rgb(143, 42, 18)")
+
+                # Measure resting layout without #812's play-once-rise 24px offset below fold.
+                self.page.emulate_media(reduced_motion="reduce")
+                self.page.set_viewport_size({"width": 360, "height": 640})
+                self.page.goto(f"{self.live_server_url}/my_hearing?questionnaire=hhie-s")
+                title_box = self.main().locator("#records-title").bounding_box()
+                manage_link = self.main().get_by_role("link", name="管理", exact=True)
+                manage_box = manage_link.bounding_box()
+                self.assertGreaterEqual(manage_box["x"], title_box["x"] + title_box["width"])
+                self.assertEqual(css(manage_link, "color"), "rgb(0, 102, 204)")
+                self.assertGreaterEqual(manage_box["width"], 49.5)
+                self.assertGreaterEqual(manage_box["height"], 49.5)
+
+                manage_link.click()
+                expect(self.main().get_by_text("按「刪除」會先問您，確定後才刪。")).to_be_visible()
+                done_link = self.main().get_by_role("link", name="完成", exact=True)
+                done_box = done_link.bounding_box()
+                title_box = self.main().locator("#records-title").bounding_box()
+                self.assertGreaterEqual(done_box["x"], title_box["x"] + title_box["width"])
+                self.assertEqual(css(done_link, "color"), "rgb(0, 102, 204)")
+                self.assertGreaterEqual(done_box["width"], 49.5)
+                self.assertGreaterEqual(done_box["height"], 49.5)
+
+                fold = (
+                    self.main().locator("details.result-details").filter(has_text="看以前的 2 筆")
+                )
+                expect(fold).not_to_have_attribute("open", re.compile(".*"))
+                fold.locator("> summary").click()
+                expect(fold).to_have_attribute("open", "")
+
+                # 100% text on a 360px phone: 刪除 sits beside every record (top and folded),
+                # framed in 2px solid severe red on white, and folded pairs have gap and padding.
+                for selector, expected_count in (
+                    (".records-rows .records-pair", 3),
+                    (".records-fold-rows .records-pair", 2),
+                ):
+                    pairs = self.main().locator(selector).all()
+                    self.assertEqual(len(pairs), expected_count)
+                    for pair in pairs:
+                        card_box = pair.locator(".link-card").bounding_box()
+                        del_btn = pair.locator(".records-delete")
+                        del_box = del_btn.bounding_box()
+                        self.assertGreaterEqual(del_box["x"], card_box["x"] + card_box["width"])
+                        self.assertLess(del_box["y"], card_box["y"] + card_box["height"])
+                        assert_red_frame(del_btn)
+                fold_body = fold.locator(".records-fold-rows")
+                fold_body_box = fold_body.bounding_box()
+                fold_pairs = fold_body.locator(".records-pair")
+                self.assertEqual(fold_pairs.count(), 2)
+                p0, p1 = fold_pairs.nth(0).bounding_box(), fold_pairs.nth(1).bounding_box()
+                self.assertGreaterEqual(p0["x"] - fold_body_box["x"], 12)
+                self.assertGreaterEqual(p0["y"] - fold_body_box["y"], 12)
+                self.assertGreaterEqual(p1["y"] - (p0["y"] + p0["height"]), 12)
+
+                # Desktop width: 刪除 keeps its natural width instead of bloating.
+                self.page.set_viewport_size({"width": 1280, "height": 800})
+                desktop_del = (
+                    self.main().locator(".records-rows .records-delete").first.bounding_box()
+                )
+                self.assertLess(desktop_del["width"], 120)
+
+                # 320px at 200% text with the fold open: no sideways scroll, 刪除 wraps under every
+                # card, folded padding stays >= 0.75rem, and inter-record gap exceeds intra-pair.
+                self.page.set_viewport_size({"width": 320, "height": 640})
+                self.assert_fits_a_phone_at_double_text_size("records manage")
+                for selector, expected_count in (
+                    (".records-rows .records-pair", 3),
+                    (".records-fold-rows .records-pair", 2),
+                ):
+                    pairs = self.main().locator(selector).all()
+                    self.assertEqual(len(pairs), expected_count)
+                    for pair in pairs:
+                        card_box = pair.locator(".link-card").bounding_box()
+                        del_btn = pair.locator(".records-delete")
+                        del_box = del_btn.bounding_box()
+                        self.assertGreaterEqual(del_box["y"], card_box["y"] + card_box["height"])
+                        assert_red_frame(del_btn)
+                fold_body_box_200 = fold_body.bounding_box()
+                p0_card = fold_pairs.nth(0).locator(".link-card").bounding_box()
+                p0_del = fold_pairs.nth(0).locator(".records-delete").bounding_box()
+                p1_card = fold_pairs.nth(1).locator(".link-card").bounding_box()
+                self.assertGreaterEqual(p0_card["x"] - fold_body_box_200["x"], 24)
+                self.assertGreaterEqual(p0_card["y"] - fold_body_box_200["y"], 24)
+                intra_gap = p0_del["y"] - (p0_card["y"] + p0_card["height"])
+                inter_gap = p1_card["y"] - (p0_del["y"] + p0_del["height"])
+                self.assertGreater(inter_gap, intra_gap)
+
+                # Delete one record from inside the fold -> back to 管理, then 完成 leaves it.
+                self.main().locator(
+                    f'a.records-delete[href="/submission/{hhie_old1.pk}/delete?from=records"]'
+                ).click()
+                self.main().get_by_role("button", name="確定刪除").click()
+                expect(self.page).to_have_url(
+                    f"{self.live_server_url}/my_hearing?questionnaire=hhie-s&manage=1"
+                )
+                expect(self.page.locator(".system-message-success")).to_contain_text("已刪除")
+                self.main().get_by_role("link", name="完成", exact=True).click()
+                expect(self.page).to_have_url(
+                    f"{self.live_server_url}/my_hearing?questionnaire=hhie-s"
+                )
+                expect(self.main().get_by_role("link", name="管理", exact=True)).to_be_visible()
+                expect(self.main().locator("a.records-delete")).to_have_count(0)
 
     # #198 (#183 batch 2 route): report -> share page -> make the link -> copy it -> the
     # family's cover -> the family's report, then the account page says the link is live.
@@ -8191,20 +8325,55 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
     # the owner's acceptance that day only step 1, which has no link. THI's support message has
     # no line beside it.
     def test_result_advice_is_flat_and_the_cards_are_list_rows(self):
+        non_graded_results = tuple(
+            page for page in WHITE_CARD_PAGES_RECORDS if page[0].endswith(" result")
+        )
         with self.saving_artifacts():
-            # HHIE-S and HHIA-S at 20 (mild to moderate), THI at full marks: the pages with advice.
-            for name, signed_in, path in WHITE_CARD_PAGES_HOME_RESULT[2:]:
+            # HHIE-S and HHIA-S at 20 (mild to moderate), THI at full marks: the pages with advice;
+            # IOI-HA, SADL, SSQ12-TW share the same bottom list + 1rem gap + red 刪除這筆紀錄 row.
+            for name, signed_in, path in WHITE_CARD_PAGES_HOME_RESULT[2:] + non_graded_results:
                 with self.subTest(page=name):
                     self.visit(signed_in, path)
-                    advice = self.main().locator(".score-explain")
-                    self.assert_flat_part(advice)
-                    self.assert_readable_on_white(advice)
-                    cards = self.main().locator(".result-list a.link-card")
-                    self.assertGreater(cards.count(), 0)
-                    for card in cards.all():
+                    if name in ("HHIE-S result", "HHIA-S result", "THI result"):
+                        advice = self.main().locator(".score-explain")
+                        self.assert_flat_part(advice)
+                        self.assert_readable_on_white(advice)
+                    list_cards = self.main().locator(".result-list a.link-card")
+                    self.assertGreater(list_cards.count(), 0)
+                    for card in list_cards.all():
                         with self.subTest(card=card.inner_text()[:10]):
                             self.assert_list_row(card)
-            self.assert_unlined(self.main().get_by_text(THI_SUPPORT_MESSAGE, exact=True))
+                    delete_cards = self.main().locator(".result-delete a.link-card")
+                    expect(delete_cards).to_have_count(1)
+                    self.assert_red_list_row(delete_cards.first)
+                    # Spec #794, the owner's 2026-12-02 check: rows, 重測提醒 (life-impact
+                    # questionnaires only), 刪除這筆紀錄, a list gap (1rem) apart.
+                    parts = [".result-list", ".result-reminder", ".result-delete"]
+                    parts = [self.main().locator(part) for part in parts]
+                    boxes = [part.bounding_box() for part in parts if part.count()]
+                    has_reminder = name in ("HHIE-S result", "HHIA-S result")
+                    self.assertEqual(len(boxes), 3 if has_reminder else 2)
+                    rem = self.page.evaluate(
+                        "parseFloat(getComputedStyle(document.documentElement).fontSize)"
+                    )
+                    for upper, lower in pairwise(boxes):
+                        self.assertAlmostEqual(
+                            lower["y"] - upper["y"] - upper["height"], rem, delta=1
+                        )
+                    if name == "THI result":
+                        self.assert_unlined(
+                            self.main().get_by_text(THI_SUPPORT_MESSAGE, exact=True)
+                        )
+
+    def assert_red_list_row(self, card):
+        """A result page's 刪除這筆紀錄 (#797, DESIGN.md's red text exception): a row of the list
+        as the others, its title and arrow red as account settings' 刪除帳號."""
+        self.assertEqual(self.style(card, "backgroundColor"), self.WHITE)
+        self.assertEqual(self.style(card, "boxShadow"), "none")
+        self.assertEqual(self.style(card, "borderBottomColor"), self.LINE)
+        red = "rgb(143, 42, 18)"
+        self.assertEqual(self.style(card.locator(".link-card-title"), "color"), red)
+        self.assertEqual(self.style(card.locator(".link-card-arrow"), "color"), red)
 
     # #316: the 建議您下一步 box on every result page (the home page's since #459 is the 照顧旅程,
     # test_journey_home_card_tiles_and_links); #461 checks the box itself.

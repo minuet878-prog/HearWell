@@ -66,6 +66,7 @@
         <div class="result-list">
             {% include "screening/result_rows.html" %}
         </div>
+        {% include "screening/result_delete_row.html" %}
         <p class="mt-6">這份紀錄不能代替專業評估{% if submission.wearing_hearing_aid is False %}。{% else %}，也不代表助聽器效益合格與否。{% endif %}</p>
     </div>
 </section>

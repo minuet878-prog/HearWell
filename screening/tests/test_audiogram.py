@@ -1739,6 +1739,7 @@ class AudiogramPagesT365Test(TestCase):
         badge = r'\s*<span class="level-badge level-badge-{}">{}</span>'
         self.assertRegex(after, "右耳：" + badge.format("mild_to_moderate", "輕度"))
         self.assertRegex(after, "左耳：" + badge.format("unknown", "資料不足"))
+        self.assertIn('<form method="post" class="flex flex-wrap justify-center gap-4">', main)
 
 
 class AudiogramSourceMigrationTests(TransactionTestCase):

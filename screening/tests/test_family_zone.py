@@ -611,8 +611,8 @@ class ReviewedPagesTests(SimpleTestCase):
                 "<li>所以您的資料會傳到日本存放",
                 "<li>另一份加密的備份",
                 "<li>網站主機會留下連線紀錄",
-                "<li>您的資料會保存到您刪除帳號",
-                "<li>刪除的資料（包括刪除的帳號",
+                "<li>您的資料會保存到您刪除",
+                "<li>刪除的資料（包括刪除的",
                 "<li>Vultr（網站主機與資料庫）",
                 # Spec #492's sentence on a guest's answers, which the owner reviews at acceptance.
                 "{# Spec #492 (ADR 0055): a guest's answers",
@@ -700,6 +700,10 @@ class ReviewedPagesTests(SimpleTestCase):
                 # 查詢醫療院所 kept as views too (the version stays 9); the owner reviews it at
                 # acceptance.
                 "以及您看過哪些選配指引頁面、是否查過醫療院所。",
+                # Spec #794 (#796): deleting one record yourself, in 您可以要求什麼 (the version
+                # stays 9, ADR 0086); the owner picked the words on 2026-12-01. Its two changed
+                # lines under 存放在哪裡 are #452's above, their prefixes shortened.
+                "<p>您可以自己刪除單筆紀錄",
             ),
             # #471 (the #470 mockup B) folded each part into a row and dropped the 這一頁的段落
             # list; the visible words are the same as main's apart from that list's title.

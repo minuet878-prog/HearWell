@@ -1,10 +1,13 @@
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
+from django.views.decorators.http import require_http_methods
 
 from screening.care_journey import next_step
 from screening.main_flow import get_user_state
-from screening.models import RetestReminder, Submission
+from screening.models import RetestReminder, Submission, shared_days
 from screening.views.common import JUST_SAVED, health_data_page
 from screening.views.my_hearing import shows_wearing_comparison, wearing_pair
 
@@ -39,3 +42,52 @@ def _retest_reminder(user, submission):
         return {"on": True}
     state = get_user_state(user, timezone.localdate())
     return {"on": False, "next_date": state.next_suggested_date}
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+@health_data_page
+def submission_delete(request, submission_id):
+    # Spec #794 (the #795 mockup): one record of the user's own, found as its result page finds
+    # it; GET asks first, POST deletes it for good.
+    submission = get_object_or_404(
+        Submission.objects.defined(), pk=submission_id, user=request.user
+    )
+    questionnaire = submission.questionnaire
+    # As 我的紀錄's tab of this questionnaire: the time too when another record shares its date.
+    same_questionnaire = request.user.submissions.defined().filter(questionnaire=questionnaire)
+    moment = timezone.localtime(submission.created_at)
+    if moment.date() in shared_days(same_questionnaire.values_list("created_at", flat=True)):
+        when = f"{moment:%Y/%m/%d %H:%M}"
+    else:
+        when = f"{moment:%Y/%m/%d}"
+    # From 我的紀錄's 管理 (the owner's 2026-12-02 pick): 取消 and deleting go back to it.
+    tab = f"{reverse('my_hearing')}?questionnaire={questionnaire.code}"
+    from_records = request.GET.get("from") == "records"
+    cancel = f"{tab}&manage=1" if from_records else reverse("result", args=[submission.id])
+    if request.method == "POST" and submission.delete_record():
+        name = f"{questionnaire.definition.topic}（{questionnaire.questionnaire_name}）"
+        messages.success(request, f"已刪除 {when} 的「{name}」紀錄。")
+        # Back to this questionnaire's tab; with none of it left, 我的紀錄 as it opens by itself.
+        if same_questionnaire.exists():
+            return redirect(f"{tab}&manage=1" if from_records else tab)
+        return redirect("my_hearing")
+    # A GET, or a POST that deleted nothing: the page as the record stands now (#799).
+    deletion = submission.deletion()
+    blocked_days = shared_days(record.created_at for record in deletion.blocked_by)
+    blocked_same_day = {
+        record.id
+        for record in deletion.blocked_by
+        if timezone.localdate(record.created_at) in blocked_days
+    }
+    return render(
+        request,
+        "screening/submission_delete.html",
+        {
+            "submission": submission,
+            "when": when,
+            "deletion": deletion,
+            "blocked_same_day": blocked_same_day,
+            "cancel": cancel,
+        },
+    )

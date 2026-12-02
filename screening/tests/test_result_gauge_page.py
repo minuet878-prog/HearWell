@@ -132,10 +132,13 @@ class ResultGaugePageTests(TestCase):
                 "分享給家人",
                 "看紀錄與趨勢",
                 "了解日常聆聽能力",
+                "刪除這筆紀錄",  # spec #794 (#797): last, red
             ],
         )
-        # The 重測提醒 comes under the rows (P16), the card just above them.
+        # The 重測提醒 comes under the rows (P16), the card just above them; 刪除這筆紀錄 under
+        # it, apart from the rows (spec #794, the owner's 2026-12-02 check).
         self.assertLess(main.index('<div class="result-list">'), main.index("result-reminder"))
+        self.assertLess(main.index("result-reminder"), main.index('<div class="result-delete">'))
 
     def test_a_row_opens_on_the_answers_and_how_the_score_is_counted_keeps_step_one(self):
         main = self.main(self.record(hhie_s.CODE, [4, 4, 2, 2] + [0] * 6, (2026, 11, 12)))

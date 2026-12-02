@@ -1,0 +1,51 @@
+{% extends "screening/layout.html" %}
+{% load custom_filters %}
+
+{% block title %}刪除紀錄｜聽伴{% endblock %}
+
+{% block body %}
+{# Spec #794 (the #795 mockup as the owner picked it): narrowed to 30rem like delete_account; the title, which record as its 我的紀錄 row in a grey box, and the two buttons, centred; no lead and no lines about undoing or the trend chart. #}
+<div class="narrow-form">
+{% with definition=submission.questionnaire.definition %}
+{% if deletion.blocked_by %}
+{# #799 (the #795 mockup, part 4 A as the owner picked it): an IOI-HA's norm basis stays until they go; the same grey box, then those IOI-HA as 我的紀錄's rows, and no button at all. #}
+{% include "screening/bird_dialogue.html" with title="這筆紀錄現在還不能刪除" %}
+{% else %}
+{% capture bird_title %}確定要刪除 {{ when }} 的「{{ definition.topic }}」紀錄嗎？{% endcapture %}
+{% include "screening/bird_dialogue.html" with title=bird_title %}
+{% endif %}
+<div class="record-card">
+    <p class="mb-0"><strong>{{ definition.topic }}（{{ submission.questionnaire.questionnaire_name }}）</strong></p>
+    <p class="mb-0"><strong>{{ when }}</strong></p>
+    <p class="mb-0 flex flex-wrap gap-x-3">{% include submission.result.row_template %}</p>
+</div>
+{% endwith %}
+{% if deletion.blocked_by %}
+<p>先刪掉下面{% if deletion.blocked_by|length == 1 %}這筆{% else %}這 {{ deletion.blocked_by|length }} 筆{% endif %}，才能刪這筆。</p>
+<div class="band-stack">
+{% for ioi_ha in deletion.blocked_by %}
+<a class="link-card" href="{% url 'result' ioi_ha.id %}">
+    <span class="link-card-body">
+        <strong>{{ ioi_ha.created_at|date:"Y/m/d" }}{% if ioi_ha.id in blocked_same_day %} {{ ioi_ha.created_at|date:"H:i" }}{% endif %}</strong>
+        {{ ioi_ha.questionnaire.definition.topic }}（{{ ioi_ha.questionnaire.questionnaire_name }}）
+    </span>
+    <span class="link-card-arrow" aria-hidden="true">›</span>
+</a>
+{% endfor %}
+</div>
+{% else %}
+{% if deletion.comparisons %}
+{# #798 (the #795 mockup, part 3 B): the report comparison it is in goes too; the system message's pale blue note with its i, not read out as a message. #}
+<div class="system-message system-message-info">
+    <span class="system-message-mark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 10.5v7.5M12 6v.5"/></svg></span>
+    <p>聽力報告裡「戴與不戴助聽器」的比較也會一起刪掉。</p>
+</div>
+{% endif %}
+<form method="post" class="flex flex-wrap justify-center gap-4 mt-6">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger btn-lg">確定刪除</button>
+    <a class="btn btn-outline-primary btn-lg" href="{{ cancel }}">取消</a>
+</form>
+{% endif %}
+</div>
+{% endblock %}
