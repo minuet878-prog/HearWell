@@ -1,6 +1,5 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import ProtectedError, RestrictedError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -62,7 +61,7 @@ def submission_delete(request, submission_id):
         when = f"{moment:%Y/%m/%d %H:%M}"
     else:
         when = f"{moment:%Y/%m/%d}"
-    if request.method == "POST" and _deleted(submission):
+    if request.method == "POST" and submission.delete_record():
         name = f"{questionnaire.definition.topic}（{questionnaire.questionnaire_name}）"
         messages.success(request, f"已刪除 {when} 的「{name}」紀錄。")
         # Back to this questionnaire's tab; with none of it left, 我的紀錄 as it opens by itself.
@@ -75,11 +74,3 @@ def submission_delete(request, submission_id):
         "screening/submission_delete.html",
         {"submission": submission, "when": when, "deletion": submission.deletion()},
     )
-
-
-def _deleted(submission):
-    try:
-        return submission.delete_record()
-    except (ProtectedError, RestrictedError):
-        # The database's last guard (RESTRICT, PROTECT) held, so nothing went (#799).
-        return False

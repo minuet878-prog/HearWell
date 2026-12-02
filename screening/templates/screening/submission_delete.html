@@ -21,6 +21,7 @@
 {% endwith %}
 {% if deletion.blocked_by %}
 <p>先刪掉下面{% if deletion.blocked_by|length == 1 %}這筆{% else %}這 {{ deletion.blocked_by|length }} 筆{% endif %}，才能刪這筆。</p>
+<div class="band-stack">
 {% for ioi_ha in deletion.blocked_by %}
 <a class="link-card" href="{% url 'result' ioi_ha.id %}">
     <span class="link-card-body">
@@ -30,6 +31,7 @@
     <span class="link-card-arrow" aria-hidden="true">›</span>
 </a>
 {% endfor %}
+</div>
 {% else %}
 {% if deletion.comparisons %}
 {# #798 (the #795 mockup, part 3 B): the report comparison it is in goes too; the system message's pale blue note with its i, not read out as a message. #}

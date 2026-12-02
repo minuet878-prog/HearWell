@@ -194,15 +194,19 @@ class Submission(models.Model):
         # norm basis, checked again here as a tab left open may post after one was made (#799).
         # The row is locked first, so an IOI-HA saved meanwhile in another tab waits for this
         # to finish and cannot take it as its basis between the check and the delete.
-        with transaction.atomic():
-            list(Submission.objects.select_for_update().filter(pk=self.pk))
-            deletion = self.deletion()
-            if deletion.blocked_by:
-                return False
-            for comparison in deletion.comparisons:
-                comparison.delete()
-            self.answers.all().delete()
-            self.delete()
+        try:
+            with transaction.atomic():
+                list(Submission.objects.select_for_update().filter(pk=self.pk))
+                deletion = self.deletion()
+                if deletion.blocked_by:
+                    return False
+                for comparison in deletion.comparisons:
+                    comparison.delete()
+                self.answers.all().delete()
+                self.delete()
+        except (models.ProtectedError, models.RestrictedError):
+            # The database's last guard (RESTRICT, PROTECT) held, so nothing went.
+            return False
         return True
 
     def previous_same_wearing(self, earlier):

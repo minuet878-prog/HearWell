@@ -10,13 +10,25 @@ from unittest.mock import patch
 
 from django.contrib.auth.views import redirect_to_login
 from django.core.management import call_command
-from django.db import transaction
+from django.db import connection, transaction
 from django.test import Client, TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
-from screening.models import Answer, NormGroup, Questionnaire, ReportShare, Submission, User
+from screening.fitting_route import add_months
+from screening.models import (
+    CONSENT_VERSION,
+    Answer,
+    NormGroup,
+    Questionnaire,
+    ReportShare,
+    Submission,
+    User,
+)
 from screening.questionnaires import hhie_s, ioi_ha, sadl, ssq12_tw
+from screening.questionnaires.definition import RETEST_MONTHS
+from screening.tests import test_pages
 from screening.tests.helpers import consented_user, submission_with_answers
 from screening.views.common import JUST_SAVED
 
@@ -25,6 +37,11 @@ MILD = (4, 4, 2, 0, 0, 0, 0, 0, 0, 2)  # 12 points: 輕到中度
 
 def text(html):
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html)).strip()
+
+
+def main(response):
+    page = response.content.decode()
+    return page[page.index("<main") : page.index("</main>")]
 
 
 def title(response):
@@ -65,7 +82,14 @@ class DeleteRecordTests(TestCase):
         self.assertRedirects(response, reverse("my_hearing"))
         self.assertFalse(Submission.objects.filter(pk=record.pk).exists())
         self.assertFalse(Answer.objects.filter(submission_id=record.pk).exists())
-        self.assertContains(response, "已刪除 2026/11/28 的「聽力對生活的影響（HHIE-S）」紀錄。")
+        done = re.search(
+            r'<div class="system-message system-message-success"[^>]*>(.*?)</div>',
+            response.content.decode(),
+            re.S,
+        )
+        self.assertIn(
+            "已刪除 2026/11/28 的「聽力對生活的影響（HHIE-S）」紀錄。", text(done.group(1))
+        )
         # Nothing left at all: 我的紀錄's empty state, not an error page.
         self.assertContains(response, "還沒有紀錄")
 
@@ -82,10 +106,12 @@ class DeleteRecordTests(TestCase):
         record = self.record(2026, 11, 28, 14, 5)
         url = reverse("submission_delete", args=[record.id])
 
+        response = self.client.get(url)
         self.assertEqual(
-            title(self.client.get(url)),
-            "確定要刪除 2026/11/28 14:05 的「聽力對生活的影響」紀錄嗎？",
+            title(response), "確定要刪除 2026/11/28 14:05 的「聽力對生活的影響」紀錄嗎？"
         )
+        box = re.search(r'<div class="record-card">(.*?)</div>', main(response), re.S).group(1)
+        self.assertIn("2026/11/28 14:05", text(box))
         response = self.client.post(url, follow=True)
         self.assertRedirects(response, f"{reverse('my_hearing')}?questionnaire={hhie_s.CODE}")
         self.assertContains(
@@ -133,27 +159,35 @@ class DeleteRecordTests(TestCase):
 
     def test_confirm_page_shows_which_record_and_cancel_goes_back_to_it(self):
         record = self.record(2026, 11, 28, 10, 0)
-        page = self.client.get(reverse("submission_delete", args=[record.id])).content.decode()
-        main = page[page.index("<main") : page.index("</main>")]
-        box = re.search(r'<div class="record-card">(.*?)</div>', main, re.S).group(1)
+        page = main(self.client.get(reverse("submission_delete", args=[record.id])))
+        box = re.search(r'<div class="record-card">(.*?)</div>', page, re.S).group(1)
         self.assertEqual(
             text(box), "聽力對生活的影響（HHIE-S） 2026/11/28 總分：12 助聽器：沒戴 輕度到中度影響"
         )
         cancel = re.search(
-            r'<a class="btn btn-outline-primary btn-lg" href="([^"]+)">取消</a>', main
+            r'<a class="btn btn-outline-primary btn-lg" href="([^"]+)">取消</a>', page
         )
         self.assertEqual(cancel.group(1), reverse("result", args=[record.id]))
-        self.assertIn('<button type="submit" class="btn btn-danger btn-lg">確定刪除</button>', main)
+        self.assertEqual(self.client.get(cancel.group(1)).status_code, 200)
+        self.assertTrue(Submission.objects.filter(pk=record.pk).exists())
+        self.assertIn('<button type="submit" class="btn btn-danger btn-lg">確定刪除</button>', page)
         # The owner's picks: no lead over the title, no lines about undoing or the trend chart.
-        self.assertNotIn("bird-lead", main)
-        self.assertNotIn("無法復原", main)
-        self.assertNotIn("趨勢圖", main)
+        self.assertNotIn("bird-lead", page)
+        self.assertNotIn("無法復原", page)
+        self.assertNotIn("趨勢圖", page)
 
     def assert_untouched(self, record, response, status=404):
-        if status == 404:
-            self.assertEqual(response.status_code, 404)
+        if status is not None:
+            self.assertEqual(response.status_code, status)
         self.assertTrue(Submission.objects.filter(pk=record.pk).exists())
         self.assertEqual(Answer.objects.filter(submission=record).count(), 10)
+
+    def test_the_bottom_bar_marks_records_on_the_confirm_page(self):
+        record = self.record(2026, 11, 28, 10, 0)
+        page = self.client.get(reverse("submission_delete", args=[record.id])).content.decode()
+        nav = test_pages.RedesignLayoutTests.NAV.search(page).group()
+        current = re.findall(r'aria-current="page">.*?<span>([^<]+)</span>', nav, re.DOTALL)
+        self.assertEqual(current, ["紀錄"])
 
     def test_someone_elses_missing_or_not_offered_record_is_404_and_kept(self):
         someone = consented_user(username="someone")
@@ -253,6 +287,20 @@ class DeleteRecordTests(TestCase):
         after = text(tile.search(self.client.get(reverse("index")).content.decode()).group(1))
         self.assertIn("已到期", after)
 
+    def test_home_shows_the_day_the_record_left_falls_due(self):
+        now = timezone.localtime()
+        old = now - timedelta(days=30)  # still within 6 months: not due yet
+        self.record(old.year, old.month, old.day, 10, 0)
+        record = self.record(now.year, now.month, now.day, 0, 0)
+        day = re.compile(r'<span class="journey-tile-small">(\d{4}/\d{2}/\d{2})</span>')
+        before = day.search(self.client.get(reverse("index")).content.decode()).group(1)
+        self.assertEqual(before, f"{add_months(now.date(), RETEST_MONTHS):%Y/%m/%d}")
+
+        self.client.post(reverse("submission_delete", args=[record.id]))
+
+        after = day.search(self.client.get(reverse("index")).content.decode()).group(1)
+        self.assertEqual(after, f"{add_months(old.date(), RETEST_MONTHS):%Y/%m/%d}")
+
     def test_deleting_the_account_afterwards_still_removes_everything(self):
         self.record(2026, 3, 2, 10, 0)
         record = self.record(2026, 11, 28, 10, 0)
@@ -269,8 +317,7 @@ class PrivacyNoticeTests(TestCase):
     delete single records themselves, and that deleted records stay in backups up to 10 days."""
 
     def setUp(self):
-        content = self.client.get(reverse("privacy")).content.decode()
-        self.main = text(content[content.index("<main") : content.index("</main>")])
+        self.main = text(main(self.client.get(reverse("privacy"))))
 
     def test_the_three_places_name_deleting_one_record(self):
         for words in (
@@ -283,6 +330,10 @@ class PrivacyNoticeTests(TestCase):
             with self.subTest(words=words[:12]):
                 self.assertIn(words, self.main)
         self.assertNotIn("保存到您刪除帳號或要求刪除為止", self.main)
+
+    def test_those_who_agreed_need_not_agree_again(self):
+        # Spec #794 acceptance 22: only words change, so the consent version stays at 9.
+        self.assertEqual(CONSENT_VERSION, 9)
 
 
 class DeleteComparedRecordTests(TestCase):
@@ -315,25 +366,22 @@ class DeleteComparedRecordTests(TestCase):
             questionnaire=ssq_pair["unaided"].questionnaire, **ssq_pair
         )
 
-    def main(self, url):
-        page = self.client.get(url).content.decode()
-        return page[page.index("<main") : page.index("</main>")]
-
     def test_confirm_page_says_the_comparison_goes_too(self):
         for side, record in self.pair.items():
             with self.subTest(side):
-                main = self.main(reverse("submission_delete", args=[record.id]))
+                page = main(self.client.get(reverse("submission_delete", args=[record.id])))
                 note = re.search(
-                    r'<div class="system-message system-message-info">(.*?)</div>', main, re.S
+                    r'<div class="system-message system-message-info">(.*?)</div>', page, re.S
                 )
                 self.assertEqual(text(note.group(1)), self.NOTE)
                 # Under the grey box, before the buttons.
-                self.assertLess(main.index('class="record-card"'), note.start())
-                self.assertLess(note.start(), main.index("<form"))
+                self.assertLess(page.index('class="record-card"'), note.start())
+                self.assertLess(note.start(), page.index("<form"))
 
     def test_record_in_no_comparison_has_no_note(self):
         lone = submission_with_answers(self.user, hhie_s.CODE, MILD, wearing_hearing_aid=False)
-        self.assertNotIn(self.NOTE, self.main(reverse("submission_delete", args=[lone.id])))
+        response = self.client.get(reverse("submission_delete", args=[lone.id]))
+        self.assertNotIn(self.NOTE, main(response))
 
     def test_deleting_takes_its_comparison_and_leaves_the_rest(self):
         report_heading = f'id="comparison-{self.comparison.questionnaire_id}"'
@@ -404,10 +452,6 @@ class DeleteNormBasisTests(TestCase):
             norm_basis=basis,
         )
 
-    def main(self, response):
-        page = response.content.decode()
-        return page[page.index("<main") : page.index("</main>")]
-
     def rows(self, main):
         rows = re.findall(
             r'<a class="link-card" href="([^"]+)">\s*<span class="link-card-body">(.*?)</span>\s*'
@@ -419,17 +463,17 @@ class DeleteNormBasisTests(TestCase):
 
     def assert_blocked_page(self, response, *ioi_has):
         self.assertEqual(response.status_code, 200)
-        main = self.main(response)
+        page = main(response)
         self.assertEqual(title(response), self.TITLE)
-        self.assertNotIn("bird-lead", main)
-        box = re.search(r'<div class="record-card">(.*?)</div>', main, re.S).group(1)
+        self.assertNotIn("bird-lead", page)
+        box = re.search(r'<div class="record-card">(.*?)</div>', page, re.S).group(1)
         self.assertEqual(
             text(box), "聽力對生活的影響（HHIE-S） 2026/11/28 總分：12 助聽器：沒戴 輕度到中度影響"
         )
         count = "這筆" if len(ioi_has) == 1 else f"這 {len(ioi_has)} 筆"
-        self.assertIn(f"<p>先刪掉下面{count}，才能刪這筆。</p>", main)
+        self.assertIn(f"<p>先刪掉下面{count}，才能刪這筆。</p>", page)
         self.assertEqual(
-            self.rows(main),
+            self.rows(page),
             [
                 (
                     reverse("result", args=[record.id]),
@@ -439,10 +483,10 @@ class DeleteNormBasisTests(TestCase):
             ],
         )
         # No delete and no other button.
-        self.assertNotIn("確定刪除", main)
-        self.assertNotIn("<form", main)
-        self.assertNotIn('class="btn', main)
-        return main
+        self.assertNotIn("確定刪除", page)
+        self.assertNotIn("<form", page)
+        self.assertNotIn('class="btn', page)
+        return page
 
     def assert_kept(self, *ioi_has):
         self.assertEqual(Answer.objects.filter(submission=self.basis).count(), 10)
@@ -460,6 +504,18 @@ class DeleteNormBasisTests(TestCase):
         only = self.ioi_ha(2026, 11, 30, 9, 0)
         self.assert_blocked_page(self.client.get(self.url), only)
 
+    def test_the_blocked_page_asks_as_many_queries_for_two_ioi_ha_as_for_more(self):
+        # CODING_STANDARDS 15: the IOI-HA rows grow with the records.
+        self.ioi_ha(2026, 11, 30, 9, 0)
+        self.ioi_ha(2026, 12, 1, 9, 0)
+        with CaptureQueriesContext(connection) as two:
+            self.client.get(self.url)
+        for day in range(2, 8):
+            self.ioi_ha(2026, 12, day, 9, 0)
+        with CaptureQueriesContext(connection) as eight:
+            self.client.get(self.url)
+        self.assertEqual(len(eight), len(two))
+
     def test_posting_anyway_deletes_nothing_and_shows_the_same_page(self):
         ioi_has = (self.ioi_ha(2026, 11, 30, 9, 0), self.ioi_ha(2026, 12, 1, 9, 0))
         page = self.assert_blocked_page(self.client.get(self.url), *ioi_has)
@@ -472,6 +528,9 @@ class DeleteNormBasisTests(TestCase):
     def test_when_the_database_still_refuses_it_shows_the_same_page(self):
         # The confirm page's check passed, then an IOI-HA took this record as its basis before
         # the delete: RESTRICT is the last guard, and the page says what blocks it now.
+        # No URL reaches that guard (the row lock keeps the IOI-HA out of the gap), so the
+        # first check is made stale by hand; the owner kept this test on 2026-12-02 (#794
+        # cross review 5) knowing it follows how the view asks for the check.
         real = Submission.deletion
         calls = []
 
@@ -492,8 +551,8 @@ class DeleteNormBasisTests(TestCase):
         for record in ioi_has:
             self.client.post(reverse("submission_delete", args=[record.id]))
 
-        main = self.main(self.client.get(self.url))
-        self.assertIn('<button type="submit" class="btn btn-danger btn-lg">確定刪除</button>', main)
+        page = main(self.client.get(self.url))
+        self.assertIn('<button type="submit" class="btn btn-danger btn-lg">確定刪除</button>', page)
         self.client.post(self.url)
         self.assertFalse(Submission.objects.filter(pk=self.basis.pk).exists())
         self.assertFalse(Answer.objects.filter(submission_id=self.basis.pk).exists())

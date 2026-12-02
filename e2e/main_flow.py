@@ -2388,10 +2388,11 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
                 self.assert_fits_a_phone_at_double_text_size("SSQ12-TW comparison")
             with self.subTest(page="delete record confirm"):
                 # Spec #794 acceptance 23 (#797): the confirm page, reached from the result
-                # page's last row.
-                self.page.goto(f"{self.live_server_url}/submission/{hhie_other.pk}")
+                # page's last row; hhie_aided is in the report comparison, so the note is too.
+                self.page.goto(f"{self.live_server_url}/submission/{hhie_aided.pk}")
                 self.main().get_by_role("link", name="刪除這筆紀錄", exact=True).click()
                 expect(self.main().get_by_role("button", name="確定刪除")).to_be_visible()
+                expect(self.main().locator(".system-message-info")).to_be_visible()
                 self.assert_fits_a_phone_at_double_text_size("delete record confirm")
             with self.subTest(page="delete record blocked"):
                 # Spec #794 acceptance 23 (#799): hhie_s is the norm basis of setUp's two
