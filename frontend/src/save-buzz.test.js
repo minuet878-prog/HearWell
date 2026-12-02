@@ -1,20 +1,20 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { BUZZ_FOR, setUpSaveBuzz } from "./save-buzz.js";
+import { setUpSaveBuzz } from "./save-buzz.js";
 
 // Spec #812 F8, acceptance 32–35 (ticket #819): a short buzz on Android when a button that saves
 // or finishes something is pressed. Each test gets its own document, so listeners from earlier
 // tests never answer.
 let doc;
 
-function page(main, navigator = { vibrate: vi.fn(() => true) }) {
+function page(main, navigator = { vibrate: vi.fn(() => true) }, win = {}) {
   doc = document.implementation.createHTMLDocument("");
   doc.body.innerHTML = `
     <header><form id="logout-form" method="post"><button type="submit">登出</button></form></header>
     <nav class="tab-bar"><a href="/my_hearing">我的聽力</a></nav>
     <main>${main}</main>
     <footer><button type="button" data-copy="hearwellweb@gmail.com">複製信箱</button></footer>`;
-  setUpSaveBuzz({ document: doc, navigator });
+  setUpSaveBuzz({ document: doc, navigator, ...win });
   return navigator;
 }
 
@@ -35,7 +35,6 @@ describe("buttons that buzz", () => {
   it("buzzes 20 ms once when a form that saves something is sent (the 送出中… kind)", () => {
     const { vibrate } = page(SAVE_FORM);
     submit("#save");
-    expect(BUZZ_FOR).toBe(20);
     expect(vibrate).toHaveBeenCalledTimes(1);
     expect(vibrate).toHaveBeenCalledWith(20);
   });
@@ -80,6 +79,17 @@ describe("presses that do not buzz", () => {
     doc.querySelector("main form").addEventListener("submit", (event) => event.preventDefault());
     submit("#save");
     expect(vibrate).not.toHaveBeenCalled();
+  });
+});
+
+// Acceptance 35: a buzz is not motion on the screen, so reduced motion buzzes as before.
+describe("reduced motion", () => {
+  it("still buzzes 20 ms for a save and a copy", () => {
+    const matchMedia = vi.fn((query) => ({ media: query, matches: query.includes("reduce") }));
+    const { vibrate } = page(SAVE_FORM, undefined, { matchMedia });
+    submit("#save");
+    click("[data-copy]");
+    expect(vibrate.mock.calls).toEqual([[20], [20]]);
   });
 });
 

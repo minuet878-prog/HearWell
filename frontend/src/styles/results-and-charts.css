@@ -461,6 +461,8 @@
      (results-redesign.css) draws its tick once in 0.3s as the page shows. The tick's path is
      about 20 long. Reduced motion: green with the whole tick at once (.btn has no transition). */
   .btn.is-copied, .btn.is-sent {
+    /* By position, .btn's transition list in base.css: color, background-color, border-color,
+       box-shadow, scale. Change both together. */
     transition-duration: 0.25s, 0.25s, 0.25s, 0.15s, 0.1s;
   }
   @media (prefers-reduced-motion: no-preference) {
