@@ -37,6 +37,7 @@ from screening.models import (
     count_import_failure,
 )
 from screening.views.common import (
+    AUDIOGRAM_DELETE_ORIGINS,
     RECENT_SHOWN,
     delete_origin,
     health_data_page,
@@ -333,9 +334,9 @@ def audiogram_delete(request, audiogram_id):
         # #833 (spec #829): from the 管理紀錄 page, back to its audiograms' group, or its top when
         # none is left (which goes on to 我的紀錄 when nothing is left); otherwise the list.
         group = MANAGE_AUDIOGRAMS if request.user.audiograms.exists() else None
-        return redirect(delete_origin(request, group) or "audiogram_list")
+        return redirect(delete_origin(request, group, AUDIOGRAM_DELETE_ORIGINS) or "audiogram_list")
     audiogram.thumbnail = thumbnail(audiogram.points.all())
-    cancel = delete_origin(request, MANAGE_AUDIOGRAMS) or reverse(
+    cancel = delete_origin(request, MANAGE_AUDIOGRAMS, AUDIOGRAM_DELETE_ORIGINS) or reverse(
         "audiogram_detail", args=[audiogram.id]
     )
     return render(

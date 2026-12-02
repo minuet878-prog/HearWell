@@ -1,6 +1,7 @@
 from django.contrib.auth.decorators import login_required
 from django.db.models import Prefetch
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 
 from screening.audiogram_thumbnail import thumbnail
@@ -18,7 +19,12 @@ from screening.scoring import (
     change_label_text,
     compare_to_norm,
 )
-from screening.views.common import RECENT_SHOWN, health_data_page, older_fold
+from screening.views.common import (
+    MANAGE_FROM_AUDIOGRAMS,
+    RECENT_SHOWN,
+    health_data_page,
+    older_fold,
+)
 
 
 def _item_scores(submission):
@@ -265,7 +271,12 @@ def manage(request):
         groups.append(
             {"id": manage_group(questionnaire), "questionnaire": questionnaire, "records": records}
         )
+    # Spec user story 12: opened from the audiogram list, 完成 goes back there, and its confirm
+    # pages back to this page opened that way.
+    from_audiograms = request.GET.get("from") == MANAGE_FROM_AUDIOGRAMS
     context = {
+        "done": reverse("audiogram_list" if from_audiograms else "my_hearing"),
+        "delete_from": "manage-audiograms" if from_audiograms else "manage",
         "audiograms": audiograms,
         "audiograms_group": MANAGE_AUDIOGRAMS,
         "groups": groups,

@@ -29,8 +29,15 @@ def safe_next(request):
     return ""
 
 
+# Spec #829 user story 12: the 管理紀錄 page opened from the audiogram list's 管理
+# (from=audiograms) sends 完成 back there; its confirm pages carry that side as
+# from=manage-audiograms, and come back to the page opened that way.
+MANAGE_FROM_AUDIOGRAMS = "audiograms"
+MANAGE_ORIGINS = {"manage": "", "manage-audiograms": f"?from={MANAGE_FROM_AUDIOGRAMS}"}
+
+
 def _back_to_manage(request, group):
-    url = reverse("records_manage")
+    url = reverse("records_manage") + MANAGE_ORIGINS[request.GET.get("from")]
     return f"{url}#{group}" if group else url
 
 
@@ -44,28 +51,36 @@ def _back_to_blocked(request, group):
     if original is None:
         return None
     url = reverse("submission_delete", args=[original.id])
-    return f"{url}?from=manage" if request.GET.get("back") == "manage" else url
+    back = request.GET.get("back")
+    return f"{url}?from={back}" if back in MANAGE_ORIGINS else url
 
 
 # Spec #829: a delete confirm page's from= (where it was opened) and where its 取消 and a
 # deletion go back to. Only these values count; the address is built here, never taken from the
 # request (open redirect guard).
-DELETE_ORIGINS = {"manage": _back_to_manage, "blocked": _back_to_blocked}
+DELETE_ORIGINS = {
+    "manage": _back_to_manage,
+    "manage-audiograms": _back_to_manage,
+    "blocked": _back_to_blocked,
+}
+# An audiogram's confirm page is opened only from the 管理紀錄 page (or its own page).
+AUDIOGRAM_DELETE_ORIGINS = {origin: DELETE_ORIGINS[origin] for origin in MANAGE_ORIGINS}
 
 
 def from_blocked(request, submission):
     """The query a blocking IOI-HA's 刪除這筆 carries on submission's 還不能刪除 page (#834): its
     confirm page comes back here, to this page opened from where it was."""
     query = {"from": "blocked", "record": submission.id}
-    if request.GET.get("from") == "manage":
-        query["back"] = "manage"
+    if request.GET.get("from") in MANAGE_ORIGINS:
+        query["back"] = request.GET["from"]
     return f"?{urlencode(query)}"
 
 
-def delete_origin(request, group):
+def delete_origin(request, group, origins=DELETE_ORIGINS):
     """Where a delete confirm page goes back to by its from=, or None for the page's own default.
-    group: the 管理紀錄 page's anchor of the record's group; None when that group is gone."""
-    back = DELETE_ORIGINS.get(request.GET.get("from"))
+    group: the 管理紀錄 page's anchor of the record's group; None when that group is gone.
+    origins: the from= values this confirm page takes."""
+    back = origins.get(request.GET.get("from"))
     return back(request, group) if back else None
 
 

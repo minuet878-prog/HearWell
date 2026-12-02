@@ -12,8 +12,8 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from screening.models import Audiogram, AudiogramPoint, AudiogramSource
-from screening.questionnaires import hhie_s
+from screening.models import Audiogram, AudiogramPoint, AudiogramSource, NormGroup
+from screening.questionnaires import hhie_s, ioi_ha
 from screening.tests import test_delete_record, test_records_manage
 from screening.tests.helpers import consented_user, submission_with_answers
 
@@ -26,6 +26,13 @@ strips = test_records_manage.strips
 groups = test_records_manage.groups
 MANAGE = test_records_manage.MANAGE
 GROUP = f"{MANAGE}#manage-audiograms"
+# Spec user story 12: the 管理紀錄 page as opened from the audiogram list's 管理.
+FROM_AUDIOGRAMS = f"{MANAGE}?from=audiograms"
+
+
+def done(page):
+    """Where the 管理紀錄 page's 「完成，回我的紀錄」 goes."""
+    return re.search(r'href="([^"]+)">完成，回我的紀錄</a>', page).group(1)
 
 
 class RecordsManageAudiogramTests(TestCase):
@@ -77,7 +84,8 @@ class RecordsManageAudiogramTests(TestCase):
         page = main(self.client.get(reverse("audiogram_list")))
         head = re.search(r'<div class="records-head">(.*?)</div>', page, re.S).group(1)
         self.assertIn('<h2 id="records-title" class="h4">聽力圖</h2>', head)
-        self.assertIn(f'<a class="inline-link" href="{MANAGE}">管理</a>', head)
+        # Spec user story 12: from=audiograms, so the 管理紀錄 page's 完成 comes back here.
+        self.assertIn(f'<a class="inline-link" href="{MANAGE}?from=audiograms">管理</a>', head)
         # Above the list.
         self.assertLess(page.index("records-head"), page.index("audiogram-card"))
 
@@ -104,6 +112,9 @@ class RecordsManageAudiogramTests(TestCase):
         )
         for card in cards[:2]:
             self.assertIn('class="audiogram-thumbnail"', card)
+        # The self test's grey tag, as on the audiogram list; the exam has none.
+        self.assertIn('<span class="source-tag">自我測試</span>', cards[0])
+        self.assertNotIn("source-tag", cards[1])
 
     def test_no_audiogram_group_without_audiograms(self):
         self.hhie(2026, 11, 28, 10, 0)
@@ -199,6 +210,78 @@ class RecordsManageAudiogramTests(TestCase):
                 self.assertRedirects(
                     self.client.post(url), reverse("audiogram_list"), fetch_redirect_response=False
                 )
+
+    def test_an_audiogram_confirm_page_takes_no_from_blocked(self):
+        # Spec: only the values it lists; from=blocked belongs to a questionnaire record's.
+        audiogram = self.audiogram(date(2026, 10, 5))
+        hhie = self.hhie(2026, 11, 28, 10, 0)
+        for query in (
+            f"from=blocked&record={hhie.id}",
+            f"from=blocked&record={hhie.id}&back=manage",
+        ):
+            with self.subTest(query):
+                url = f"{reverse('audiogram_delete', args=[audiogram.id])}?{query}"
+                self.assertEqual(
+                    self.cancel(self.client.get(url)),
+                    reverse("audiogram_detail", args=[audiogram.id]),
+                )
+        self.assertRedirects(
+            self.client.post(url), reverse("audiogram_list"), fetch_redirect_response=False
+        )
+
+    # Spec user story 12
+
+    def test_done_goes_back_to_the_side_the_manage_page_was_opened_from(self):
+        self.audiogram(date(2026, 10, 5))
+        self.assertEqual(done(main(self.client.get(FROM_AUDIOGRAMS))), reverse("audiogram_list"))
+        for url in (MANAGE, f"{MANAGE}?from=records", f"{MANAGE}?from=//evil.example"):
+            with self.subTest(url):
+                self.assertEqual(done(main(self.client.get(url))), reverse("my_hearing"))
+
+    def test_from_the_audiogram_side_deleting_and_cancel_keep_that_side(self):
+        kept = self.audiogram(date(2026, 10, 5))
+        gone = self.audiogram(date(2025, 9, 12))
+        self.hhie(2026, 11, 28, 10, 0)
+        hhie = self.hhie(2026, 11, 29, 10, 0)  # the newest, so the group's first
+        page = main(self.client.get(FROM_AUDIOGRAMS))
+        self.assertEqual(
+            [href for href, _ in strips(page)][:3],
+            [
+                self.delete_url(kept, "manage-audiograms"),
+                self.delete_url(gone, "manage-audiograms"),
+                f"{reverse('submission_delete', args=[hhie.id])}?from=manage-audiograms",
+            ],
+        )
+        group = f"{FROM_AUDIOGRAMS}#manage-audiograms"
+        url = self.delete_url(gone, "manage-audiograms")
+        self.assertEqual(self.cancel(self.client.get(url)), group)
+        response = self.client.post(url, follow=True)
+        self.assertEqual(response.redirect_chain, [(group, 302)])
+        self.assertEqual(done(main(response)), reverse("audiogram_list"))
+
+        hhie_url = f"{reverse('submission_delete', args=[hhie.id])}?from=manage-audiograms"
+        hhie_group = f"{FROM_AUDIOGRAMS}#manage-hhie-s"
+        self.assertEqual(self.cancel(self.client.get(hhie_url)), hhie_group)
+        self.assertRedirects(self.client.post(hhie_url), hhie_group, fetch_redirect_response=False)
+
+    def test_from_the_audiogram_side_the_blocked_page_keeps_that_side(self):
+        basis = submission_with_answers(self.user, hhie_s.CODE, MILD, wearing_hearing_aid=False)
+        basis = taken(basis, 2026, 5, 20, 10, 0)
+        ioi = submission_with_answers(
+            self.user, ioi_ha.CODE, (3,) * 7, norm_group=NormGroup.MILD_MODERATE, norm_basis=basis
+        )
+        ioi = taken(ioi, 2026, 11, 2, 9, 0)
+        blocked = f"{reverse('submission_delete', args=[basis.id])}?from=manage-audiograms"
+        response = self.client.get(blocked)
+        self.assertEqual(title(response), "這筆紀錄現在還不能刪除")
+        self.assertEqual(self.cancel(response), f"{FROM_AUDIOGRAMS}#manage-hhie-s")
+        ioi_url = (
+            f"{reverse('submission_delete', args=[ioi.id])}"
+            f"?from=blocked&record={basis.id}&back=manage-audiograms"
+        )
+        self.assertEqual([href for href, _ in strips(main(response))], [ioi_url])
+        self.assertEqual(self.cancel(self.client.get(ioi_url)), blocked)
+        self.assertRedirects(self.client.post(ioi_url), blocked, fetch_redirect_response=False)
 
     # Spec acceptance 20
 
