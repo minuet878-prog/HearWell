@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>不建議效果示範</title>
+<style>
+  :root { --primary:#0066cc; --primary-active:#004488; --body:#1d1d1f; --muted:#4a5460; --border:#d2d2d7;
+          --surface:#f5f5f7; --selected:#e6f0fb; --glow:#cfe3fb; --glow2:#e3eefc;
+          --normal:#14573c; --normal-bg:#e3f4ec; --mild:#704800; --mild-bg:#fff4d6; --severe:#8f2a12; --severe-bg:#feece7; }
+  * { box-sizing:border-box; }
+  html { font-size:18px; }
+  body { margin:0; padding:16px; font-family:"Noto Sans TC",-apple-system,"PingFang TC",sans-serif; line-height:1.5; color:var(--body); background:#e8ebf0; }
+  h1 { font-size:1.5rem; margin:0 0 .25rem; }
+  .intro { max-width:1240px; margin:0 auto 16px; }
+  .warn { background:#feece7; border-radius:10px; padding:.6rem .9rem; }
+  .grid { max-width:1240px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:24px; }
+  .demo { background:#fff; border-radius:12px; padding:16px; }
+  .demo h2 { font-size:1.15rem; margin:0 0 .25rem; border-left:6px solid var(--severe); padding-left:.5rem; }
+  .demo .why { margin:0 0 .6rem; font-size:.92rem; min-height:6.6em; }
+  .demo .why b { color:var(--severe); }
+  .x { display:inline-block; background:var(--severe); color:#fff; border-radius:6px; padding:0 .45rem; font-weight:700; margin-right:.3rem; }
+
+  /* A realistic phone page: header, glow, content, bottom tab bar. */
+  .phone { position:relative; height:540px; overflow-y:auto; border:8px solid #1d1d1f; border-radius:28px; background:#fff; isolation:isolate; scroll-timeline:--page block; display:flex; flex-direction:column; }
+  .bar { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:.45rem; padding:.7rem .9rem; font-weight:700; font-size:1.1rem; color:var(--primary); background:rgba(255,255,255,.7); backdrop-filter:blur(6px); }
+  .bar .logo { width:1.6rem; height:1.6rem; border-radius:50%; background:var(--primary); }
+  .content { flex:1 0 auto; position:relative; z-index:1; padding:.4rem .9rem 1rem; }
+  .content h3 { margin:.5rem 0 .5rem; font-size:1.2rem; border-left:5px solid var(--primary); padding-left:.5rem; }
+  .card { position:relative; display:block; background:#fff; border:1px solid var(--border); border-radius:14px; padding:.8rem .9rem; margin:0 0 .75rem; color:inherit; text-decoration:none; }
+  .card b { display:block; color:var(--primary); }
+  .card small { color:var(--muted); font-size:.88rem; }
+  .card p { margin:.3rem 0 0; font-size:.92rem; }
+  .tabbar { position:sticky; bottom:0; z-index:5; display:flex; justify-content:space-around; padding:.5rem 0 .6rem; background:#fff; border-top:1px solid var(--border); font-size:.8rem; color:var(--muted); }
+  .tabbar span:first-child { color:var(--primary); font-weight:700; }
+  .glow-pin { position:absolute; top:0; left:0; right:0; height:0; z-index:0; pointer-events:none; }
+  .glow { position:absolute; left:50%; top:-250px; width:720px; height:500px; translate:-50% 0;
+          background:radial-gradient(closest-side, var(--glow) 0%, var(--glow2) 38%, transparent 72%); }
+  .btn { display:block; width:100%; border:0; border-radius:999px; padding:.75rem; font:inherit; font-weight:700; color:#fff; background:var(--primary); cursor:pointer; }
+  .btn:active { background:var(--primary-active); }
+  .chips { display:flex; gap:.4rem; margin:0 0 .6rem; }
+  .chips button { flex:1; border:1px solid var(--border); border-radius:999px; background:#fff; padding:.35rem; font:inherit; font-size:.85rem; cursor:pointer; }
+  .chips button[aria-pressed="true"] { background:var(--primary); color:#fff; border-color:var(--primary); }
+
+  /* X1 breathing glow: loops forever. */
+  @keyframes breathe { 50% { opacity:.35; scale:.85; } }
+  .x1 .glow { animation:breathe 4s ease-in-out infinite; }
+
+  /* X2 glow follows the finger / mouse (JS sets --px, --py). */
+  .x2 .phone { touch-action:pan-y; }
+  .x2 .follow { position:absolute; inset:0; z-index:0; pointer-events:none;
+          background:radial-gradient(260px circle at var(--px, 50%) var(--py, 80px), var(--glow) 0%, var(--glow2) 40%, transparent 70%); }
+
+  /* X3 glow takes the result level's colour. */
+  .x3 .glow { transition:background .5s; }
+  .x3[data-level="normal"] .glow { background:radial-gradient(closest-side, #bfe6d2 0%, var(--normal-bg) 38%, transparent 72%); }
+  .x3[data-level="mild"] .glow { background:radial-gradient(closest-side, #f9dd96 0%, var(--mild-bg) 38%, transparent 72%); }
+  .x3[data-level="severe"] .glow { background:radial-gradient(closest-side, #f6a58d 0%, #f6c3b3 38%, transparent 72%); }
+  .badge { display:inline-block; border-radius:1rem; padding:.1rem .7rem; font-weight:700; }
+  .x3[data-level="normal"] .badge { background:var(--normal-bg); color:var(--normal); }
+  .x3[data-level="mild"] .badge { background:var(--mild-bg); color:var(--mild); }
+  .x3[data-level="severe"] .badge { background:var(--severe-bg); color:var(--severe); }
+
+  /* X4 floating particles: bubbles drift up forever. */
+  .bubbles { position:absolute; inset:0; z-index:0; overflow:hidden; pointer-events:none; }
+  .bubbles i { position:absolute; bottom:-30px; border-radius:50%; background:rgba(0,102,204,.13); animation:float linear infinite; }
+  @keyframes float { to { translate:var(--dx, 0) -640px; opacity:.2; } }
+
+  /* X5 3D tilt following the finger (JS sets --rx, --ry). */
+  .x5 .content { perspective:700px; }
+  .x5 .card { transform:rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition:transform .08s; will-change:transform; }
+
+  /* X6 score counting up (JS). */
+  .score { font-size:3rem; font-weight:800; color:var(--mild); text-align:center; margin:.4rem 0 0; font-variant-numeric:tabular-nums; }
+  .score-sub { text-align:center; margin:0 0 .6rem; color:var(--muted); }
+
+  /* X7 header shrinks as you scroll. */
+  @keyframes shrink { to { padding-block:.25rem; font-size:.85rem; } }
+  @keyframes shrink-logo { to { width:1rem; height:1rem; } }
+  .x7 .bar { animation:shrink linear both; animation-timeline:--page; animation-range:0 120px; padding-block:1.3rem; font-size:1.5rem; }
+  .x7 .bar .logo { width:2.2rem; height:2.2rem; animation:shrink-logo linear both; animation-timeline:--page; animation-range:0 120px; }
+
+  /* X8 sound on press (JS, Web Audio). */
+  .soundnote { font-size:.85rem; color:var(--muted); margin:.4rem 0 .8rem; }
+
+  @supports not (animation-timeline: scroll()) { .nosupport { display:block !important; } }
+  .nosupport { display:none; background:#fff4d6; border-radius:10px; padding:.5rem .8rem; font-weight:700; margin-top:.5rem; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>不建議的效果：實際示範</h1>
+  <p>八個做成真的頁面，可以捲動、點選、用手指或滑鼠拖拖看。紅色標題代表「目前不建議」，每個下面都寫了理由，你看過再決定要不要推翻。</p>
+  <p class="warn">這頁<b>故意不理會「減少動態效果」設定</b>，所以你看得到全部效果；正式網站一定會理會。容易頭暈的話，請一次只看一個。X8 會發出聲音。</p>
+  <p class="nosupport">X7「標題列縮小」需要 Chrome 115 以上或 Safari 26 以上。</p>
+  <p><a href="mockup-motion-glow.html">← 回比較頁（建議的選項）</a></p>
+</div>
+
+<div class="grid">
+
+  <section class="demo x1">
+    <h2><span class="x">X1</span>光暈會呼吸</h2>
+    <p class="why">頂端光暈 4 秒一次變暗再變亮，一直循環。<br><b>不建議：</b>違反 ADR 0006「不循環」；WCAG 2.2.2 規定超過 5 秒的動畫要能暫停，得多做一顆暫停鈕。</p>
+    <div class="phone"><div class="glow-pin"><div class="glow"></div></div>
+      <div class="bar"><span class="logo"></span>聽伴</div>
+      <div class="content"><h3>早安，王伯伯</h3>
+        <a class="card" href="#"><b>上次篩檢</b><small>11 月 28 日・輕度</small><p>建議 6 個月後再測一次。</p></a>
+        <a class="card" href="#"><b>選配路線</b><small>第 3 站：試戴</small></a>
+        <a class="card" href="#"><b>給家人</b><small>溝通小卡</small></a>
+        <a class="card" href="#"><b>問答小助手</b><small>常見問題</small></a></div>
+      <div class="tabbar"><span>首頁</span><span>篩檢</span><span>紀錄</span><span>了解</span></div></div>
+  </section>
+
+  <section class="demo x2">
+    <h2><span class="x">X2</span>光暈跟著手指跑</h2>
+    <p class="why">滑鼠移到哪、手指碰到哪，光暈就跟到哪。<br><b>不建議：</b>手機上捲動時手指一直在動，光暈會一路晃；長輩手會抖，光暈也跟著抖。</p>
+    <div class="phone"><div class="follow"></div>
+      <div class="bar"><span class="logo"></span>聽伴</div>
+      <div class="content"><h3>早安，王伯伯</h3>
+        <a class="card" href="#"><b>上次篩檢</b><small>11 月 28 日・輕度</small></a>
+        <a class="card" href="#"><b>選配路線</b><small>第 3 站：試戴</small></a>
+        <a class="card" href="#"><b>聽力圖</b><small>2 筆</small></a>
+        <a class="card" href="#"><b>給家人</b><small>溝通小卡</small></a>
+        <a class="card" href="#"><b>問答小助手</b><small>常見問題</small></a></div>
+      <div class="tabbar"><span>首頁</span><span>篩檢</span><span>紀錄</span><span>了解</span></div></div>
+  </section>
+
+  <section class="demo x3" data-level="mild">
+    <h2><span class="x">X3</span>光暈依分級變色</h2>
+    <p class="why">結果頁的光暈換成分級的顏色：正常綠、輕度黃、重度紅。<br><b>不建議：</b>分級顏色保留給分級標籤（ADR 0007），用太多地方會失去意義；壞消息配一大片紅光，太嚇人。</p>
+    <div class="phone"><div class="glow-pin"><div class="glow"></div></div>
+      <div class="bar"><span class="logo"></span>聽伴</div>
+      <div class="content">
+        <div class="chips" role="group" aria-label="切換分級"><button type="button" data-l="normal" aria-pressed="false">正常</button><button type="button" data-l="mild" aria-pressed="true">輕度</button><button type="button" data-l="severe" aria-pressed="false">重度</button></div>
+        <h3>HHIE-S 結果</h3>
+        <p><span class="badge">輕度</span></p>
+        <a class="card" href="#"><b>這代表什麼</b><p>聽力可能已經影響部分生活，建議找耳鼻喉科做聽力檢查。</p></a>
+        <a class="card" href="#"><b>接下來建議您</b><small>預約聽力檢查</small></a></div>
+      <div class="tabbar"><span>首頁</span><span>篩檢</span><span>紀錄</span><span>了解</span></div></div>
+  </section>
+
+  <section class="demo x4">
+    <h2><span class="x">X4</span>背景漂浮泡泡</h2>
+    <p class="why">淡藍泡泡從底部一直往上飄。<br><b>不建議：</b>一直在動，眼睛會被吸走、干擾讀字；舊手機會變卡、耗電。</p>
+    <div class="phone"><div class="bubbles"></div>
+      <div class="bar"><span class="logo"></span>聽伴</div>
+      <div class="content"><h3>早安，王伯伯</h3>
+        <a class="card" href="#"><b>上次篩檢</b><small>11 月 28 日・輕度</small><p>建議 6 個月後再測一次。</p></a>
+        <a class="card" href="#"><b>選配路線</b><small>第 3 站：試戴</small></a>
+        <a class="card" href="#"><b>給家人</b><small>溝通小卡</small></a>
+        <a class="card" href="#"><b>問答小助手</b><small>常見問題</small></a></div>
+      <div class="tabbar"><span>首頁</span><span>篩檢</span><span>紀錄</span><span>了解</span></div></div>
+  </section>
+
+  <section class="demo x5">
+    <h2><span class="x">X5</span>卡片 3D 傾斜</h2>
+    <p class="why">手指或滑鼠在卡片上移動時，卡片往那個方向歪。<br><b>不建議：</b>讀字時整張卡在晃；200% 字級時卡片很大，晃動幅度跟著變大。</p>
+    <div class="phone">
+      <div class="bar"><span class="logo"></span>聽伴</div>
+      <div class="content"><h3>選一份問卷</h3>
+        <a class="card" href="#"><b>HHIE-S 聽力篩檢</b><small>65 歲以上・10 題・約 5 分鐘</small><p>了解聽力對生活的影響。</p></a>
+        <a class="card" href="#"><b>THI 耳鳴</b><small>25 題・約 8 分鐘</small><p>耳鳴對生活的困擾程度。</p></a>
+        <a class="card" href="#"><b>IOI-HA 助聽器</b><small>7 題・約 3 分鐘</small><p>戴助聽器的效果。</p></a></div>
+      <div class="tabbar"><span>首頁</span><span>篩檢</span><span>紀錄</span><span>了解</span></div></div>
+  </section>
+
+  <section class="demo x6">
+    <h2><span class="x">X6</span>分數從 0 往上跑</h2>
+    <p class="why">結果頁的分數從 0 跑到 18。<br><b>不建議：</b>11-21 已決定不做。要等數字跑完才看得到結果；分數高（不好）時，一路往上跑像在加重壞消息。</p>
+    <div class="phone"><div class="glow-pin"><div class="glow"></div></div>
+      <div class="bar"><span class="logo"></span>聽伴</div>
+      <div class="content"><h3>HHIE-S 結果</h3>
+        <p class="score" aria-live="off"><span class="num">18</span></p>
+        <p class="score-sub">滿分 40・輕度</p>
+        <button class="btn replay6" type="button">重播</button>
+        <div style="height:.75rem"></div>
+        <a class="card" href="#"><b>這代表什麼</b><p>聽力可能已經影響部分生活。</p></a></div>
+      <div class="tabbar"><span>首頁</span><span>篩檢</span><span>紀錄</span><span>了解</span></div></div>
+  </section>
+
+  <section class="demo x7">
+    <h2><span class="x">X7</span>捲動時標題列縮小</h2>
+    <p class="why">一開始標題列很高、字很大，往下捲就縮成細細一條。<br><b>不建議：</b>長輩靠「固定位置」記東西在哪；標題列和 Logo 變小，點的範圍也變小。</p>
+    <div class="phone">
+      <div class="bar"><span class="logo"></span>聽伴</div>
+      <div class="content"><h3>選配指引</h3>
+        <a class="card" href="#"><b>第 1 章 先做聽力檢查</b><p>到耳鼻喉科做純音聽力檢查，拿到聽力圖。</p></a>
+        <a class="card" href="#"><b>第 2 章 認識助聽器</b><p>耳掛型、耳內型、充電式……</p></a>
+        <a class="card" href="#"><b>第 3 章 補助怎麼申請</b><p>身障證明、輔具補助。</p></a>
+        <a class="card" href="#"><b>第 4 章 試戴</b><p>至少試戴兩週。</p></a>
+        <a class="card" href="#"><b>第 5 章 驗證效果</b><p>戴著再做一次問卷。</p></a>
+        <a class="card" href="#"><b>第 6 章 保養</b><p>每天除濕、定期回調。</p></a></div>
+      <div class="tabbar"><span>首頁</span><span>篩檢</span><span>紀錄</span><span>了解</span></div></div>
+  </section>
+
+  <section class="demo x8">
+    <h2><span class="x">X8</span>按下時發出聲音</h2>
+    <p class="why">按下按鈕、選答案時響一聲「嗶」。<br><b>不建議：</b>使用者是聽損族群，很多人聽不到高頻的嗶聲；戴助聽器的人突然聽到會被嚇到；在診間、公共場所也會吵到別人。</p>
+    <div class="phone">
+      <div class="bar"><span class="logo"></span>聽伴</div>
+      <div class="content"><h3>第 3 題</h3>
+        <p>聽不清楚別人說話時，您會覺得難為情嗎？</p>
+        <p class="soundnote">（請打開喇叭，點下面的選項）</p>
+        <button class="btn beep" type="button" style="margin-bottom:.6rem">是</button>
+        <button class="btn beep" type="button" style="margin-bottom:.6rem">有時候</button>
+        <button class="btn beep" type="button">否</button></div>
+      <div class="tabbar"><span>首頁</span><span>篩檢</span><span>紀錄</span><span>了解</span></div></div>
+  </section>
+
+</div>
+
+<script>
+  // Links inside the demos go nowhere.
+  document.querySelectorAll('.phone a').forEach(a => a.addEventListener('click', e => e.preventDefault()));
+
+  // X2 glow follows the pointer inside the phone.
+  const x2 = document.querySelector('.x2 .phone');
+  x2.addEventListener('pointermove', e => {
+    const r = x2.getBoundingClientRect();
+    x2.querySelector('.follow').style.setProperty('--px', (e.clientX - r.left) + 'px');
+    x2.querySelector('.follow').style.setProperty('--py', (e.clientY - r.top + x2.scrollTop) + 'px');
+  });
+
+  // X3 switch the level.
+  const x3 = document.querySelector('.x3');
+  x3.querySelectorAll('.chips button').forEach(b => b.addEventListener('click', () => {
+    x3.dataset.level = b.dataset.l;
+    x3.querySelector('.badge').textContent = b.textContent;
+    x3.querySelectorAll('.chips button').forEach(o => o.setAttribute('aria-pressed', o === b));
+  }));
+
+  // X4 bubbles.
+  const bubbles = document.querySelector('.x4 .bubbles');
+  for (let i = 0; i < 18; i++) {
+    const b = document.createElement('i');
+    const s = 10 + Math.random() * 34;
+    b.style.cssText = `left:${Math.random() * 95}%;width:${s}px;height:${s}px;` +
+      `animation-duration:${7 + Math.random() * 8}s;animation-delay:${-Math.random() * 12}s;--dx:${(Math.random() - .5) * 80}px`;
+    bubbles.append(b);
+  }
+
+  // X5 tilt toward the pointer.
+  document.querySelectorAll('.x5 .card').forEach(card => {
+    card.addEventListener('pointermove', e => {
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      card.style.setProperty('--ry', (x * 16) + 'deg');
+      card.style.setProperty('--rx', (-y * 16) + 'deg');
+    });
+    card.addEventListener('pointerleave', () => { card.style.setProperty('--rx', '0deg'); card.style.setProperty('--ry', '0deg'); });
+  });
+
+  // X6 count up from 0 to 18 over 1.5 s.
+  const num = document.querySelector('.x6 .num');
+  function countUp() {
+    const start = performance.now(), end = 18, dur = 1500;
+    (function step(t) {
+      const k = Math.min(1, (t - start) / dur);
+      num.textContent = Math.round(end * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) requestAnimationFrame(step);
+    })(start);
+  }
+  new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { countUp(); o.disconnect(); } }, { threshold: .6 }).observe(num);
+  document.querySelector('.replay6').addEventListener('click', countUp);
+
+  // X8 a short beep (2 kHz, the range many listeners here have lost).
+  let ctx;
+  document.querySelectorAll('.x8 .beep').forEach(b => b.addEventListener('click', () => {
+    ctx = ctx || new AudioContext();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = 2000; g.gain.setValueAtTime(.15, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .12);
+    o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + .12);
+  }));
+</script>
+</body>
+</html>

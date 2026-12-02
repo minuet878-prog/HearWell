@@ -56,6 +56,44 @@ function countUp(element, win) {
 const SHUT_FOLD = "details:not([open]) > :not(summary), details:not([open]) > :not(summary) *";
 const MARKED = "[data-play-in-view]:not([data-in-view]), [data-count-up]:not([data-count-done]):not([data-in-view])";
 
+// Spec #812 D1 (ticket #820, ADR 0092): the parts that come in on their own, and only this list
+// says which: the clickable cards (可點的卡片) and the side-by-side blocks (並列區塊: a report's
+// questionnaire, a family topic, an ear's result). Headings, text, scores and forms are not in
+// it. Left out: one with an entrance of its own (data-play-in-view, a play-once-* class), one
+// holding or inside such a one, and one inside another part (the outer one comes in for both).
+const PARTS = ".link-card, .entry-card, .report-fold, .family-part, .audiogram-ear-block";
+const OWN_ENTRANCE = "[data-play-in-view], [class*='play-once-']";
+
+function entranceParts(doc) {
+  return [...doc.querySelectorAll(PARTS)].filter(
+    (part) =>
+      !part.matches(OWN_ENTRANCE) &&
+      !part.parentElement.closest(`${PARTS}, ${OWN_ENTRANCE}`) &&
+      !part.querySelector(OWN_ENTRANCE),
+  );
+}
+
+// D3 (ticket #821): whether this tab is on this page (its path: each result's own address is a
+// page of its own) for the first time, remembered in sessionStorage, so closing the tab starts
+// afresh. A browser that will not keep it (a private window) has every visit be the first.
+const SEEN_KEY = "hearwell:first-screen:";
+
+function firstVisitInTab(win) {
+  const key = SEEN_KEY + win.location.pathname;
+  try {
+    if (win.sessionStorage.getItem(key)) return false;
+    win.sessionStorage.setItem(key, "1");
+  } catch {
+    // Not kept: plays every time.
+  }
+  return true;
+}
+
+// Not seen yet, wherever its box is: inside something inert (a stacked card behind the front
+// one, #754), or in a shut fold past its summary (my guide's meters, #780), which a shut
+// <details> still lays out when asked, so its box alone would say in view.
+const putAway = (element) => element.closest("[inert]") || element.matches(SHUT_FOLD);
+
 export function setUpPlayInView(win = window) {
   const doc = win.document;
   const reducedMotion = win.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -72,15 +110,43 @@ export function setUpPlayInView(win = window) {
     return found.filter((element) => element.matches(MARKED));
   };
   let waiting = marked([doc.documentElement]);
+  // D1: a part off the screen on arrival slides up (site.css's play-once-rise) once it is in
+  // view. One showing already, even partly, is the first screen's (D3) rather than vanish until
+  // wholly in view. One not laid out (hidden, no height) is simply there; one put away shows as
+  // it is when opened.
+  if (!reducedMotion) {
+    const visible = win.innerHeight - tabBarInset(win);
+    const firstScreen = [];
+    for (const part of entranceParts(doc)) {
+      const box = part.getBoundingClientRect();
+      if (putAway(part) || box.bottom === box.top) continue;
+      if (box.top < visible && box.bottom > 0) {
+        firstScreen.push({ part, box });
+        continue;
+      }
+      part.classList.add("play-once-rise");
+      part.setAttribute("data-play-in-view", "");
+      waiting.push(part);
+    }
+    // D3 (ticket #821): on the tab's first visit to this page, those showing on arrival come in
+    // at once, one after another in the screen's order (top to bottom, then left to right), 80ms
+    // apart; the eighth and any after it start together, so all have started within about 0.6
+    // seconds. Later visits in the tab find them simply there.
+    if (firstVisitInTab(win)) {
+      firstScreen
+        .sort((a, b) => a.box.top - b.box.top || a.box.left - b.box.left)
+        .forEach(({ part }, i) => {
+          part.classList.add("play-once-rise");
+          part.style.setProperty("--rise-delay", `${Math.min(i, 7) * 80}ms`);
+        });
+    }
+  }
   let layout;
   const check = () => {
     const inset = tabBarInset(win);
     waiting = waiting.filter((element) => {
-      if (element.closest("[inert]")) return true;
-      // In a shut fold, past its summary (my guide's meters, #780), it is not seen, though a
-      // shut <details> still lays it out when asked, so its box alone would say in view. Opening
-      // it grows the page.
-      if (element.matches(SHUT_FOLD)) return true;
+      // Opening a fold grows the page; card-stack.js says when a card comes forward.
+      if (putAway(element)) return true;
       const rect = element.getBoundingClientRect();
       if (!isInView(rect, win.innerHeight, inset)) return true;
       const guideRow = element.closest(".guide-cards");

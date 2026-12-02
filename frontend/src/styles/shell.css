@@ -106,11 +106,71 @@
     .page-glow > div {
       transition: left 0.4s ease-out;
     }
+
+    /* #813 (spec #812 G1, ADR 0092): scrolling down, the glow stays put at the top of the screen
+       and shrinks and fades about its middle over the first 320px (the mockup's numbers); back
+       at the top it is as it was. Scroll-linked, so it never moves sideways off its tab. With
+       reduced motion, or where the browser cannot link it to the scroll, it scrolls away as
+       before. */
+    @supports (animation-timeline: scroll()) {
+      .page-glow {
+        position: fixed;
+      }
+
+      .page-glow > div {
+        animation: page-glow-fade linear both;
+        /* The page's own scroll: .page-glow's overflow:hidden would be the nearest scroller. */
+        animation-timeline: scroll(root);
+        animation-range: 0 320px;
+      }
+    }
+  }
+
+  @keyframes page-glow-fade {
+    to {
+      opacity: 0.25;
+      scale: 0.6;
+    }
   }
 
   @media print {
     .page-glow {
       display: none;
+    }
+  }
+
+  /* Spec #812 G5 (ADR 0092): the reading progress line, a thin glowing blue line that grows with
+     the scroll, empty at the top and full at the foot. reading-progress.js shows it (it is
+     hidden in layout.html) only on a page over about two screens long, in a browser with scroll
+     timelines; never without JavaScript. Phones: at the very top of the screen, under the
+     iPhone's status bar, where only the ‹ and the avatar float once scrolled; taps go through it
+     to them. Wide screens: just under the header's tab bar. Information, not decoration: shown
+     with reduced motion too. Screens only: not printed. */
+  @media screen {
+    .reading-progress {
+      position: absolute;
+      inset: env(safe-area-inset-top) 0 auto;
+      height: 3px;
+      background-color: var(--color-primary);
+      /* --color-primary at 45%; written out because color-mix() costs bytes the CSS limit lacks. */
+      box-shadow: 0 0 8px 2px rgba(0, 102, 204, 0.45);
+      transform-origin: left;
+      scale: 0 1;
+      pointer-events: none;
+      animation: reading-progress-grow linear both;
+      animation-timeline: scroll(root);
+    }
+
+    @media (min-width: 48em) {
+      .reading-progress {
+        top: 100%;
+      }
+    }
+  }
+
+  @keyframes reading-progress-grow {
+    to {
+      scale: 1 1;
     }
   }
 
@@ -174,7 +234,12 @@
      - play-once-wave: on an SVG, its shapes (up to 14) fade in one after another.
      - play-once-trace: on the trend chart's box (#756), its line draws from the left with its
        points, then the scores fade in.
-     - play-once-grow: a bar grows from its left end. */
+     - play-once-grow: a bar grows from its left end.
+     - play-once-rise: a card or block in-view.js finds below the screen (spec #812 D1) fades in
+       from 24px down; on the first screen (D3) after its --rise-delay. On screen only: one never
+       scrolled to still prints.
+     - play-once-shake: a field back with an error (spec #812 F7, field-shake.js marks it) shakes
+       left and right 6px once, ending where it was. */
   @media (prefers-reduced-motion: no-preference) {
     .play-once-slide-up {
       animation: play-once-slide-up 0.6s ease-out both;
@@ -197,6 +262,10 @@
     .play-once-grow {
       transform-origin: left center;
       animation: play-once-grow 0.6s 0.3s ease-out both;
+    }
+
+    .play-once-shake {
+      animation: field-shake 0.35s ease-in-out;
     }
 
     /* play-once-wave: an SVG sound wave's bars fade in one after another (the guest home's hero
@@ -229,6 +298,30 @@
 
     .play-once-trace .recharts-label-list {
       animation: play-once-fade 0.4s 1.2s ease-out both;
+    }
+  }
+
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .play-once-rise {
+      animation: play-once-rise 0.45s var(--rise-delay, 0s) ease-out both;
+    }
+  }
+
+  @keyframes play-once-rise {
+    from {
+      opacity: 0;
+      translate: 0 24px;
+    }
+  }
+
+  @keyframes field-shake {
+    20%,
+    60% {
+      translate: -6px 0;
+    }
+    40%,
+    80% {
+      translate: 6px 0;
     }
   }
 

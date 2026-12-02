@@ -9,8 +9,10 @@ const LIMIT = 80 * 1024;
 // Before the migration every page loaded the framework CSS (22,970 bytes) and the old
 // styles.css (5,489 bytes), measured brotli in the same way as below (#124): 28,459 bytes, the
 // budget until ADR 0091 (2026-12-01) raised it to 29,000 for the desktop-wide card bands, when
-// 29 bytes were left.
-const CSS_BUDGET = 29_000;
+// 29 bytes were left. Spec #812 (the owner, 2026-12-01; ADR 0092) could add up to 1.5 KB for the
+// scroll-linked glow, press feedback and entrance motion; it added 536 bytes on top of main
+// (28,545 -> 29,081), so the budget is cut to exactly that.
+const CSS_BUDGET = 29_081;
 // Until #181 every page also loaded Google Fonts' Noto Sans TC stylesheet, 20,405 bytes measured
 // the same way; its @font-face rules now ship inside site.css (ADR 0014).
 const FONT_CSS_LIMIT = 20_405;

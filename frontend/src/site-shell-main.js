@@ -2,11 +2,15 @@
 // pull-to-refresh, page-loading indicator, view-transition switch slide, and scroll/header helpers
 // into one module request while keeping each underlying module independently testable.
 import { setUpBackToTop } from "./back-to-top.js";
+import { setUpChoiceFill } from "./choice-fill.js";
+import { markFieldErrors } from "./field-shake.js";
 import { setUpPlayInView } from "./in-view.js";
 import { setUpJumpHighlight } from "./jump-highlight.js";
 import { setUpPageGlow } from "./page-glow.js";
 import { setUpPageLoading } from "./page-loading.js";
 import { setUpPwaNav } from "./pwa-nav.js";
+import { setUpReadingProgress } from "./reading-progress.js";
+import { setUpSaveBuzz } from "./save-buzz.js";
 import { setUpScrollHint } from "./scroll-hint.js";
 import { setUpAccountMenu, setUpSiteHeader } from "./site-header.js";
 import { setUpSwitchSlide } from "./switch-slide.js";
@@ -15,6 +19,8 @@ import { setUpTabBar } from "./tab-bar.js";
 // Each on its own: one that stops with an error leaves the others working. Play-in-view first,
 // as the page's entrance animations hold their first frame until it takes over.
 const helpers = [
+  // Marks the fields with errors for play-in-view, so it has to come before it.
+  () => markFieldErrors(document),
   setUpPlayInView,
   setUpPwaNav,
   () => setUpPageGlow(window),
@@ -26,6 +32,9 @@ const helpers = [
   setUpTabBar,
   setUpSiteHeader,
   setUpAccountMenu,
+  () => setUpReadingProgress(window),
+  setUpChoiceFill,
+  () => setUpSaveBuzz(window),
 ];
 for (const setUp of helpers) {
   try {

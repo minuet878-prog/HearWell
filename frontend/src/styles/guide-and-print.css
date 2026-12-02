@@ -379,7 +379,7 @@
     font-weight: 700;
     text-decoration: none;
     overflow-wrap: anywhere;
-    transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+    transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s, scale 0.1s;
   }
 
   @media (hover: hover) and (pointer: fine) {

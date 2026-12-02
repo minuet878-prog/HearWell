@@ -265,8 +265,9 @@
     border: 2px solid var(--btn-border-color);
     border-radius: var(--radius-button);
     background-color: var(--btn-bg);
+    /* results-and-charts.css's .btn.is-copied times these by position: change both together. */
     transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out,
-      border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+      border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out, scale 0.1s;
   }
   .btn-lg {
     --btn-padding-x: 1.25rem;
@@ -290,7 +291,7 @@
     --btn-disabled-border-color: #8da2bf;
   }
   /* #471 (mockup #470 D4): the level red, white words at 8.4:1; darker under a mouse and when
-     pressed, colour only. */
+     pressed (and a little smaller, ADR 0092). */
   .btn-danger {
     --btn-color: #fff;
     --btn-bg: var(--color-severe);
@@ -417,8 +418,8 @@
     opacity: 0.65;
   }
 
-  /* The solid primary button: darker under a mouse and darker still when pressed, colour only
-     (ADR 0006); disabled it is white with a blue-grey edge, except while sending so 送出中… does
+  /* The solid primary button: darker under a mouse and darker still when pressed (and a
+     little smaller, ADR 0092); disabled it is white with a blue-grey edge, except while sending so 送出中… does
      not look broken. */
   .btn-primary:disabled, fieldset:disabled .btn-primary {
     opacity: 1;

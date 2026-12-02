@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>卡片按下比較頁</title>
+<style>
+  :root { --primary:#0066cc; --primary-active:#004488; --body:#1d1d1f; --muted:#4a5460; --line:#d2d2d7; --soft:#eef5fc; --d:.1s; }
+  body:has(#slow:checked) { --d:.6s; }
+  * { box-sizing:border-box; }
+  html { font-size:18px; }
+  body { margin:0; padding:16px; font-family:"Noto Sans TC",-apple-system,"PingFang TC",sans-serif; line-height:1.5; color:var(--body); background:#e8ebf0; }
+  h1 { font-size:1.5rem; margin:0 0 .25rem; }
+  .intro { max-width:1240px; margin:0 auto 16px; }
+  .slow { display:inline-flex; gap:.4rem; align-items:center; background:#fff; border-radius:999px; padding:.4rem .9rem; font-weight:700; cursor:pointer; }
+  .row { max-width:1240px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:20px; }
+  .opt { background:#fff; border-radius:12px; padding:16px; }
+  .opt h2 { font-size:1.1rem; margin:0 0 .25rem; }
+  .opt p { margin:0 0 .8rem; font-size:.92rem; min-height:4.5em; }
+  .pick { display:inline-block; background:var(--primary); color:#fff; border-radius:6px; padding:0 .45rem; font-weight:700; margin-right:.3rem; }
+  .ref { background:#5f6b7a; }
+
+  /* The site's 可點的卡片: pale blue round icon on the left, blue arrow on the right. */
+  .link-card { display:flex; align-items:center; gap:.75rem; min-height:4.75rem; margin:0 0 .6rem; padding:1rem 1.1rem;
+          border:1px solid var(--line); border-radius:14px; background:#fff; color:inherit; text-decoration:none;
+          transition:scale var(--d) ease-out, background-color .15s; -webkit-tap-highlight-color:transparent; }
+  .link-card:active { background:var(--soft); }
+  .icon { display:flex; flex:none; align-items:center; justify-content:center; width:2.6667rem; height:2.6667rem; border-radius:50%;
+          background:var(--soft); transition:scale var(--d) ease-out, background-color .15s; }
+  .link-card:active .icon { background:#fff; }
+  .icon svg { width:1.4rem; height:1.4rem; stroke:var(--primary); stroke-width:2; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+  .text { flex:1; }
+  .text b { display:block; }
+  .text small { color:var(--muted); }
+  .arrow { flex:none; width:1.1rem; height:1.1rem; stroke:var(--primary); stroke-width:2.5; fill:none; }
+  .btn { display:block; width:100%; border:0; border-radius:999px; padding:.75rem; font:inherit; font-weight:700; color:#fff;
+          background:var(--primary); cursor:pointer; transition:scale var(--d) ease-out, background-color .15s; }
+  .btn:active { background:var(--primary-active); }
+
+  .a .link-card:active, .a .btn:active { scale:.97; }
+  .a .link-card:active .icon { scale:1.1; }
+  .b .link-card:active, .b .btn:active { scale:.97; }
+  .b .link-card:active .icon { scale:1.18; }
+  .c .btn:active { scale:.97; }
+  .c .link-card:active .icon { scale:1.18; }
+  .d .link-card:active, .d .btn:active { scale:.97; }
+</style>
+</head>
+<body ontouchstart="">
+<div class="intro">
+  <h1>卡片按下：F1 縮小跟 F5 圖示彈一下怎麼搭</h1>
+  <p>按住卡片或按鈕看效果（電腦用滑鼠按住）。用手機看最準：請用手機打開這個檔案，或等我放上本機網址。</p>
+  <label class="slow"><input type="checkbox" id="slow">慢動作（放慢 6 倍，看清楚在做什麼）</label>
+</div>
+<div class="row">
+  <section class="opt a"><h2><span class="pick">A</span>卡縮 97%＋圖示 110%</h2>
+    <p>建議。兩個都做，圖示只放大一點，看起來像「按進去、圖示亮起來」。</p>
+    <a class="link-card" href="#" onclick="return false"><span class="icon"><svg viewBox="0 0 24 24"><path d="M9 3h6v4H9zM15 5h3v16H6V5h3M9 12h6M9 16h4"/></svg></span><span class="text"><b>開始篩檢</b><small>約 5 分鐘</small></span><svg class="arrow" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></a>
+    <a class="link-card" href="#" onclick="return false"><span class="icon"><svg viewBox="0 0 24 24"><path d="M3 18l5-6 4 3 5-8 4 5"/></svg></span><span class="text"><b>聽力圖</b><small>2 筆</small></span><svg class="arrow" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></a>
+    <button class="btn" type="button">送出</button></section>
+  <section class="opt b"><h2><span class="pick">B</span>卡縮 97%＋圖示 118%</h2>
+    <p>照第一輪示範的大小。回饋最明顯，但一張卡同時往兩個方向動。</p>
+    <a class="link-card" href="#" onclick="return false"><span class="icon"><svg viewBox="0 0 24 24"><path d="M9 3h6v4H9zM15 5h3v16H6V5h3M9 12h6M9 16h4"/></svg></span><span class="text"><b>開始篩檢</b><small>約 5 分鐘</small></span><svg class="arrow" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></a>
+    <a class="link-card" href="#" onclick="return false"><span class="icon"><svg viewBox="0 0 24 24"><path d="M3 18l5-6 4 3 5-8 4 5"/></svg></span><span class="text"><b>聽力圖</b><small>2 筆</small></span><svg class="arrow" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></a>
+    <button class="btn" type="button">送出</button></section>
+  <section class="opt c"><h2><span class="pick">C</span>卡不縮，只有圖示 118%</h2>
+    <p>有圖示的卡片只用 F5；按鈕才用 F1。動得最少，但卡片和按鈕的手感不同。</p>
+    <a class="link-card" href="#" onclick="return false"><span class="icon"><svg viewBox="0 0 24 24"><path d="M9 3h6v4H9zM15 5h3v16H6V5h3M9 12h6M9 16h4"/></svg></span><span class="text"><b>開始篩檢</b><small>約 5 分鐘</small></span><svg class="arrow" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></a>
+    <a class="link-card" href="#" onclick="return false"><span class="icon"><svg viewBox="0 0 24 24"><path d="M3 18l5-6 4 3 5-8 4 5"/></svg></span><span class="text"><b>聽力圖</b><small>2 筆</small></span><svg class="arrow" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></a>
+    <button class="btn" type="button">送出</button></section>
+  <section class="opt d"><h2><span class="pick ref">D</span>只有卡縮 97%（不做 F5）</h2>
+    <p>對照用：放棄 F5，卡片和按鈕一樣只縮小。全站手感最一致。</p>
+    <a class="link-card" href="#" onclick="return false"><span class="icon"><svg viewBox="0 0 24 24"><path d="M9 3h6v4H9zM15 5h3v16H6V5h3M9 12h6M9 16h4"/></svg></span><span class="text"><b>開始篩檢</b><small>約 5 分鐘</small></span><svg class="arrow" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></a>
+    <a class="link-card" href="#" onclick="return false"><span class="icon"><svg viewBox="0 0 24 24"><path d="M3 18l5-6 4 3 5-8 4 5"/></svg></span><span class="text"><b>聽力圖</b><small>2 筆</small></span><svg class="arrow" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></a>
+    <button class="btn" type="button">送出</button></section>
+</div>
+</body>
+</html>

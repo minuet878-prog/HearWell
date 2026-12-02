@@ -22,6 +22,12 @@ function opensPage(event, link, win) {
   return !(url.hash && url.pathname === here.pathname && url.search === here.search);
 }
 
+// C1's forms: only forms in the page's main part that save something (POST), sent with a button;
+// the header's 登出 and search forms just get the bar. save-buzz.js buzzes for the same ones.
+export function savesSomething(form, button) {
+  return form.method === "post" && Boolean(form.closest("main")) && button?.tagName === "BUTTON";
+}
+
 export function setUpPageLoading(win) {
   const doc = win.document;
   const status = doc.getElementById("page-loading-status");
@@ -66,10 +72,8 @@ export function setUpPageLoading(win) {
       return;
     }
     wait();
-    // Only forms that save something; the header's 登出 just gets the bar.
-    if (form.method !== "post" || !form.closest("main")) return;
     const button = event.submitter;
-    if (!button || button.tagName !== "BUTTON") return;
+    if (!savesSomething(form, button)) return;
     sending = { form, button, label: [...button.childNodes] };
     button.classList.add("is-sending");
     const spinner = doc.createElement("span");

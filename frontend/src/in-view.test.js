@@ -53,6 +53,7 @@ describe("isInView", () => {
 const observers = [];
 afterEach(() => {
   for (const observer of observers.splice(0)) observer.disconnect();
+  sessionStorage.clear(); // each test's page is a new tab's first visit
 });
 
 function fakeWindow({ reducedMotion = false } = {}) {
@@ -60,6 +61,8 @@ function fakeWindow({ reducedMotion = false } = {}) {
   let frames = [];
   Object.assign(win, {
     document,
+    location: { pathname: "/" },
+    sessionStorage,
     innerHeight: 800,
     getComputedStyle: (element) => window.getComputedStyle(element),
     matchMedia: (query) => ({
@@ -318,5 +321,216 @@ describe("setUpPlayInView: elements put in after it set up", () => {
     expect(number().hasAttribute("data-count-done")).toBe(true);
     win.frameAt(1000);
     expect(number().hasAttribute("data-count-now")).toBe(false);
+  });
+});
+
+// Spec #812 D1 (ticket #820): a clickable card or a side-by-side block below the screen on
+// arrival slides up once, the first time it is scrolled into view. One on the first screen, even
+// partly, does not wait to be in view (it is D3's, below); headings, text, scores and anything
+// with an entrance of its own are left alone.
+describe("setUpPlayInView: cards and blocks slide up as they come into view", () => {
+  const rises = (element) =>
+    element.classList.contains("play-once-rise") && element.hasAttribute("data-play-in-view");
+  const allBelowTheScreen = (win, selector) => {
+    for (const element of document.querySelectorAll(selector)) win.scrollElementTo(element, 1200);
+  };
+
+  it("slides a card below the screen up once it is scrolled into view, and only once", () => {
+    page(`<a class="link-card" href="/x">問卷</a>`);
+    const card = document.querySelector(".link-card");
+    const win = fakeWindow();
+    win.scrollElementTo(card, 1200);
+    setUpPlayInView(win);
+    expect(rises(card)).toBe(true);
+    expect(card.hasAttribute("data-in-view")).toBe(false);
+
+    win.scrollElementTo(card, 300);
+    expect(card.hasAttribute("data-in-view")).toBe(true);
+    win.scrollElementTo(card, 1200);
+    win.scrollElementTo(card, 300);
+    expect(card.hasAttribute("data-in-view")).toBe(true);
+  });
+
+  it("slides the side-by-side blocks below the screen up", () => {
+    page(`
+      <section class="family-part">家人主題</section>
+      <div class="audiogram-ear-block">右耳</div>
+      <details class="report-fold"><summary>HHIE-S</summary></details>
+      <a class="entry-card" href="/y">查詢醫療院所</a>`);
+    const win = fakeWindow();
+    allBelowTheScreen(win, "main > *");
+    setUpPlayInView(win);
+    for (const block of document.querySelectorAll("main > *")) {
+      expect(rises(block), block.textContent).toBe(true);
+    }
+  });
+
+  it("does not hold one already on the screen on arrival until it is in view", () => {
+    page(`<a class="link-card" href="/x">上次結果</a>`);
+    const card = document.querySelector(".link-card");
+    card.getBoundingClientRect = () => ({ top: 100, bottom: 160 });
+    setUpPlayInView(fakeWindow());
+    expect(rises(card)).toBe(false);
+  });
+
+  it("does not hold one partly showing at the foot of the screen on arrival", () => {
+    page(`<a class="link-card" href="/x">問卷</a>`);
+    const card = document.querySelector(".link-card");
+    const win = fakeWindow();
+    win.scrollElementTo(card, 760); // 760-820 in an 800px window
+    setUpPlayInView(win);
+    expect(rises(card)).toBe(false);
+  });
+
+  it("leaves one not laid out on arrival alone", () => {
+    page(`<a class="link-card" href="/x" hidden>問卷</a>`);
+    const card = document.querySelector(".link-card");
+    card.getBoundingClientRect = () => ({ top: 0, bottom: 0 });
+    setUpPlayInView(fakeWindow());
+    expect(card.classList.contains("play-once-rise")).toBe(false);
+  });
+
+  it("slides up one above the screen on arrival (a page come back to scrolled down)", () => {
+    page(`<a class="link-card" href="/x">問卷</a>`);
+    const card = document.querySelector(".link-card");
+    const win = fakeWindow();
+    win.scrollElementTo(card, -400);
+    setUpPlayInView(win);
+    expect(rises(card)).toBe(true);
+  });
+
+  it("leaves headings, text and scores alone", () => {
+    page(`<h2>標題</h2><p>內文</p><span class="level-badge">輕度到中度影響</span>`);
+    const win = fakeWindow();
+    allBelowTheScreen(win, "main > *");
+    setUpPlayInView(win);
+    expect(document.querySelectorAll(".play-once-rise")).toHaveLength(0);
+  });
+
+  it("does not add a slide to one with an entrance of its own, or inside or around one", () => {
+    page(`
+      <li class="guide-card play-once-slide-up" data-play-in-view><a class="link-card" href="/a">指引</a></li>
+      <section class="family-part"><div class="gauge" data-play-in-view></div></section>
+      <ol data-play-in-view><li><a class="entry-card" href="/b">旅程</a></li></ol>`);
+    const win = fakeWindow();
+    allBelowTheScreen(win, "main *");
+    setUpPlayInView(win);
+    expect(document.querySelectorAll(".play-once-rise")).toHaveLength(0);
+  });
+
+  it("slides only the outer one of a card inside a block", () => {
+    page(`<section class="family-part"><a class="link-card" href="/c">怎麼跟他說話</a></section>`);
+    const win = fakeWindow();
+    allBelowTheScreen(win, "main *");
+    setUpPlayInView(win);
+    expect(rises(document.querySelector(".family-part"))).toBe(true);
+    expect(rises(document.querySelector(".link-card"))).toBe(false);
+  });
+
+  it("leaves one in a shut fold or a stacked card behind alone: it shows when opened", () => {
+    page(`
+      <details><summary>看紀錄</summary><a class="link-card" href="/d">紀錄</a></details>
+      <article inert><a class="entry-card" href="/e">後面的卡</a></article>`);
+    const win = fakeWindow();
+    allBelowTheScreen(win, "main a");
+    setUpPlayInView(win);
+    expect(document.querySelectorAll(".play-once-rise")).toHaveLength(0);
+  });
+
+  it("slides nothing with reduced motion", () => {
+    page(`<a class="link-card" href="/x">問卷</a>`);
+    const card = document.querySelector(".link-card");
+    const win = fakeWindow({ reducedMotion: true });
+    win.scrollElementTo(card, 1200);
+    setUpPlayInView(win);
+    expect(rises(card)).toBe(false);
+  });
+});
+
+// Spec #812 D3 (ticket #821): on a tab's first visit to a page, the clickable cards and
+// side-by-side blocks showing on arrival come in one after another in the order they are on
+// screen, 0.08 seconds apart, all started within about 0.6 seconds (the rest together). Later
+// visits to that page in the same tab find them simply there; with no sessionStorage (a private
+// window that refuses it) every visit plays.
+describe("setUpPlayInView: the first screen comes in one by one, once a tab", () => {
+  const firstScreen = (count) => {
+    page(Array.from({ length: count }, (_, i) => `<a class="link-card" href="/${i}">卡 ${i}</a>`).join(""));
+    const cards = [...document.querySelectorAll(".link-card")];
+    // On screen in reverse of the page's order: the screen's order is what counts.
+    cards.forEach((card, i) => {
+      const top = 100 + (count - 1 - i) * 70;
+      card.getBoundingClientRect = () => ({ top, bottom: top + 60, left: 16 });
+    });
+    return cards;
+  };
+  const visit = (path = "/", win = fakeWindow()) => {
+    win.location = { pathname: path };
+    setUpPlayInView(win);
+  };
+  const delay = (card) =>
+    card.classList.contains("play-once-rise") ? card.style.getPropertyValue("--rise-delay") : null;
+
+  it("brings the cards on screen in one after another, in the screen's order", () => {
+    const cards = firstScreen(3);
+    visit();
+    expect(cards.map(delay)).toEqual(["160ms", "80ms", "0ms"]);
+  });
+
+  it("starts them all within 0.6 seconds, the ones past that together", () => {
+    const cards = firstScreen(10).reverse();
+    visit();
+    expect(cards.map(delay)).toEqual(
+      ["0ms", "80ms", "160ms", "240ms", "320ms", "400ms", "480ms", "560ms", "560ms", "560ms"],
+    );
+  });
+
+  it("counts one partly showing at the foot of the screen, not one below it", () => {
+    const [partly, below] = firstScreen(2);
+    partly.getBoundingClientRect = () => ({ top: 760, bottom: 820, left: 16 });
+    below.getBoundingClientRect = () => ({ top: 900, bottom: 960, left: 16 });
+    visit();
+    expect(delay(partly)).toBe("0ms");
+    expect(below.style.getPropertyValue("--rise-delay")).toBe("");
+    expect(below.hasAttribute("data-play-in-view")).toBe(true); // D1's: it waits to be in view
+  });
+
+  it("leaves them simply there on a later visit to the same page in the tab", () => {
+    firstScreen(2);
+    visit("/records/");
+    visit("/");
+    const cards = firstScreen(2);
+    visit("/records/");
+    expect(cards.map(delay)).toEqual([null, null]);
+  });
+
+  it("counts each page by its own path: another page plays on its first visit", () => {
+    firstScreen(1);
+    visit("/results/3/");
+    const cards = firstScreen(1);
+    visit("/results/4/");
+    expect(cards.map(delay)).toEqual(["0ms"]);
+  });
+
+  it("plays on every visit where sessionStorage cannot be used", () => {
+    const refusing = () => {
+      const win = fakeWindow();
+      Object.defineProperty(win, "sessionStorage", {
+        get() {
+          throw new DOMException("The operation is insecure.", "SecurityError");
+        },
+      });
+      return win;
+    };
+    firstScreen(1);
+    visit("/", refusing());
+    const cards = firstScreen(1);
+    visit("/", refusing());
+    expect(cards.map(delay)).toEqual(["0ms"]);
+  });
+
+  it("leaves them simply there with reduced motion", () => {
+    const cards = firstScreen(2);
+    visit("/", fakeWindow({ reducedMotion: true }));
+    expect(cards.map(delay)).toEqual([null, null]);
   });
 });
