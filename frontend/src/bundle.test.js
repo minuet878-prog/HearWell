@@ -9,8 +9,9 @@ const LIMIT = 80 * 1024;
 // Before the migration every page loaded the framework CSS (22,970 bytes) and the old
 // styles.css (5,489 bytes), measured brotli in the same way as below (#124).
 // Spec #812 (the owner, 2026-12-01): the scroll-linked glow, press feedback and entrance motion
-// may add up to 1.5 KB; once all its tickets are in, this is cut to what they actually add.
-const MOTION_812 = 1_536;
+// may add up to 1.5 KB. With all its tickets in they added 527 bytes (28,411 -> 28,938); 48 of
+// those fitted under the old limit, so the limit grows by the other 479.
+const MOTION_812 = 479;
 const CSS_LIMIT = 22_970 + 5_489 + MOTION_812;
 // Until #181 every page also loaded Google Fonts' Noto Sans TC stylesheet, 20,405 bytes measured
 // the same way; its @font-face rules now ship inside site.css (ADR 0014).
