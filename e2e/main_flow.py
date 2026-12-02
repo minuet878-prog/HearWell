@@ -19001,6 +19001,9 @@ class PressShrinkTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase)
             self.assertEqual(self.style(button, "boxShadow"), self.FOCUS_RING)
             self.page.keyboard.down("Space")
             self.assertTrue(button.evaluate("el => el.matches(':active')"))
+            # The owner's addition to spec #812 (2026-12-01): a key really pressing it shrinks it
+            # as a finger does, around its middle, the focus ring kept.
+            self.assertEqual(self.style(self.settled(button), "scale"), "0.97")
             self.assertEqual(self.style(button, "boxShadow"), self.FOCUS_RING)
             self.assertEqual(self.style(button, "transform"), "none")
 
@@ -19061,6 +19064,21 @@ class SlideUpInViewTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
         return [from.translate, from.opacity];
     }"""
     BELOW_SCREEN = "el => el.getBoundingClientRect().top >= innerHeight"
+    # The parts on the first screen that came in as the page showed (D3): not held, not paused.
+    CAME_IN = (
+        "() => document.getAnimations().filter(a => a.animationName === 'play-once-rise'"
+        " && a.playState !== 'paused').length"
+    )
+    # The site's script stops with an error after marking the cards, as in-view.js starts
+    # watching the page's size: it never takes over from layout.html's fallback.
+    BROKEN_SCRIPT = """
+        window.ResizeObserver = class {
+            constructor() {
+                window.broken = true;
+                throw new Error("e2e: the site's script stops here");
+            }
+        };
+    """
 
     @classmethod
     def setUpClass(cls):
@@ -19086,7 +19104,8 @@ class SlideUpInViewTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
             "url": self.live_server_url,
         }
 
-    def open(self, path, motion=True, javascript=True):
+    def open(self, path, motion=True, javascript=True, script=""):
+        """script runs before the page's own."""
         width, height = self.SIZE
         self.context = self.browser.new_context(
             viewport={"width": width, "height": height},
@@ -19094,6 +19113,8 @@ class SlideUpInViewTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
             java_script_enabled=javascript,
         )
         self.context.add_cookies([self.cookie])
+        if script:
+            self.context.add_init_script(script)
         self.context.tracing.start(screenshots=True, snapshots=True)
         self.page = self.context.new_page()
         self.addCleanup(self.context.close)
@@ -19174,6 +19195,51 @@ class SlideUpInViewTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
                     self.assertEqual(card.evaluate(self.ANIMATIONS), [])
                     self.assertEqual(self.style(card, "opacity"), "1")
 
+    # Acceptance 39: back on the page in the same tab, the first screen's cards are simply there
+    # (D3), and a card below the screen still slides up once scrolled to. The family page: cards
+    # on the first screen and below it.
+    def test_a_card_below_the_screen_slides_up_on_a_second_visit_too(self):
+        path = "/family"
+        self.open(path)
+        with self.saving_artifacts():
+            self.assertGreater(self.page.evaluate(self.CAME_IN), 0, "the first visit")
+            self.page.goto(f"{self.live_server_url}/")
+            self.page.goto(f"{self.live_server_url}{path}")
+            self.page.wait_for_load_state("load")
+            self.assertEqual(self.page.evaluate(self.CAME_IN), 0, "the second visit")
+
+            card = self.last_card()
+            self.assertEqual(
+                card.evaluate(self.ANIMATIONS)[0][:3], ["play-once-rise", 450, "paused"]
+            )
+            self.assertEqual(self.style(card, "opacity"), "0")
+            self.scroll_to(card)
+            self.page.wait_for_function(
+                "el => el.getAnimations()[0].playState !== 'paused'", arg=card.element_handle()
+            )
+            card.evaluate("el => Promise.all(el.getAnimations().map(a => a.finished))")
+            self.assertEqual(self.style(card, "opacity"), "1")
+            self.assertEqual(self.style(card, "translate"), "0px")
+
+    # Acceptance 44: JavaScript that stops with an error after the cards are marked, not only
+    # none at all: layout.html's fallback (ADR 0029) plays them at 3 seconds, so a card below the
+    # screen held clear shows without being scrolled to.
+    def test_javascript_that_stops_with_an_error_still_shows_the_cards(self):
+        self.open(f"/submission/{self.record.pk}", script=self.BROKEN_SCRIPT)
+        with self.saving_artifacts():
+            self.assertTrue(self.page.evaluate("window.broken"))
+            card = self.last_card()
+            wait_until(
+                self.page,
+                "!document.documentElement.classList.contains('play-in-view')",
+                timeout=5_000,
+            )
+            # 3 seconds after the page started, and a little for a busy machine.
+            self.assertLess(self.page.evaluate("performance.now()"), 4_000)
+            card.evaluate("el => Promise.all(el.getAnimations().map(a => a.finished))")
+            self.assertEqual(self.style(card, "opacity"), "1")
+            self.assertTrue(card.evaluate(self.BELOW_SCREEN), "shown where it is, not scrolled to")
+
     def test_a_screen_reader_reads_a_card_while_it_waits_to_fade_in(self):
         self.open(f"/submission/{self.record.pk}")
         with self.saving_artifacts():
@@ -19201,11 +19267,39 @@ class GlowFadeTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTestCa
                  opacity: parseFloat(getComputedStyle(el).opacity) };
     }"""
 
+    # Chromium made into a browser without scroll timelines (before Chrome 115, Safari 26): CSS
+    # cannot tell it has them, and site.css's rules kept for them are as if never read. Errors
+    # (the window's, and those site-shell-main.js logs as it carries on) are noted.
+    NO_SCROLL_TIMELINES = """
+        window.errors = [];
+        addEventListener("error", (event) => window.errors.push(event.message));
+        const log = console.error;
+        console.error = (...args) => {
+            window.errors.push(String(args[0]));
+            log.apply(console, args);
+        };
+        const supports = CSS.supports;
+        CSS.supports = (...args) =>
+            !args.join(" ").includes("animation-timeline") && supports.apply(CSS, args);
+        const drop = (rules) => {
+            for (let i = rules.cssRules.length - 1; i >= 0; i--) {
+                const rule = rules.cssRules[i];
+                if (rule.conditionText?.includes("animation-timeline")) {
+                    rules.deleteRule(i);
+                    window.droppedRules = (window.droppedRules || 0) + 1;
+                } else if (rule.cssRules) {
+                    drop(rule);
+                }
+            }
+        };
+        addEventListener("load", () => [...document.styleSheets].forEach(drop));
+    """
+
     def setUp(self):
         self.sign_in(consented_user(username="glow_fade_e2e"))
 
-    def open_a_long_tab_page(self, size, reduced_motion="no-preference"):
-        self.open("/questionnaire_list", size)
+    def open_a_long_tab_page(self, size, reduced_motion="no-preference", script=""):
+        self.open("/questionnaire_list", size, script=script)
         self.page.emulate_media(reduced_motion=reduced_motion)
         # Long enough to scroll well past 320px on any screen.
         self.main().evaluate("main => { main.style.paddingBottom = '3000px'; }")
@@ -19257,6 +19351,26 @@ class GlowFadeTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTestCa
                 down = glow.evaluate(self.LOOK)
                 self.assertEqual(down["opacity"], 1)
                 self.assertEqual(down["width"], top["width"])
+
+    # Acceptance 9: a browser without scroll timelines keeps the glow as it was before #813,
+    # scrolling away with the page at full size and strength, and shows no reading progress line
+    # on a long page; nothing goes wrong.
+    def test_a_browser_without_scroll_timelines_keeps_the_glow_as_it_was(self):
+        for size in (self.PHONE, self.DESKTOP):
+            with self.subTest(width=size[0]):
+                glow = self.open_a_long_tab_page(size, script=self.NO_SCROLL_TIMELINES)
+                self.assertGreater(self.page.evaluate("window.droppedRules"), 0)
+                top = glow.evaluate(self.LOOK)
+                self.scroll_to(320)
+                down = glow.evaluate(self.LOOK)
+                self.assertEqual(down["opacity"], 1)
+                self.assertEqual(down["width"], top["width"])
+                self.assertAlmostEqual(down["y"], top["y"] - 320, delta=1)
+                self.assertGreater(
+                    self.page.evaluate("document.documentElement.scrollHeight / innerHeight"), 2
+                )
+                expect(self.page.locator(".reading-progress")).to_be_hidden()
+                self.assertEqual(self.page.evaluate("window.errors"), [])
 
 
 class ReadingProgressTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
@@ -19558,6 +19672,25 @@ class DoneTickTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
             self.page.wait_for_timeout(500)
             self.assertEqual(len(self.played()), 3)
 
+    # Acceptance 24: the done pages' strip (success_strip.html, as the result page's) draws its
+    # tick once in 0.3 s too, its words there from the start.
+    def test_the_done_pages_strip_draws_its_tick(self):
+        self.open("/")
+        with self.saving_artifacts():
+            for path, words in (
+                ("/feedback/sent", "意見回饋已送出。"),
+                ("/reminder/cancelled", "已取消 email 重測提醒。"),
+            ):
+                with self.subTest(path):
+                    self.page.evaluate("sessionStorage.removeItem('doneTicks')")
+                    self.page.goto(f"{self.live_server_url}{path}")
+                    strip = self.main().locator(".result-saved")
+                    expect(strip).to_have_text(words)
+                    wait_until(self.page, f"{self.PLAYED}.length >= 1")
+                    self.assert_done(strip)
+                    self.page.wait_for_timeout(500)
+                    self.assertEqual(self.played(), [[words, "tick-draw", 300]])
+
     # Acceptance 25: with reduced motion each is green with its whole tick at once.
     def test_reduced_motion_is_simply_done(self):
         self.open("/share", reduced_motion="reduce")
@@ -19711,9 +19844,17 @@ const PARTS = [".site-header", ".site-nav"];
 const names = () => PARTS.map((part) =>
     getComputedStyle(document.querySelector(part)).viewTransitionName
 );
+// #812 acceptance 47: the glow's names in the transition and its place in the page's layers.
+const glow = () => {
+    const box = getComputedStyle(document.querySelector(".page-glow"));
+    const inner = getComputedStyle(document.querySelector(".page-glow > div"));
+    return [box.viewTransitionName, inner.viewTransitionName, box.zIndex];
+};
 addEventListener("DOMContentLoaded", () => {
     addEventListener("pageswap", (event) => {
-        if (event.viewTransition) sessionStorage.setItem("keptOut", JSON.stringify(names()));
+        if (!event.viewTransition) return;
+        sessionStorage.setItem("keptOut", JSON.stringify(names()));
+        sessionStorage.setItem("glowLeft", JSON.stringify(glow()));
     });
 });
 addEventListener("pagereveal", async (event) => {
@@ -19721,6 +19862,10 @@ addEventListener("pagereveal", async (event) => {
     window.keptOut = {
         left: JSON.parse(sessionStorage.getItem("keptOut")),
         arrived: names(),
+    };
+    window.glowOnTheWay = {
+        left: JSON.parse(sessionStorage.getItem("glowLeft")),
+        arrived: glow(),
     };
     try {
         await event.viewTransition.ready;
@@ -19841,6 +19986,14 @@ class TabFadeTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
         middle = tab_box["x"] + tab_box["width"] / 2
         self.assertAlmostEqual(box["x"] + box["width"] / 2, middle, delta=2)
         expect(self.page.locator(".page-glow")).to_have_css("z-index", "-1")
+        # On the way too: on the page left and the one arrived at, it is no part of its own, so
+        # it fades out and in inside the page's own picture, behind the content (z-index -1),
+        # never drawn on top of it.
+        on_the_way = ["none", "none", "-1"]
+        self.assertEqual(
+            self.page.evaluate("window.glowOnTheWay"),
+            {"left": on_the_way, "arrived": on_the_way},
+        )
 
     # 46, 47: a bottom tab on a phone.
     def test_a_bottom_tab_fades_the_page_out_then_in(self):
@@ -19882,6 +20035,8 @@ class TabFadeTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
                 self.page.goto(f"{self.live_server_url}/learn")
                 self.assertEqual(self.press_tab("問卷"), "transition")
                 self.assertEqual(self.changes_page(self.page.go_back), "none")
+            with self.subTest("the forward button after it"):
+                self.assertEqual(self.changes_page(self.page.go_forward), "none")
             with self.subTest("an audiogram's card"):
                 self.page.goto(f"{self.live_server_url}/audiograms")
                 card = self.main().locator("a.audiogram-card").first
