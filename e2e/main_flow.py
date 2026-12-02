@@ -15199,6 +15199,53 @@ class RecordsT465Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTes
                         summary.click()
                     self.assert_fits_uncut(name)
 
+    # #826: tapping or hovering the trend chart at 320px / 200% text must wrap the tooltip inside
+    # the chart rather than pushing the page sideways (~840px). Covers both enlarging after load
+    # and loading already at 200% text (when margin.left = side = 32px).
+    def test_trend_chart_tooltip_fits_a_phone_at_double_text_size(self):
+        path = self.five_records()
+        with self.saving_artifacts():
+            for preset_double in (False, True):
+                with self.subTest(preset_double=preset_double):
+                    self.open(True, width=320)
+                    if preset_double:
+                        self.page.add_init_script(
+                            f"""(() => {{
+                                const apply = () => document.documentElement.style.setProperty(
+                                    "font-size", "{self.DOUBLE_TEXT_SIZE}", "important"
+                                );
+                                if (document.documentElement) apply();
+                                else new MutationObserver((_, obs) => {{
+                                    if (document.documentElement) {{ apply(); obs.disconnect(); }}
+                                }}).observe(document, {{ childList: true }});
+                            }})();"""
+                        )
+                    self.page.goto(f"{self.live_server_url}{path}")
+                    dot = self.page.locator("#trend-plot .trend-dot").first
+                    expect(dot).to_be_visible()
+                    if not preset_double:
+                        self.double_text()
+                    plot = self.page.locator("#trend-plot")
+                    plot.evaluate(
+                        "el => el.scrollIntoView({ block: 'center', behavior: 'instant' })"
+                    )
+                    chart = plot.locator(".recharts-wrapper")
+                    chart.hover()
+                    tooltip = plot.locator(".recharts-tooltip-wrapper")
+                    expect(tooltip).to_be_visible()
+                    expect(tooltip).to_contain_text("40 分，顯著影響，助聽器：沒戴")
+                    self.assertEqual(
+                        tooltip.evaluate("el => el.style.maxWidth"),
+                        "calc(100% - 32px)" if preset_double else "calc(100% - 16px)",
+                    )
+                    self.assert_fits_uncut(f"trend tooltip (preset_double={preset_double})")
+                    chart_box = chart.bounding_box()
+                    tooltip_box = tooltip.bounding_box()
+                    self.assertLessEqual(
+                        tooltip_box["x"] + tooltip_box["width"],
+                        chart_box["x"] + chart_box["width"] + 1,
+                    )
+
 
 class ScreeningAnsweringT463Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTestCase):
     """#463 (spec #453, the #462 mockup): no tab bar on a phone while answering, so 下一題 is in

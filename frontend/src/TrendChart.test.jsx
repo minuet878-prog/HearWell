@@ -228,6 +228,44 @@ describe("TrendChart", () => {
     });
   });
 
+  // #826: Recharts defaults the tooltip to white-space: nowrap, which pushed a 320px phone at
+  // 200% text out to ~840px; capping the wrapper to 100% minus the left plot margin keeps the
+  // box inside the chart even when Recharts clamps translateX to viewBox.x (= side).
+  it("wraps the tooltip and caps its width to fit inside the chart at base and 200% text sizes (#826)", async () => {
+    for (const [rootSize, expectedSide] of [
+      ["18px", 16],
+      ["36px", 32],
+    ]) {
+      document.documentElement.style.fontSize = rootSize;
+      try {
+        mockApi({
+          results: [
+            submission(2, "2026-10-14T10:38", 40, "顯著影響"),
+            submission(1, "2026-10-14T09:00", 20, "輕度到中度影響"),
+          ],
+        });
+        const { container, unmount } = render(<TrendChart code="hhie-s" />);
+        await chartDrawn(container);
+        const [dot] = dots(container);
+        fireEvent.mouseMove(container.querySelector(".recharts-wrapper"), {
+          clientX: Number(dot.dataset.cx),
+          clientY: Number(dot.dataset.cy),
+        });
+        await vi.waitFor(() =>
+          expect(container.querySelector(".recharts-tooltip-wrapper").textContent).toContain("40 分"),
+        );
+        const wrapper = container.querySelector(".recharts-tooltip-wrapper");
+        const content = container.querySelector(".recharts-default-tooltip");
+        expect(wrapper.style.maxWidth).toBe(`calc(100% - ${expectedSide}px)`);
+        expect(content.style.whiteSpace).toBe("normal");
+        expect(content.style.overflowWrap).toBe("break-word");
+        unmount();
+      } finally {
+        document.documentElement.style.fontSize = "";
+      }
+    }
+  });
+
   it("draws the latest five days only (acceptance 17)", async () => {
     mockApi({
       results: [7, 6, 5, 4, 3, 2, 1].map((day) => submission(day, `2026-10-0${day}`, day * 2)),

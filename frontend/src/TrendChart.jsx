@@ -302,7 +302,15 @@ export default function TrendChart({ code, fittedOn }) {
           {/* No numbers: each point shows its score and the bands show the levels. */}
           <YAxis hide domain={[0, top]} />
           <Tooltip
-            contentStyle={{ ...FONT, borderRadius: "0.5rem" }}
+            // #826: Recharts defaults to white-space: nowrap and clamps translateX to viewBox.x
+            // (= side), so cap the wrapper to 100% - side and let long lines wrap at 320px / 200%.
+            wrapperStyle={{ maxWidth: `calc(100% - ${side}px)` }}
+            contentStyle={{
+              ...FONT,
+              borderRadius: "0.5rem",
+              whiteSpace: "normal",
+              overflowWrap: "break-word",
+            }}
             formatter={(value, _name, item) => {
               const key = item.dataKey;
               const status = STATUSES.find((s) => s.key === key);
