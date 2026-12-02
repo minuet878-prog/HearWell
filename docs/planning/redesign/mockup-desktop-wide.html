@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>桌面版變寬比較</title>
+<style>
+  :root {
+    --primary: #0066cc; --body: #1d1d1f; --muted: #4a5460; --surface: #f5f5f7; --soft: #eef5fc;
+    --border: #d2d2d7; --dark: #272729; --normal: #14573c; --normal-bg: #e3f4ec; --mild: #704800;
+    --mild-bg: #fff4d6; --severe: #8f2a12; --severe-bg: #feece7;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 64px; background: #fff; color: var(--body);
+    font-family: "Noto Sans TC", -apple-system, "PingFang TC", sans-serif; font-size: 18px; line-height: 1.6; }
+  .page-intro { max-width: 960px; margin: 0 auto 32px; }
+  h1 { font-size: 30px; margin: 0 0 8px; }
+  .page-intro p { margin: 0 0 8px; }
+  h2.page { max-width: 960px; margin: 56px auto 16px; font-size: 26px; border-left: 6px solid var(--primary); padding-left: 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; }
+  .opt { width: 780px; max-width: 100%; }
+  .opt h3 { margin: 0 0 4px; font-size: 21px; }
+  .opt .why { margin: 0 0 10px; color: var(--muted); font-size: 16px; }
+  .opt.pick h3::after { content: "  ← 建議"; color: var(--primary); font-size: 16px; }
+  /* A 1280px-wide desktop screen shown at 60%. */
+  .screen { width: 768px; max-width: 100%; overflow: hidden; border: 2px solid #8a94a3; border-radius: 12px; }
+  .frame { width: 1280px; zoom: 0.6; background: #fff; }
+  .nav { height: 64px; display: flex; align-items: center; gap: 28px; padding: 0 160px; border-bottom: 1px solid var(--border); background: #fafafc; font-weight: 700; }
+  .nav b { color: var(--primary); font-size: 26px; margin-right: 12px; }
+  .nav .on { background: var(--primary); color: #fff; border-radius: 999px; padding: 6px 18px; }
+  .band { padding: 48px 28px; }
+  .band.lead { background: linear-gradient(180deg, #eef5fc 0%, var(--surface) 100%); text-align: center; }
+  .band.white { background: #fff; }
+  .band.grey { background: var(--surface); }
+  .band.dark { background: var(--dark); color: #fff; text-align: center; }
+  .in { margin: 0 auto; }
+  .w40 { max-width: 720px; }   /* 40rem */
+  .w68 { max-width: 1224px; }  /* 68rem, the Home top row */
+  .text40 { max-width: 720px; margin-inline: auto; }
+  .score { font-size: 72px; font-weight: 800; line-height: 1; }
+  .level { font-size: 30px; font-weight: 800; color: var(--mild); }
+  .scale { display: flex; height: 12px; margin: 16px auto 0; max-width: 560px; }
+  .scale span { flex: 1; } .scale .a { background: #b9d3c6; } .scale .b { background: #704800; } .scale .c { background: #e6c3b6; }
+  .h { font-size: 28px; font-weight: 800; margin: 0 0 14px; }
+  .card { display: flex; align-items: center; gap: 14px; padding: 18px 20px; border: 1px solid var(--border); border-radius: 18px; background: #fff; }
+  .card .ic { width: 44px; height: 44px; border-radius: 50%; background: var(--soft); flex: none; }
+  .card .t { flex: 1; } .card .t small { display: block; color: var(--muted); font-size: 16px; }
+  .card .ar { color: var(--primary); font-weight: 800; font-size: 24px; }
+  .card.soft { background: var(--soft); border-color: transparent; }
+  .stack { display: grid; gap: 14px; }
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .cat { font-weight: 800; font-size: 20px; margin: 22px 0 10px; }
+  .chart { height: 300px; border: 1px solid var(--border); border-radius: 18px; padding: 18px; background: #fff; }
+  .chart .bands { height: 210px; border-radius: 4px; background: linear-gradient(180deg, var(--severe-bg) 0 33%, var(--mild-bg) 33% 70%, var(--normal-bg) 70%); position: relative; }
+  .chart svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .badge { display: inline-block; padding: 0 10px; border-radius: 12px; font-size: 15px; font-weight: 700; }
+  .btn { display: inline-block; background: var(--primary); color: #fff; font-weight: 800; border-radius: 999px; padding: 12px 36px; }
+  .note { max-width: 960px; margin: 10px auto 0; font-size: 16px; color: var(--muted); }
+  footer.mock { padding: 28px; background: var(--surface); text-align: center; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="page-intro">
+  <h1>桌面版變寬：主線三頁比較</h1>
+  <p>每張圖都是 <strong>1280px 寬的電腦螢幕</strong>，縮成 60% 顯示。首頁上方的方塊列現在寬 68rem（約 1224px），這份比較就以它為「跟首頁一樣寬」的寬度。</p>
+  <p><strong>現在</strong>：內容 40rem（約 720px）置中，兩邊留白。<strong>A 全部變寬</strong>：每一段都撐到 68rem，文字也一樣寬。<strong>B 版面變寬、長文字不變寬</strong>：卡片、清單和圖表撐到 68rem，三行以上的說明文字維持 40rem。</p>
+  <p>手機版兩案都不動。1024px 的小筆電上，68rem 會縮成螢幕寬扣掉兩邊留白（約 960px）。</p>
+</div>
+
+<!-- ============ 1. Questionnaire list ============ -->
+<h2 class="page">1. 問卷清單</h2>
+<div class="row">
+  <div class="opt">
+    <h3>現在（40rem）</h3>
+    <p class="why">一欄六張長卡，要捲很長。</p>
+    <div class="screen"><div class="frame">
+      <div class="nav"><b>聽伴</b><span>首頁</span><span class="on">問卷</span><span>紀錄</span><span>了解</span></div>
+      <div class="band lead"><div class="in w40"><div class="h">問卷</div><div class="card" style="justify-content:center;flex-direction:column;padding:28px"><strong style="font-size:26px">聽力對生活的影響</strong><span class="btn">開始作答</span></div></div></div>
+      <div class="band white"><div class="in w40">
+        <div class="cat">聽力對生活的影響</div>
+        <div class="stack"><div class="card"><span class="ic"></span><span class="t"><strong>65 歲以上（HHIE-S）</strong><small>10 題・約 3 分鐘</small></span><span class="ar">›</span></div><div class="card"><span class="ic"></span><span class="t"><strong>65 歲以下（HHIA-S）</strong><small>10 題・約 3 分鐘</small></span><span class="ar">›</span></div></div>
+        <div class="cat">其他困擾</div>
+        <div class="stack"><div class="card"><span class="ic"></span><span class="t"><strong>日常聆聽能力（SSQ12-TW）</strong><small>12 題・約 5 分鐘</small></span><span class="ar">›</span></div><div class="card"><span class="ic"></span><span class="t"><strong>耳鳴對生活的影響（THI）</strong><small>25 題・約 5 分鐘</small></span><span class="ar">›</span></div></div>
+        <div class="cat">已經戴助聽器</div>
+        <div class="stack"><div class="card"><span class="ic"></span><span class="t"><strong>助聽器使用成效（IOI-HA）</strong><small>7 題・約 2 分鐘</small></span><span class="ar">›</span></div><div class="card"><span class="ic"></span><span class="t"><strong>助聽器滿意度（SADL）</strong><small>15 題・約 5 分鐘</small></span><span class="ar">›</span></div></div>
+      </div></div>
+      <footer class="mock">頁尾</footer>
+    </div></div>
+  </div>
+  <div class="opt pick">
+    <h3>A、B 相同（68rem，一類一排兩張）</h3>
+    <p class="why">這頁沒有長段文字，兩案長得一樣。每類剛好兩張，並排後高度少了將近一半。</p>
+    <div class="screen"><div class="frame">
+      <div class="nav"><b>聽伴</b><span>首頁</span><span class="on">問卷</span><span>紀錄</span><span>了解</span></div>
+      <div class="band lead"><div class="in w68"><div class="h">問卷</div><div class="card" style="justify-content:center;flex-direction:column;padding:28px;max-width:720px;margin:auto"><strong style="font-size:26px">聽力對生活的影響</strong><span class="btn">開始作答</span></div></div></div>
+      <div class="band white"><div class="in w68">
+        <div class="cat">聽力對生活的影響</div>
+        <div class="g2"><div class="card"><span class="ic"></span><span class="t"><strong>65 歲以上（HHIE-S）</strong><small>10 題・約 3 分鐘</small></span><span class="ar">›</span></div><div class="card"><span class="ic"></span><span class="t"><strong>65 歲以下（HHIA-S）</strong><small>10 題・約 3 分鐘</small></span><span class="ar">›</span></div></div>
+        <div class="cat">其他困擾</div>
+        <div class="g2"><div class="card"><span class="ic"></span><span class="t"><strong>日常聆聽能力（SSQ12-TW）</strong><small>12 題・約 5 分鐘</small></span><span class="ar">›</span></div><div class="card"><span class="ic"></span><span class="t"><strong>耳鳴對生活的影響（THI）</strong><small>25 題・約 5 分鐘</small></span><span class="ar">›</span></div></div>
+        <div class="cat">已經戴助聽器</div>
+        <div class="g2"><div class="card"><span class="ic"></span><span class="t"><strong>助聽器使用成效（IOI-HA）</strong><small>7 題・約 2 分鐘</small></span><span class="ar">›</span></div><div class="card"><span class="ic"></span><span class="t"><strong>助聽器滿意度（SADL）</strong><small>15 題・約 5 分鐘</small></span><span class="ar">›</span></div></div>
+      </div></div>
+      <footer class="mock">頁尾</footer>
+    </div></div>
+  </div>
+</div>
+
+<!-- ============ 2. Result ============ -->
+<h2 class="page">2. 結果頁（HHIE-S 輕到中度）</h2>
+<div class="row">
+  <div class="opt">
+    <h3>現在（40rem）</h3>
+    <p class="why">「還可以做的事」兩欄排三張，最後一張落單。</p>
+    <div class="screen"><div class="frame">
+      <div class="nav"><b>聽伴</b><span>首頁</span><span>問卷</span><span class="on">紀錄</span><span>了解</span></div>
+      <div class="band lead"><div class="in w40"><div class="score">12<small style="font-size:28px">分</small></div><div class="level">輕到中度</div><div class="scale"><span class="a"></span><span class="b"></span><span class="c"></span></div></div></div>
+      <div class="band white" style="text-align:center"><div class="in w40"><div class="h">這代表什麼</div><p style="margin:0 0 18px">聽力問題已經慢慢影響您的社交活動與情緒，例如與家人因聽不清楚而起爭執、在吵雜場合感到窘迫而退縮。</p><div class="card soft" style="text-align:left"><span class="ic"></span><span class="t"><strong>戴上助聽器，差多少？</strong><small>沒戴 12 分 → 有戴 6 分</small></span><span class="ar">›</span></div></div></div>
+      <div class="band dark"><div class="in w40"><div style="color:#ccc">建議您下一步</div><div class="h">配戴助聽器之後</div><span class="btn">記下開始配戴的日期</span></div></div>
+      <div class="band white"><div class="in w40"><div class="h">還可以做的事</div><div class="g2"><div class="card"><span class="ic"></span><span class="t"><strong>印聽力報告</strong></span><span class="ar">›</span></div><div class="card"><span class="ic"></span><span class="t"><strong>分享給家人</strong></span><span class="ar">›</span></div><div class="card"><span class="ic"></span><span class="t"><strong>看紀錄與趨勢</strong></span><span class="ar">›</span></div></div></div></div>
+      <footer class="mock">頁尾</footer>
+    </div></div>
+  </div>
+  <div class="opt">
+    <h3>A 全部變寬</h3>
+    <p class="why">「這代表什麼」一行變得很長（約 60 個字），長輩讀到行尾再找下一行開頭比較吃力。</p>
+    <div class="screen"><div class="frame">
+      <div class="nav"><b>聽伴</b><span>首頁</span><span>問卷</span><span class="on">紀錄</span><span>了解</span></div>
+      <div class="band lead"><div class="in w68"><div class="score">12<small style="font-size:28px">分</small></div><div class="level">輕到中度</div><div class="scale" style="max-width:1000px"><span class="a"></span><span class="b"></span><span class="c"></span></div></div></div>
+      <div class="band white" style="text-align:center"><div class="in w68"><div class="h">這代表什麼</div><p style="margin:0 0 18px">聽力問題已經慢慢影響您的社交活動與情緒，例如與家人因聽不清楚而起爭執、在吵雜場合感到窘迫而退縮。</p><div class="card soft" style="text-align:left"><span class="ic"></span><span class="t"><strong>戴上助聽器，差多少？</strong><small>沒戴 12 分 → 有戴 6 分</small></span><span class="ar">›</span></div></div></div>
+      <div class="band dark"><div class="in w68"><div style="color:#ccc">建議您下一步</div><div class="h">配戴助聽器之後</div><span class="btn">記下開始配戴的日期</span></div></div>
+      <div class="band white"><div class="in w68"><div class="h">還可以做的事</div><div class="g3"><div class="card"><span class="ic"></span><span class="t"><strong>印聽力報告</strong></span><span class="ar">›</span></div><div class="card"><span class="ic"></span><span class="t"><strong>分享給家人</strong></span><span class="ar">›</span></div><div class="card"><span class="ic"></span><span class="t"><strong>看紀錄與趨勢</strong></span><span class="ar">›</span></div></div></div></div>
+      <footer class="mock">頁尾</footer>
+    </div></div>
+  </div>
+  <div class="opt pick">
+    <h3>B 版面變寬、長文字不變寬</h3>
+    <p class="why">卡片三張一排、不再落單；分數和說明文字留在中間 40rem，好讀。</p>
+    <div class="screen"><div class="frame">
+      <div class="nav"><b>聽伴</b><span>首頁</span><span>問卷</span><span class="on">紀錄</span><span>了解</span></div>
+      <div class="band lead"><div class="in w68"><div class="score">12<small style="font-size:28px">分</small></div><div class="level">輕到中度</div><div class="scale"><span class="a"></span><span class="b"></span><span class="c"></span></div></div></div>
+      <div class="band white" style="text-align:center"><div class="in w68"><div class="h">這代表什麼</div><p class="text40" style="margin-bottom:18px">聽力問題已經慢慢影響您的社交活動與情緒，例如與家人因聽不清楚而起爭執、在吵雜場合感到窘迫而退縮。</p><div class="card soft text40" style="text-align:left"><span class="ic"></span><span class="t"><strong>戴上助聽器，差多少？</strong><small>沒戴 12 分 → 有戴 6 分</small></span><span class="ar">›</span></div></div></div>
+      <div class="band dark"><div class="in w68"><div style="color:#ccc">建議您下一步</div><div class="h">配戴助聽器之後</div><span class="btn">記下開始配戴的日期</span></div></div>
+      <div class="band white"><div class="in w68"><div class="h">還可以做的事</div><div class="g3"><div class="card"><span class="ic"></span><span class="t"><strong>印聽力報告</strong></span><span class="ar">›</span></div><div class="card"><span class="ic"></span><span class="t"><strong>分享給家人</strong></span><span class="ar">›</span></div><div class="card"><span class="ic"></span><span class="t"><strong>看紀錄與趨勢</strong></span><span class="ar">›</span></div></div></div></div>
+      <footer class="mock">頁尾</footer>
+    </div></div>
+  </div>
+</div>
+
+<!-- ============ 3. My hearing ============ -->
+<h2 class="page">3. 我的紀錄</h2>
+<div class="row">
+  <div class="opt">
+    <h3>現在（40rem）</h3>
+    <p class="why">趨勢圖窄，點擠在一起；歷史一筆一行。</p>
+    <div class="screen"><div class="frame">
+      <div class="nav"><b>聽伴</b><span>首頁</span><span>問卷</span><span class="on">紀錄</span><span>了解</span></div>
+      <div class="band lead"><div class="in w40"><div class="h">我的紀錄</div><div class="score">6<small style="font-size:28px">分</small></div><div class="level" style="color:var(--normal)">極輕微</div></div></div>
+      <div class="band white"><div class="in w40"><div class="chart"><strong>分數趨勢</strong><div class="bands"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="0,95 33,65 66,5 100,78" fill="none" stroke="#1f4e8c" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg></div></div></div></div>
+      <div class="band grey"><div class="in w40"><div class="h">歷史</div><div class="stack"><div class="card"><span class="t"><strong>2026/09/26</strong><small>總分 6・有戴</small></span><span class="ar">›</span></div><div class="card"><span class="t"><strong>2026/09/21</strong><small>總分 40・沒戴</small></span><span class="ar">›</span></div><div class="card"><span class="t"><strong>2026/09/11</strong><small>總分 12・沒戴</small></span><span class="ar">›</span></div><div class="card"><span class="ic"></span><span class="t"><strong>傳給家人看</strong></span><span class="ar">›</span></div></div></div></div>
+      <footer class="mock">頁尾</footer>
+    </div></div>
+  </div>
+  <div class="opt pick">
+    <h3>A、B 相同（68rem，圖撐滿、歷史兩欄）</h3>
+    <p class="why">這頁也沒有長段文字，兩案一樣。趨勢圖變寬、點拉開；歷史兩欄。</p>
+    <div class="screen"><div class="frame">
+      <div class="nav"><b>聽伴</b><span>首頁</span><span>問卷</span><span class="on">紀錄</span><span>了解</span></div>
+      <div class="band lead"><div class="in w68"><div class="h">我的紀錄</div><div class="score">6<small style="font-size:28px">分</small></div><div class="level" style="color:var(--normal)">極輕微</div></div></div>
+      <div class="band white"><div class="in w68"><div class="chart"><strong>分數趨勢</strong><div class="bands"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="0,95 33,65 66,5 100,78" fill="none" stroke="#1f4e8c" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg></div></div></div></div>
+      <div class="band grey"><div class="in w68"><div class="h">歷史</div><div class="g2"><div class="card"><span class="t"><strong>2026/09/26</strong><small>總分 6・有戴</small></span><span class="ar">›</span></div><div class="card"><span class="t"><strong>2026/09/21</strong><small>總分 40・沒戴</small></span><span class="ar">›</span></div><div class="card"><span class="t"><strong>2026/09/11</strong><small>總分 12・沒戴</small></span><span class="ar">›</span></div><div class="card"><span class="ic"></span><span class="t"><strong>傳給家人看</strong></span><span class="ar">›</span></div></div></div></div>
+      <footer class="mock">頁尾</footer>
+    </div></div>
+  </div>
+</div>
+
+<p class="note">示意圖只畫版面寬度與排列；顏色、圖示、按鈕樣式照現在的網站，這次不改。</p>
+</body>
+</html>

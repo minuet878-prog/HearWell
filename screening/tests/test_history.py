@@ -1058,7 +1058,9 @@ class MyRecordsTidyT364Tests(TestCase):
         self._submit_one_of_each()
         note = "整體平均 0 到 10 分，分數越高，代表您回報的聆聽能力越好。"
         main = self._main("ssq12-tw")
-        self.assertRegex(main, rf'歷史</h2>\s*<p>{note}</p>\s*<a class="link-card"')
+        self.assertRegex(
+            main, rf'歷史</h2>\s*<p>{note}</p>\s*<div class="records-rows">\s*<a class="link-card"'
+        )
         for code in ("hhie-s", "hhia-s", "ioi-ha"):
             with self.subTest(code):
                 self.assertNotIn(note, self._main(code))

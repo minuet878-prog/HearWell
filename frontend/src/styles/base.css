@@ -35,6 +35,8 @@
   --color-chip-border: #d2d2d7;
   --color-input-border: #6c757d;
   --container-content: 40rem;
+  /* The Home top row's width (4 x 16.25rem + 3 x 1rem): desktop card rows and charts. */
+  --container-wide: 68rem;
   --container-form: 30rem;
   --root-font-size: 112.5%;
   --spacing-touch: 2.75rem;
