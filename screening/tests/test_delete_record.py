@@ -459,7 +459,8 @@ class DeleteNormBasisTests(TestCase):
 
     fixtures = ("questions_fixture.json",)
     TITLE = "這筆紀錄現在還不能刪除"
-    IOI_HA_ROW = "助聽器使用成效（IOI-HA） IOI-HA 常模組別：輕度至中度"
+    # As its row on 我的紀錄 (#829, the owner 2026-12-02): the questionnaire named once.
+    IOI_HA_ROW = "IOI-HA 常模組別：輕度至中度"
 
     @classmethod
     def setUpTestData(cls):

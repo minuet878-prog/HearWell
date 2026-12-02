@@ -22,13 +22,13 @@
 {% endwith %}
 {% if deletion.blocked_by %}
 <p>先刪掉下面{% if deletion.blocked_by|length == 1 %}這筆{% else %}這 {{ deletion.blocked_by|length }} 筆{% endif %}，才能刪這筆。</p>
-{# #834 (the mockup-records-manage-page's 四 A): each as a 管理紀錄 card with 刪除這筆, whose confirm page comes back here; 取消 back where this page was opened from. #}
+{# #834 (the mockup-records-manage-page's 四 A): each as a 管理紀錄 card with 刪除這筆, whose confirm page comes back here; 取消 back where this page was opened from. Its words as its row on 我的紀錄 (the owner, 2026-12-02), which names the questionnaire once. #}
 <div class="manage-rows">
 {% for ioi_ha in deletion.blocked_by %}
 {% capture name %}{{ ioi_ha.questionnaire.definition.topic }}（{{ ioi_ha.questionnaire.questionnaire_name }}）{% endcapture %}
 {% capture when %}{{ ioi_ha.created_at|date:"Y/m/d" }}{% if ioi_ha.id in blocked_same_day %} {{ ioi_ha.created_at|date:"H:i" }}{% endif %}{% endcapture %}
 <div class="manage-card">
-    <p class="manage-card-body"><strong>{{ when }}</strong> <span>{{ name }}</span> {% include ioi_ha.result.row_template with submission=ioi_ha %}</p>
+    <p class="manage-card-body"><strong>{{ when }}</strong> {% include ioi_ha.result.row_template with submission=ioi_ha %}</p>
     {% capture href %}{% url 'submission_delete' ioi_ha.id %}{{ from_blocked }}{% endcapture %}
     {% capture label %} {{ when }} 的「{{ name }}」紀錄{% endcapture %}
     {% include "screening/delete_strip.html" with href=href label=label %}

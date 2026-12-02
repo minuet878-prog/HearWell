@@ -98,7 +98,8 @@ class DeleteBlockedTests(TestCase):
                     cards(page),
                     [
                         (
-                            f"{when} 助聽器使用成效（IOI-HA） IOI-HA 常模組別：輕度至中度",
+                            # As its row on 我的紀錄 (the owner, 2026-12-02): the name once.
+                            f"{when} IOI-HA 常模組別：輕度至中度",
                             (
                                 self.delete_url(record, query),
                                 f"刪除這筆 {when} 的「助聽器使用成效（IOI-HA）」紀錄",
