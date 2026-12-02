@@ -3,6 +3,7 @@ from django.db.models import Prefetch
 from django.shortcuts import redirect, render
 from django.utils import timezone
 
+from screening.audiogram_thumbnail import thumbnail
 from screening.care_journey import first_questionnaire_url
 from screening.main_flow import get_user_state
 from screening.models import AidAndSubsidy, Answer, NormGroup, ReportComparison, shared_days
@@ -227,6 +228,10 @@ def my_hearing(request):
     )
 
 
+# The 管理紀錄 page's anchor of the audiograms' group (spec #829).
+MANAGE_AUDIOGRAMS = "manage-audiograms"
+
+
 def manage_group(questionnaire):
     """The 管理紀錄 page's anchor of this questionnaire's group (spec #829)."""
     return f"manage-{questionnaire.code.lower()}"
@@ -236,7 +241,12 @@ def manage_group(questionnaire):
 @health_data_page
 def manage(request):
     # Spec #829 (the mockup-records-manage-page's 一 A): every record of the user's own,
-    # unfolded, one group per questionnaire in 我的紀錄's tab order, each row only to delete.
+    # unfolded, the audiograms' group (#833) then one per questionnaire in 我的紀錄's tab order,
+    # each row only to delete.
+    audiograms = list(request.user.audiograms.prefetch_related("points"))
+    for audiogram in audiograms:
+        # From the points already loaded with the list, as the audiogram list: no query per card.
+        audiogram.thumbnail = thumbnail(audiogram.points.all())
     answers = Answer.objects.select_related("question")
     submissions = list(
         request.user.submissions.defined()
@@ -244,7 +254,7 @@ def manage(request):
         .prefetch_related(Prefetch("answers", queryset=answers))
         .with_scores()
     )
-    if not submissions:
+    if not submissions and not audiograms:
         return redirect("my_hearing")
     groups = []
     same_day = set()
@@ -255,5 +265,10 @@ def manage(request):
         groups.append(
             {"id": manage_group(questionnaire), "questionnaire": questionnaire, "records": records}
         )
-    context = {"groups": groups, "same_day": same_day}
+    context = {
+        "audiograms": audiograms,
+        "audiograms_group": MANAGE_AUDIOGRAMS,
+        "groups": groups,
+        "same_day": same_day,
+    }
     return render(request, "screening/records_manage.html", context)

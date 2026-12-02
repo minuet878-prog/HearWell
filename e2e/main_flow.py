@@ -2482,6 +2482,42 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
 
                 self.page.set_viewport_size({"width": 320, "height": 640})
                 self.assert_fits_a_phone_at_double_text_size("records manage")
+            with self.subTest(page="records manage audiograms"):
+                # Spec #829 acceptance 2, 22-23 (#833): the audiogram list's 管理 on the right of
+                # its 聽力圖 heading; from the 管理紀錄 page's 聽力圖 group, deleting comes back
+                # scrolled to it; with that group the page fits a 320px phone at 200% text.
+                for day in (3, 4):
+                    Audiogram.objects.create(user=self.user, tested_on=date(2026, 11, day))
+                manage = f"{self.live_server_url}/my_hearing/manage"
+                self.page.emulate_media(reduced_motion="reduce")
+                self.page.set_viewport_size({"width": 360, "height": 640})
+                self.page.goto(f"{self.live_server_url}/audiograms")
+                self.page.wait_for_load_state("load")
+                head = self.main().locator(".records-head")
+                heading = head.get_by_role("heading", name="聽力圖", exact=True).bounding_box()
+                link = head.get_by_role("link", name="管理", exact=True)
+                box = link.bounding_box()
+                self.assertGreater(box["x"], heading["x"] + heading["width"])
+                self.assertLess(
+                    abs(box["y"] + box["height"] / 2 - heading["y"] - heading["height"] / 2),
+                    heading["height"] / 2,
+                )
+                link.click()
+                expect(self.page).to_have_url(manage)
+                self.main().locator(
+                    "#manage-audiograms + .manage-rows a.delete-strip"
+                ).first.click()
+                self.main().get_by_role("button", name="確定刪除").click()
+                expect(self.page).to_have_url(f"{manage}#manage-audiograms")
+                self.page.wait_for_load_state("load")
+                self.assertGreater(self.page.evaluate("window.scrollY"), 0)
+                group = self.main().locator("#manage-audiograms").bounding_box()
+                self.assertGreaterEqual(group["y"], 0)
+                self.assertLess(group["y"], 160)
+                expect(self.page.locator(".system-message-success")).to_contain_text("的聽力圖")
+
+                self.page.set_viewport_size({"width": 320, "height": 640})
+                self.assert_fits_a_phone_at_double_text_size("records manage audiograms")
 
     # #198 (#183 batch 2 route): report -> share page -> make the link -> copy it -> the
     # family's cover -> the family's report, then the account page says the link is live.

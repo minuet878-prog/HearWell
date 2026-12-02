@@ -11,6 +11,22 @@
     <div class="band-tile-in">
         {% include "screening/bird_dialogue.html" with title="管理紀錄" %}
         <p class="tip-box">按「刪除」會先問您，確定後才刪。刪除後無法復原。</p>
+        {% if audiograms %}
+        {# #833: the audiograms on top, each as its audiogram list card without the link; its date and ears beside the thumbnail, under it when the words are large. #}
+        <h2 id="{{ audiograms_group }}" class="manage-group-title">聽力圖 <span class="manage-group-count">{{ audiograms|length }} 張</span></h2>
+        <div class="manage-rows">
+            {% for audiogram in audiograms %}
+            {% with result=audiogram.interpretation %}
+            <div class="manage-card">
+                <p class="manage-card-body items-center">{% include "screening/audiogram_thumbnail.html" %}<span class="flex flex-col gap-1"><span><strong>{{ audiogram.tested_on|date:"Y/m/d" }}</strong> {% include "screening/audiogram_source_tag.html" %}</span> {% include "screening/audiogram_ears.html" %}</span></p>
+                {% capture href %}{% url 'audiogram_delete' audiogram.id %}?from=manage{% endcapture %}
+                {% capture label %} {{ audiogram.tested_on|date:"Y/m/d" }} 的聽力圖{% endcapture %}
+                {% include "screening/delete_strip.html" with href=href label=label %}
+            </div>
+            {% endwith %}
+            {% endfor %}
+        </div>
+        {% endif %}
         {% for group in groups %}
         {% with questionnaire=group.questionnaire %}
         <h2 id="{{ group.id }}" class="manage-group-title">{{ questionnaire.definition.topic }}（{{ questionnaire.questionnaire_name }}） <span class="manage-group-count">{{ group.records|length }} 筆</span></h2>
