@@ -2434,7 +2434,10 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
                 # IOI-HA, so its delete page says to delete those first.
                 self.page.goto(f"{self.live_server_url}/submission/{hhie_s.pk}/delete")
                 expect(self.main().locator("h1")).to_have_text("這筆紀錄現在還不能刪除")
-                expect(self.main().locator("a.link-card")).to_have_count(2)
+                # Spec #829 acceptance 15 and 22 (#834): each IOI-HA a card with its 刪除這筆
+                # strip, and 取消, within the phone's width.
+                expect(self.main().locator(".manage-card .delete-strip")).to_have_count(2)
+                expect(self.main().get_by_role("link", name="取消", exact=True)).to_be_visible()
                 self.assert_fits_a_phone_at_double_text_size("delete record blocked")
                 self.assert_title_centred("delete record blocked", lines_at_least=2)
             with self.subTest(page="delete audiogram confirm"):

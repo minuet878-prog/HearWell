@@ -457,6 +457,7 @@ class DeleteNormBasisTests(TestCase):
 
     fixtures = ("questions_fixture.json",)
     TITLE = "這筆紀錄現在還不能刪除"
+    IOI_HA_ROW = "助聽器使用成效（IOI-HA） IOI-HA 常模組別：輕度至中度"
 
     @classmethod
     def setUpTestData(cls):
@@ -488,13 +489,19 @@ class DeleteNormBasisTests(TestCase):
         )
 
     def rows(self, main):
+        # #834 (spec #829 acceptance 15): each IOI-HA a 管理紀錄 card, its 刪除這筆 strip to its
+        # confirm page, which comes back here.
         rows = re.findall(
-            r'<a class="link-card" href="([^"]+)">\s*<span class="link-card-body">(.*?)</span>\s*'
-            r'<span class="link-card-arrow" aria-hidden="true">[^<]*</span>\s*</a>',
+            r'<div class="manage-card">\s*<p class="manage-card-body">(.*?)</p>\s*'
+            r'<a class="delete-strip" href="([^"]+)">',
             main,
             re.S,
         )
-        return [(href, text(body)) for href, body in rows]
+        return [(href.replace("&amp;", "&"), text(body)) for body, href in rows]
+
+    def strip(self, record):
+        query = f"?from=blocked&record={self.basis.id}"
+        return f"{reverse('submission_delete', args=[record.id])}{query}"
 
     def assert_blocked_page(self, response, *ioi_has):
         self.assertEqual(response.status_code, 200)
@@ -511,16 +518,16 @@ class DeleteNormBasisTests(TestCase):
             self.rows(page),
             [
                 (
-                    reverse("result", args=[record.id]),
-                    f"{timezone.localtime(record.created_at):%Y/%m/%d} 助聽器使用成效（IOI-HA）",
+                    self.strip(record),
+                    f"{timezone.localtime(record.created_at):%Y/%m/%d} {self.IOI_HA_ROW}",
                 )
                 for record in ioi_has
             ],
         )
-        # No delete and no other button.
+        # No delete of this record; its one button is #834's 取消.
         self.assertNotIn("確定刪除", page)
         self.assertNotIn("<form", page)
-        self.assertNotIn('class="btn', page)
+        self.assertEqual(re.findall(r'class="btn[^>]*>([^<]*)<', page), ["取消"])
         return page
 
     def assert_kept(self, *ioi_has):
@@ -548,12 +555,9 @@ class DeleteNormBasisTests(TestCase):
         self.assertEqual(
             self.rows(page),
             [
-                (reverse("result", args=[morning.id]), "2026/11/30 09:00 助聽器使用成效（IOI-HA）"),
-                (
-                    reverse("result", args=[afternoon.id]),
-                    "2026/11/30 14:05 助聽器使用成效（IOI-HA）",
-                ),
-                (reverse("result", args=[other_day.id]), "2026/12/01 助聽器使用成效（IOI-HA）"),
+                (self.strip(morning), f"2026/11/30 09:00 {self.IOI_HA_ROW}"),
+                (self.strip(afternoon), f"2026/11/30 14:05 {self.IOI_HA_ROW}"),
+                (self.strip(other_day), f"2026/12/01 {self.IOI_HA_ROW}"),
             ],
         )
 

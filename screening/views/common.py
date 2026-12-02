@@ -5,11 +5,12 @@ from django.contrib.auth.views import redirect_to_login
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils.cache import add_never_cache_headers
-from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from screening import oidc
+from screening.models import Submission
 
 # Spec #741's 實作中本人補充 (2026-11-21): the record whose answers this session has just sent,
 # from the answer page (the API) or the web form, taken by the next result page opened. Only that
@@ -33,10 +34,32 @@ def _back_to_manage(request, group):
     return f"{url}#{group}" if group else url
 
 
+def _back_to_blocked(request, group):
+    # #834: back to the 還不能刪除 page of record= (the user's own offered record, else the
+    # default), opened from where back= says.
+    record = request.GET.get("record", "")
+    if not (record.isascii() and record.isdecimal()):
+        return None
+    original = Submission.objects.defined().filter(pk=record, user=request.user).first()
+    if original is None:
+        return None
+    url = reverse("submission_delete", args=[original.id])
+    return f"{url}?from=manage" if request.GET.get("back") == "manage" else url
+
+
 # Spec #829: a delete confirm page's from= (where it was opened) and where its 取消 and a
 # deletion go back to. Only these values count; the address is built here, never taken from the
 # request (open redirect guard).
-DELETE_ORIGINS = {"manage": _back_to_manage}
+DELETE_ORIGINS = {"manage": _back_to_manage, "blocked": _back_to_blocked}
+
+
+def from_blocked(request, submission):
+    """The query a blocking IOI-HA's 刪除這筆 carries on submission's 還不能刪除 page (#834): its
+    confirm page comes back here, to this page opened from where it was."""
+    query = {"from": "blocked", "record": submission.id}
+    if request.GET.get("from") == "manage":
+        query["back"] = "manage"
+    return f"?{urlencode(query)}"
 
 
 def delete_origin(request, group):
