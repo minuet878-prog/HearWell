@@ -18,6 +18,7 @@ from django.utils import timezone
 from screening.models import Answer, NormGroup, Questionnaire, ReportShare, Submission, User
 from screening.questionnaires import hhie_s, ioi_ha, sadl, ssq12_tw
 from screening.tests.helpers import consented_user, submission_with_answers
+from screening.views.common import JUST_SAVED
 
 MILD = (4, 4, 2, 0, 0, 0, 0, 0, 0, 2)  # 12 points: 輕到中度
 
@@ -118,6 +119,17 @@ class DeleteRecordTests(TestCase):
                 self.assertIn("link-card-danger", last)
                 self.assertIn(f'href="{reverse("submission_delete", args=[record.id])}"', last)
                 self.assertIn('<span class="link-card-title">刪除這筆紀錄</span>', last)
+
+    def test_the_result_page_just_after_answering_has_the_delete_row_too(self):
+        record = self.record(2026, 11, 28, 10, 0)
+        session = self.client.session
+        session[JUST_SAVED] = record.pk
+        session.save()
+        page = self.client.get(reverse("result", args=[record.id])).content.decode()
+        self.assertIn(f'href="{reverse("submission_delete", args=[record.id])}"', page)
+        self.assertIn('<span class="link-card-title">刪除這筆紀錄</span>', page)
+        # The page did take the just-saved path: the flag was used up.
+        self.assertNotIn(JUST_SAVED, self.client.session)
 
     def test_confirm_page_shows_which_record_and_cancel_goes_back_to_it(self):
         record = self.record(2026, 11, 28, 10, 0)
@@ -246,7 +258,7 @@ class DeleteRecordTests(TestCase):
         record = self.record(2026, 11, 28, 10, 0)
         self.client.post(reverse("submission_delete", args=[record.id]))
 
-        self.user.delete_with_data()
+        self.client.post(reverse("delete_account"), {"password": "pw-12345678"})
         self.assertFalse(User.objects.filter(pk=self.user.pk).exists())
         self.assertFalse(Submission.objects.exists())
         self.assertFalse(Answer.objects.exists())

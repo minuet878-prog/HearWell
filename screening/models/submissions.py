@@ -192,7 +192,10 @@ class Submission(models.Model):
         # comparisons it is in, or nothing. Children first, as in User.delete_with_data: Answer
         # and ReportComparison to Submission are PROTECT. False when an IOI-HA takes it as its
         # norm basis, checked again here as a tab left open may post after one was made (#799).
+        # The row is locked first, so an IOI-HA saved meanwhile in another tab waits for this
+        # to finish and cannot take it as its basis between the check and the delete.
         with transaction.atomic():
+            list(Submission.objects.select_for_update().filter(pk=self.pk))
             deletion = self.deletion()
             if deletion.blocked_by:
                 return False
