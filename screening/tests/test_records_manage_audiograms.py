@@ -24,6 +24,7 @@ title = test_delete_record.title
 taken = test_delete_record.taken
 strips = test_records_manage.strips
 groups = test_records_manage.groups
+cancel = test_records_manage.cancel
 MANAGE = test_records_manage.MANAGE
 GROUP = f"{MANAGE}#manage-audiograms"
 # Spec user story 12: the 管理紀錄 page as opened from the audiogram list's 管理.
@@ -64,11 +65,6 @@ class RecordsManageAudiogramTests(TestCase):
     def delete_url(self, audiogram, origin="manage"):
         url = reverse("audiogram_delete", args=[audiogram.id])
         return f"{url}?from={origin}" if origin else url
-
-    def cancel(self, response):
-        return re.search(
-            r'<a class="btn btn-outline-primary btn-lg" href="([^"]+)">取消</a>', main(response)
-        ).group(1)
 
     def cards(self, page):
         return re.findall(r'<div class="manage-card">(.*?)</div>', page, re.S)
@@ -116,6 +112,18 @@ class RecordsManageAudiogramTests(TestCase):
         self.assertIn('<span class="source-tag">自我測試</span>', cards[0])
         self.assertNotIn("source-tag", cards[1])
 
+    def test_more_than_three_audiograms_are_all_unfolded(self):
+        audiograms = [self.audiogram(date(2026, month, 1)) for month in range(1, 6)]
+        page = main(self.client.get(MANAGE))
+        self.assertEqual(groups(page), [("manage-audiograms", "聽力圖 5 張")])
+        # All five as strips, newest first, none under a fold as on the audiogram list.
+        self.assertEqual(
+            [href for href, _ in strips(page)],
+            [self.delete_url(audiogram) for audiogram in reversed(audiograms)],
+        )
+        self.assertNotIn("<details", page)
+        self.assertNotIn("看以前的", page)
+
     def test_no_audiogram_group_without_audiograms(self):
         self.hhie(2026, 11, 28, 10, 0)
         page = main(self.client.get(MANAGE))
@@ -147,7 +155,7 @@ class RecordsManageAudiogramTests(TestCase):
         kept = self.audiogram(date(2026, 10, 5))
         gone = self.audiogram(date(2025, 9, 12))
 
-        self.assertEqual(self.cancel(self.client.get(self.delete_url(gone))), GROUP)
+        self.assertEqual(cancel(self.client.get(self.delete_url(gone))), GROUP)
         self.assertTrue(Audiogram.objects.filter(pk=gone.pk).exists())
 
         response = self.client.post(self.delete_url(gone))
@@ -190,7 +198,7 @@ class RecordsManageAudiogramTests(TestCase):
         audiogram = self.audiogram(date(2026, 10, 5))
         url = self.delete_url(audiogram, origin=None)
         self.assertEqual(
-            self.cancel(self.client.get(url)), reverse("audiogram_detail", args=[audiogram.id])
+            cancel(self.client.get(url)), reverse("audiogram_detail", args=[audiogram.id])
         )
         self.assertRedirects(
             self.client.post(url), reverse("audiogram_list"), fetch_redirect_response=False
@@ -204,7 +212,7 @@ class RecordsManageAudiogramTests(TestCase):
                 audiogram = self.audiogram(date(2026, 10, 5))
                 url = f"{reverse('audiogram_delete', args=[audiogram.id])}?from={origin}"
                 self.assertEqual(
-                    self.cancel(self.client.get(url)),
+                    cancel(self.client.get(url)),
                     reverse("audiogram_detail", args=[audiogram.id]),
                 )
                 self.assertRedirects(
@@ -222,7 +230,7 @@ class RecordsManageAudiogramTests(TestCase):
             with self.subTest(query):
                 url = f"{reverse('audiogram_delete', args=[audiogram.id])}?{query}"
                 self.assertEqual(
-                    self.cancel(self.client.get(url)),
+                    cancel(self.client.get(url)),
                     reverse("audiogram_detail", args=[audiogram.id]),
                 )
         self.assertRedirects(
@@ -254,14 +262,14 @@ class RecordsManageAudiogramTests(TestCase):
         )
         group = f"{FROM_AUDIOGRAMS}#manage-audiograms"
         url = self.delete_url(gone, "manage-audiograms")
-        self.assertEqual(self.cancel(self.client.get(url)), group)
+        self.assertEqual(cancel(self.client.get(url)), group)
         response = self.client.post(url, follow=True)
         self.assertEqual(response.redirect_chain, [(group, 302)])
         self.assertEqual(done(main(response)), reverse("audiogram_list"))
 
         hhie_url = f"{reverse('submission_delete', args=[hhie.id])}?from=manage-audiograms"
         hhie_group = f"{FROM_AUDIOGRAMS}#manage-hhie-s"
-        self.assertEqual(self.cancel(self.client.get(hhie_url)), hhie_group)
+        self.assertEqual(cancel(self.client.get(hhie_url)), hhie_group)
         self.assertRedirects(self.client.post(hhie_url), hhie_group, fetch_redirect_response=False)
 
     def test_from_the_audiogram_side_the_blocked_page_keeps_that_side(self):
@@ -274,13 +282,13 @@ class RecordsManageAudiogramTests(TestCase):
         blocked = f"{reverse('submission_delete', args=[basis.id])}?from=manage-audiograms"
         response = self.client.get(blocked)
         self.assertEqual(title(response), "這筆紀錄現在還不能刪除")
-        self.assertEqual(self.cancel(response), f"{FROM_AUDIOGRAMS}#manage-hhie-s")
+        self.assertEqual(cancel(response), f"{FROM_AUDIOGRAMS}#manage-hhie-s")
         ioi_url = (
             f"{reverse('submission_delete', args=[ioi.id])}"
             f"?from=blocked&record={basis.id}&back=manage-audiograms"
         )
         self.assertEqual([href for href, _ in strips(main(response))], [ioi_url])
-        self.assertEqual(self.cancel(self.client.get(ioi_url)), blocked)
+        self.assertEqual(cancel(self.client.get(ioi_url)), blocked)
         self.assertRedirects(self.client.post(ioi_url), blocked, fetch_redirect_response=False)
 
     # Spec acceptance 20

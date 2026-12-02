@@ -33,7 +33,9 @@ def safe_next(request):
 # (from=audiograms) sends 完成 back there; its confirm pages carry that side as
 # from=manage-audiograms, and come back to the page opened that way.
 MANAGE_FROM_AUDIOGRAMS = "audiograms"
-MANAGE_ORIGINS = {"manage": "", "manage-audiograms": f"?from={MANAGE_FROM_AUDIOGRAMS}"}
+FROM_MANAGE = "manage"
+FROM_MANAGE_AUDIOGRAMS = "manage-audiograms"
+MANAGE_ORIGINS = {FROM_MANAGE: "", FROM_MANAGE_AUDIOGRAMS: f"?from={MANAGE_FROM_AUDIOGRAMS}"}
 
 
 def _back_to_manage(request, group):
@@ -59,8 +61,8 @@ def _back_to_blocked(request, group):
 # deletion go back to. Only these values count; the address is built here, never taken from the
 # request (open redirect guard).
 DELETE_ORIGINS = {
-    "manage": _back_to_manage,
-    "manage-audiograms": _back_to_manage,
+    FROM_MANAGE: _back_to_manage,
+    FROM_MANAGE_AUDIOGRAMS: _back_to_manage,
     "blocked": _back_to_blocked,
 }
 # An audiogram's confirm page is opened only from the 管理紀錄 page (or its own page).

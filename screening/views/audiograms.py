@@ -38,6 +38,7 @@ from screening.models import (
 )
 from screening.views.common import (
     AUDIOGRAM_DELETE_ORIGINS,
+    MANAGE_FROM_AUDIOGRAMS,
     RECENT_SHOWN,
     delete_origin,
     health_data_page,
@@ -66,6 +67,7 @@ def audiogram_list(request):
             "recent": audiograms[:RECENT_SHOWN],
             "older": older_fold(audiograms, lambda a: a.tested_on, "張"),
             "banana_audiogram": newest if has_air_marks else None,
+            "manage_url": f"{reverse('records_manage')}?from={MANAGE_FROM_AUDIOGRAMS}",
         },
     )
 

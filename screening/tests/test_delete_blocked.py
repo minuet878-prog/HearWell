@@ -20,6 +20,7 @@ text = test_delete_record.text
 title = test_delete_record.title
 taken = test_delete_record.taken
 strips = test_records_manage.strips
+cancel = test_records_manage.cancel
 
 BLOCKED = "這筆紀錄現在還不能刪除"
 MANAGE = "/my_hearing/manage"
@@ -34,12 +35,6 @@ def cards(page):
         re.S,
     )
     return [(text(body), strips(strip)[0]) for body, strip in found]
-
-
-def cancel(response):
-    return re.search(
-        r'<a class="btn btn-outline-primary btn-lg" href="([^"]+)">取消</a>', main(response)
-    ).group(1)
 
 
 class DeleteBlockedTests(TestCase):
@@ -209,9 +204,14 @@ class DeleteBlockedTests(TestCase):
         self.assertTrue(Submission.objects.filter(pk=theirs.pk).exists())
 
     def test_back_other_than_manage_goes_to_the_blocked_page_as_opened_from_its_result(self):
-        ioi = self.ioi(2026, 11, 2, 9, 0)
         for back in ("blocked", "https://evil.example/", "//evil.example", "MANAGE"):
             with self.subTest(back):
+                ioi = self.ioi(2026, 11, 2, 9, 0)
                 query = f"{self.from_blocked(self.basis)}&back={back}"
                 response = self.client.get(self.delete_url(ioi, query))
                 self.assertEqual(cancel(response), self.delete_url(self.basis))
+                # Deleting it goes to the same page (spec acceptance 12).
+                response = self.client.post(self.delete_url(ioi, query))
+                self.assertRedirects(
+                    response, self.delete_url(self.basis), fetch_redirect_response=False
+                )

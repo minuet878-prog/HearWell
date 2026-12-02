@@ -20,6 +20,8 @@ from screening.scoring import (
     compare_to_norm,
 )
 from screening.views.common import (
+    FROM_MANAGE,
+    FROM_MANAGE_AUDIOGRAMS,
     MANAGE_FROM_AUDIOGRAMS,
     RECENT_SHOWN,
     health_data_page,
@@ -276,7 +278,7 @@ def manage(request):
     from_audiograms = request.GET.get("from") == MANAGE_FROM_AUDIOGRAMS
     context = {
         "done": reverse("audiogram_list" if from_audiograms else "my_hearing"),
-        "delete_from": "manage-audiograms" if from_audiograms else "manage",
+        "delete_from": FROM_MANAGE_AUDIOGRAMS if from_audiograms else FROM_MANAGE,
         "audiograms": audiograms,
         "audiograms_group": MANAGE_AUDIOGRAMS,
         "groups": groups,

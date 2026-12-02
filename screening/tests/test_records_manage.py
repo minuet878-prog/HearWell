@@ -13,7 +13,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from screening.models import Answer, NormGroup, Submission, User
-from screening.questionnaires import hhie_s, ioi_ha, ssq12_tw
+from screening.questionnaires import hhie_s, ioi_ha, sadl, ssq12_tw
 from screening.tests import test_delete_record
 from screening.tests.helpers import consented_user, submission_with_answers
 
@@ -35,6 +35,13 @@ def strips(page):
             r'<a class="delete-strip" href="([^"]+)">(.*?)</a>', page, re.S
         )
     ]
+
+
+def cancel(response):
+    """A delete confirm page's 取消 href."""
+    return re.search(
+        r'<a class="btn btn-outline-primary btn-lg" href="([^"]+)">取消</a>', main(response)
+    ).group(1)
 
 
 def groups(page):
@@ -67,14 +74,13 @@ class RecordsManageQuestionnaireTests(TestCase):
         )
         return taken(record, *moment)
 
+    def sadl(self, *moment):
+        record = submission_with_answers(self.user, sadl.CODE, (4,) * 15, wearing_hearing_aid=True)
+        return taken(record, *moment)
+
     def delete_url(self, record, origin="manage"):
         url = reverse("submission_delete", args=[record.id])
         return f"{url}?from={origin}" if origin else url
-
-    def cancel(self, response):
-        return re.search(
-            r'<a class="btn btn-outline-primary btn-lg" href="([^"]+)">取消</a>', main(response)
-        ).group(1)
 
     # Acceptance 1
 
@@ -86,6 +92,8 @@ class RecordsManageQuestionnaireTests(TestCase):
             with self.subTest(url):
                 page = main(self.client.get(url))
                 head = re.search(r'<div class="records-head">(.*?)</div>', page, re.S).group(1)
+                # 管理 beside the 歷史 heading, in the same records-head.
+                self.assertIn('<h2 id="records-title" class="h4">歷史</h2>', head)
                 self.assertIn(f'<a class="inline-link" href="{MANAGE}">管理</a>', head)
                 self.assertNotIn(">完成<", head)
                 self.assertNotIn("先問您", page)
@@ -188,7 +196,7 @@ class RecordsManageQuestionnaireTests(TestCase):
         self.ioi(2026, 11, 2, 10, 0)
         back = f"{MANAGE}#manage-hhie-s"
 
-        self.assertEqual(self.cancel(self.client.get(self.delete_url(record))), back)
+        self.assertEqual(cancel(self.client.get(self.delete_url(record))), back)
         self.assertTrue(Submission.objects.filter(pk=record.pk).exists())
 
         response = self.client.post(self.delete_url(record))
@@ -246,7 +254,7 @@ class RecordsManageQuestionnaireTests(TestCase):
         kept = self.hhie(2026, 11, 28, 10, 0)
         record = self.hhie(2026, 5, 20, 10, 0)
         self.assertEqual(
-            self.cancel(self.client.get(self.delete_url(record, origin=None))),
+            cancel(self.client.get(self.delete_url(record, origin=None))),
             reverse("result", args=[record.id]),
         )
         response = self.client.post(self.delete_url(record, origin=None))
@@ -264,9 +272,7 @@ class RecordsManageQuestionnaireTests(TestCase):
             with self.subTest(origin):
                 record = self.hhie(2026, 5, 20, 10, 0)
                 url = f"{reverse('submission_delete', args=[record.id])}?from={origin}"
-                self.assertEqual(
-                    self.cancel(self.client.get(url)), reverse("result", args=[record.id])
-                )
+                self.assertEqual(cancel(self.client.get(url)), reverse("result", args=[record.id]))
                 response = self.client.post(url)
                 self.assertRedirects(response, tab, fetch_redirect_response=False)
 
@@ -315,11 +321,14 @@ class RecordsManageQuestionnaireTests(TestCase):
     def test_as_many_queries_for_two_records_as_for_more(self):
         self.hhie(2026, 11, 28, 10, 0)
         self.ioi(2026, 11, 2, 10, 0)
+        # SADL: the only one whose score reads each answer (the answers' prefetch).
+        self.sadl(2026, 11, 3, 10, 0)
         with CaptureQueriesContext(connection) as two:
             self.client.get(MANAGE)
         for day in range(1, 9):
             self.hhie(2024, 1, day, 10, 0)
             self.ioi(2024, 2, day, 10, 0)
+            self.sadl(2024, 3, day, 10, 0)
         with CaptureQueriesContext(connection) as more:
             self.client.get(MANAGE)
         self.assertEqual(len(more), len(two))

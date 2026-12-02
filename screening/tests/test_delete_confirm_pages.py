@@ -18,10 +18,6 @@ MILD = (4, 4, 2, 0, 0, 0, 0, 0, 0, 2)
 CONFIRM = '<div class="narrow-form delete-confirm">'
 
 
-def text(html):
-    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html)).strip()
-
-
 def main(response):
     page = response.content.decode()
     return page[page.index("<main") : page.index("</main>")]

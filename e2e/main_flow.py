@@ -2455,6 +2455,7 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
                 expect(self.main().locator(".manage-card .delete-strip")).to_have_count(2)
                 expect(self.main().get_by_role("link", name="取消", exact=True)).to_be_visible()
                 self.assert_fits_a_phone_at_double_text_size("delete record blocked")
+                self.assert_strips_under_card_words("delete record blocked")
                 self.assert_title_centred("delete record blocked", lines_at_least=2)
             with self.subTest(page="delete audiogram confirm"):
                 # Spec #829 acceptance 13 and 22 (#832): the audiogram's confirm page as the
@@ -2504,8 +2505,9 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
                 self.assert_strips_under_card_words("records manage")
             with self.subTest(page="records manage audiograms"):
                 # Spec #829 acceptance 2, 22-23 (#833): the audiogram list's 管理 on the right of
-                # its 聽力圖 heading; from the 管理紀錄 page's 聽力圖 group, deleting comes back
-                # scrolled to it; with that group the page fits a 320px phone at 200% text.
+                # its 聽力圖 heading; from the 管理紀錄 page's 聽力圖 group, 取消 and deleting
+                # come back scrolled to it; with that group the page fits a 320px phone at 200%
+                # text.
                 for day in (3, 4):
                     Audiogram.objects.create(user=self.user, tested_on=date(2026, 11, day))
                 # Spec user story 12: from the audiogram list, the page goes back there.
@@ -2525,16 +2527,22 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
                 )
                 link.click()
                 expect(self.page).to_have_url(manage)
-                self.main().locator(
-                    "#manage-audiograms + .manage-rows a.delete-strip"
-                ).first.click()
+
+                def assert_at_the_audiograms_group():
+                    expect(self.page).to_have_url(f"{manage}#manage-audiograms")
+                    self.page.wait_for_load_state("load")
+                    self.assertGreater(self.page.evaluate("window.scrollY"), 0)
+                    group = self.main().locator("#manage-audiograms").bounding_box()
+                    self.assertGreaterEqual(group["y"], 0)
+                    self.assertLess(group["y"], 160)
+
+                strip = self.main().locator("#manage-audiograms + .manage-rows a.delete-strip")
+                strip.first.click()
+                self.main().get_by_role("link", name="取消", exact=True).click()
+                assert_at_the_audiograms_group()
+                strip.first.click()
                 self.main().get_by_role("button", name="確定刪除").click()
-                expect(self.page).to_have_url(f"{manage}#manage-audiograms")
-                self.page.wait_for_load_state("load")
-                self.assertGreater(self.page.evaluate("window.scrollY"), 0)
-                group = self.main().locator("#manage-audiograms").bounding_box()
-                self.assertGreaterEqual(group["y"], 0)
-                self.assertLess(group["y"], 160)
+                assert_at_the_audiograms_group()
                 expect(self.page.locator(".system-message-success")).to_contain_text("的聽力圖")
 
                 self.page.set_viewport_size({"width": 320, "height": 640})
