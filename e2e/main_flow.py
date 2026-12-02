@@ -2408,124 +2408,42 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
                 expect(self.main().locator("a.link-card")).to_have_count(2)
                 self.assert_fits_a_phone_at_double_text_size("delete record blocked")
             with self.subTest(page="records manage"):
-                # Spec #794, the owner's 2026-12-02 addition: 管理 beside 歷史 (blue, >= touch),
-                # 刪除 beside each record at 100% (even inside the fold on a 360px phone, natural
-                # width on desktop), under each record at 200%, with folded pairs spaced apart;
-                # deleting from inside the fold returns to 管理, and 完成 leaves it.
+                # Spec #829 acceptance 22-23 (#831): 歷史's 管理 opens the 管理紀錄 page; from
+                # its 刪除這筆, 取消 and deleting both come back scrolled to the HHIE-S group,
+                # and the page fits a 320px phone at 200% text.
                 hhie_old1 = self.record("hhie-s", 2, False, (2026, 8, 1, 10, 0))
-                self.record("hhie-s", 2, False, (2026, 7, 1, 10, 0))
-
-                def css(loc, prop):
-                    return loc.evaluate("(el, p) => getComputedStyle(el)[p]", prop)
-
-                def assert_red_frame(btn):
-                    self.assertEqual(css(btn, "borderTopWidth"), "2px")
-                    self.assertEqual(css(btn, "borderTopStyle"), "solid")
-                    self.assertEqual(css(btn, "borderTopColor"), "rgb(143, 42, 18)")
-                    self.assertEqual(css(btn, "backgroundColor"), "rgb(255, 255, 255)")
-                    self.assertEqual(css(btn, "color"), "rgb(143, 42, 18)")
-
+                manage = f"{self.live_server_url}/my_hearing/manage"
                 # Measure resting layout without #812's play-once-rise 24px offset below fold.
                 self.page.emulate_media(reduced_motion="reduce")
                 self.page.set_viewport_size({"width": 360, "height": 640})
                 self.page.goto(f"{self.live_server_url}/my_hearing?questionnaire=hhie-s")
-                title_box = self.main().locator("#records-title").bounding_box()
-                manage_link = self.main().get_by_role("link", name="管理", exact=True)
-                manage_box = manage_link.bounding_box()
-                self.assertGreaterEqual(manage_box["x"], title_box["x"] + title_box["width"])
-                self.assertEqual(css(manage_link, "color"), "rgb(0, 102, 204)")
-                self.assertGreaterEqual(manage_box["width"], 49.5)
-                self.assertGreaterEqual(manage_box["height"], 49.5)
+                self.main().get_by_role("link", name="管理", exact=True).click()
+                expect(self.page).to_have_url(manage)
+                expect(self.main().locator("h1")).to_have_text("管理紀錄")
 
-                manage_link.click()
-                expect(self.main().get_by_text("按「刪除」會先問您，確定後才刪。")).to_be_visible()
-                done_link = self.main().get_by_role("link", name="完成", exact=True)
-                done_box = done_link.bounding_box()
-                title_box = self.main().locator("#records-title").bounding_box()
-                self.assertGreaterEqual(done_box["x"], title_box["x"] + title_box["width"])
-                self.assertEqual(css(done_link, "color"), "rgb(0, 102, 204)")
-                self.assertGreaterEqual(done_box["width"], 49.5)
-                self.assertGreaterEqual(done_box["height"], 49.5)
+                def assert_at_the_hhie_s_group():
+                    expect(self.page).to_have_url(f"{manage}#manage-hhie-s")
+                    self.page.wait_for_load_state("load")
+                    self.assertGreater(self.page.evaluate("window.scrollY"), 0)
+                    group = self.main().locator("#manage-hhie-s").bounding_box()
+                    # Just under the sticky header, not the page's top.
+                    self.assertGreaterEqual(group["y"], 0)
+                    self.assertLess(group["y"], 160)
 
-                fold = (
-                    self.main().locator("details.result-details").filter(has_text="看以前的 2 筆")
+                strip = self.main().locator(
+                    f'a.delete-strip[href="/submission/{hhie_old1.pk}/delete?from=manage"]'
                 )
-                expect(fold).not_to_have_attribute("open", re.compile(".*"))
-                fold.locator("> summary").click()
-                expect(fold).to_have_attribute("open", "")
+                strip.click()
+                self.main().get_by_role("link", name="取消", exact=True).click()
+                assert_at_the_hhie_s_group()
+                strip.click()
+                self.main().get_by_role("button", name="確定刪除").click()
+                assert_at_the_hhie_s_group()
+                expect(self.page.locator(".system-message-success")).to_contain_text("已刪除")
+                expect(strip).to_have_count(0)
 
-                # 100% text on a 360px phone: 刪除 sits beside every record (top and folded),
-                # framed in 2px solid severe red on white, and folded pairs have gap and padding.
-                for selector, expected_count in (
-                    (".records-rows .records-pair", 3),
-                    (".records-fold-rows .records-pair", 2),
-                ):
-                    pairs = self.main().locator(selector).all()
-                    self.assertEqual(len(pairs), expected_count)
-                    for pair in pairs:
-                        card_box = pair.locator(".link-card").bounding_box()
-                        del_btn = pair.locator(".records-delete")
-                        del_box = del_btn.bounding_box()
-                        self.assertGreaterEqual(del_box["x"], card_box["x"] + card_box["width"])
-                        self.assertLess(del_box["y"], card_box["y"] + card_box["height"])
-                        assert_red_frame(del_btn)
-                fold_body = fold.locator(".records-fold-rows")
-                fold_body_box = fold_body.bounding_box()
-                fold_pairs = fold_body.locator(".records-pair")
-                self.assertEqual(fold_pairs.count(), 2)
-                p0, p1 = fold_pairs.nth(0).bounding_box(), fold_pairs.nth(1).bounding_box()
-                self.assertGreaterEqual(p0["x"] - fold_body_box["x"], 12)
-                self.assertGreaterEqual(p0["y"] - fold_body_box["y"], 12)
-                self.assertGreaterEqual(p1["y"] - (p0["y"] + p0["height"]), 12)
-
-                # Desktop width: 刪除 keeps its natural width instead of bloating.
-                self.page.set_viewport_size({"width": 1280, "height": 800})
-                desktop_del = (
-                    self.main().locator(".records-rows .records-delete").first.bounding_box()
-                )
-                self.assertLess(desktop_del["width"], 120)
-
-                # 320px at 200% text with the fold open: no sideways scroll, 刪除 wraps under every
-                # card, folded padding stays >= 0.75rem, and inter-record gap exceeds intra-pair.
                 self.page.set_viewport_size({"width": 320, "height": 640})
                 self.assert_fits_a_phone_at_double_text_size("records manage")
-                for selector, expected_count in (
-                    (".records-rows .records-pair", 3),
-                    (".records-fold-rows .records-pair", 2),
-                ):
-                    pairs = self.main().locator(selector).all()
-                    self.assertEqual(len(pairs), expected_count)
-                    for pair in pairs:
-                        card_box = pair.locator(".link-card").bounding_box()
-                        del_btn = pair.locator(".records-delete")
-                        del_box = del_btn.bounding_box()
-                        self.assertGreaterEqual(del_box["y"], card_box["y"] + card_box["height"])
-                        assert_red_frame(del_btn)
-                fold_body_box_200 = fold_body.bounding_box()
-                p0_card = fold_pairs.nth(0).locator(".link-card").bounding_box()
-                p0_del = fold_pairs.nth(0).locator(".records-delete").bounding_box()
-                p1_card = fold_pairs.nth(1).locator(".link-card").bounding_box()
-                self.assertGreaterEqual(p0_card["x"] - fold_body_box_200["x"], 24)
-                self.assertGreaterEqual(p0_card["y"] - fold_body_box_200["y"], 24)
-                intra_gap = p0_del["y"] - (p0_card["y"] + p0_card["height"])
-                inter_gap = p1_card["y"] - (p0_del["y"] + p0_del["height"])
-                self.assertGreater(inter_gap, intra_gap)
-
-                # Delete one record from inside the fold -> back to 管理, then 完成 leaves it.
-                self.main().locator(
-                    f'a.records-delete[href="/submission/{hhie_old1.pk}/delete?from=records"]'
-                ).click()
-                self.main().get_by_role("button", name="確定刪除").click()
-                expect(self.page).to_have_url(
-                    f"{self.live_server_url}/my_hearing?questionnaire=hhie-s&manage=1"
-                )
-                expect(self.page.locator(".system-message-success")).to_contain_text("已刪除")
-                self.main().get_by_role("link", name="完成", exact=True).click()
-                expect(self.page).to_have_url(
-                    f"{self.live_server_url}/my_hearing?questionnaire=hhie-s"
-                )
-                expect(self.main().get_by_role("link", name="管理", exact=True)).to_be_visible()
-                expect(self.main().locator("a.records-delete")).to_have_count(0)
 
     # #198 (#183 batch 2 route): report -> share page -> make the link -> copy it -> the
     # family's cover -> the family's report, then the account page says the link is live.

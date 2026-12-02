@@ -28,6 +28,24 @@ def safe_next(request):
     return ""
 
 
+def _back_to_manage(request, group):
+    url = reverse("records_manage")
+    return f"{url}#{group}" if group else url
+
+
+# Spec #829: a delete confirm page's from= (where it was opened) and where its 取消 and a
+# deletion go back to. Only these values count; the address is built here, never taken from the
+# request (open redirect guard).
+DELETE_ORIGINS = {"manage": _back_to_manage}
+
+
+def delete_origin(request, group):
+    """Where a delete confirm page goes back to by its from=, or None for the page's own default.
+    group: the 管理紀錄 page's anchor of the record's group; None when that group is gone."""
+    back = DELETE_ORIGINS.get(request.GET.get("from"))
+    return back(request, group) if back else None
+
+
 def form_address(view):
     """A form's address, not a page: signed in and POST only (in place of login_required and
     require_http_methods). The login and consent page send on to the page the form was on (its

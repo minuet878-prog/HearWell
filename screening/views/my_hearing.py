@@ -213,8 +213,6 @@ def my_hearing(request):
                 else None
             ),
             "same_day": same_day,
-            # Spec #794 (the owner's 2026-12-02 pick): 歷史's 管理, a red-framed 刪除 per record.
-            "manage": request.GET.get("manage") == "1",
             "questionnaires": questionnaires,
             "current": current,
             "user_state": user_state,
@@ -227,3 +225,35 @@ def my_hearing(request):
             "trend_chart": trend_chart,
         },
     )
+
+
+def manage_group(questionnaire):
+    """The 管理紀錄 page's anchor of this questionnaire's group (spec #829)."""
+    return f"manage-{questionnaire.code.lower()}"
+
+
+@login_required
+@health_data_page
+def manage(request):
+    # Spec #829 (the mockup-records-manage-page's 一 A): every record of the user's own,
+    # unfolded, one group per questionnaire in 我的紀錄's tab order, each row only to delete.
+    answers = Answer.objects.select_related("question")
+    submissions = list(
+        request.user.submissions.defined()
+        .select_related("questionnaire")
+        .prefetch_related(Prefetch("answers", queryset=answers))
+        .with_scores()
+    )
+    if not submissions:
+        return redirect("my_hearing")
+    groups = []
+    same_day = set()
+    for questionnaire in sorted({s.questionnaire for s in submissions}, key=lambda q: q.id):
+        records = [s for s in submissions if s.questionnaire_id == questionnaire.id]
+        days = shared_days(s.created_at for s in records)
+        same_day |= {s.id for s in records if timezone.localdate(s.created_at) in days}
+        groups.append(
+            {"id": manage_group(questionnaire), "questionnaire": questionnaire, "records": records}
+        )
+    context = {"groups": groups, "same_day": same_day}
+    return render(request, "screening/records_manage.html", context)
