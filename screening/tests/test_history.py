@@ -1058,8 +1058,11 @@ class MyRecordsTidyT364Tests(TestCase):
         self._submit_one_of_each()
         note = "整體平均 0 到 10 分，分數越高，代表您回報的聆聽能力越好。"
         main = self._main("ssq12-tw")
+        # Spec #794: 管理 sits beside 歷史 (the owner's 2026-12-02 pick), the note under both.
         self.assertRegex(
-            main, rf'歷史</h2>\s*<p>{note}</p>\s*<div class="records-rows">\s*<a class="link-card"'
+            main,
+            rf"歷史</h2>\s*<a [^>]*>管理</a>\s*</div>\s*<p>{note}</p>\s*"
+            rf'<div class="records-rows">\s*<a class="link-card"',
         )
         for code in ("hhie-s", "hhia-s", "ioi-ha"):
             with self.subTest(code):
