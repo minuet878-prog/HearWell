@@ -799,6 +799,12 @@
     color: var(--color-heading);
   }
 
+  /* #832 (spec #829 acceptance 14): the delete confirm pages' title, each line centred; the
+     site's other bird titles keep theirs. */
+  .delete-confirm .bird-title {
+    text-align: center;
+  }
+
   .tip-box > :last-child {
     margin-bottom: 0;
   }

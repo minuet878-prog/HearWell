@@ -13,8 +13,9 @@ const LIMIT = 80 * 1024;
 // scroll-linked glow, press feedback and entrance motion; it added 536 bytes on top of main
 // (28,545 -> 29,081), so the budget is cut to exactly that. Spec #794 (the owner, 2026-12-02)
 // added 164 bytes for the red delete row, red-framed delete button and 我的紀錄 管理 layout
-// (29,081 -> 29,245), so the budget moves to that exact size.
-const CSS_BUDGET = 29_245;
+// (29,081 -> 29,245), so the budget moves to that exact size. #832 (spec #829) added 17 bytes
+// to centre the delete confirm pages' titles (29,245 -> 29,262).
+const CSS_BUDGET = 29_262;
 // Until #181 every page also loaded Google Fonts' Noto Sans TC stylesheet, 20,405 bytes measured
 // the same way; its @font-face rules now ship inside site.css (ADR 0014).
 const FONT_CSS_LIMIT = 20_405;

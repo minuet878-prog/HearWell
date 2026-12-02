@@ -191,7 +191,7 @@ class DeleteRecordTests(TestCase):
     def test_confirm_page_shows_which_record_and_cancel_goes_back_to_it(self):
         record = self.record(2026, 11, 28, 10, 0)
         page = main(self.client.get(reverse("submission_delete", args=[record.id])))
-        self.assertIn('<div class="narrow-form">', page)
+        self.assertIn('<div class="narrow-form delete-confirm">', page)
         box = re.search(r'<div class="record-card">(.*?)</div>', page, re.S).group(1)
         self.assertEqual(
             text(box), "聽力對生活的影響（HHIE-S） 2026/11/28 總分：12 助聽器：沒戴 輕度到中度影響"
@@ -544,7 +544,7 @@ class DeleteNormBasisTests(TestCase):
         afternoon = self.ioi_ha(2026, 11, 30, 14, 5)
         other_day = self.ioi_ha(2026, 12, 1, 10, 0)
         page = main(self.client.get(self.url))
-        self.assertIn('<div class="narrow-form">', page)
+        self.assertIn('<div class="narrow-form delete-confirm">', page)
         self.assertEqual(
             self.rows(page),
             [

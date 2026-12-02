@@ -20,7 +20,6 @@ LEADS = {
     "audiogram_import": "用 iPhone 做過聽力測試嗎？",
     "audiogram_import_preview": "存起來之前，先看一眼。",
     "audiogram_compare": "看看前後有沒有變化。",
-    "audiogram_delete": "刪除之前，請再確認一次。",
     "audiogram_speech_banana": "看看哪些說話的聲音聽得到。",
     "share_report": "讓家人也知道您的聽力狀況。",
     "shared_cover": "您好，這是聽伴。",
