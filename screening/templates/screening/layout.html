@@ -42,9 +42,14 @@
         }, 3000);
     </script>
     {# The owner's 2026-11-28 pick (G1, ADR 0087): the glow is first drawn where the page before left it, so page-glow.js slides it from there to this page's tab. #}
+    {# #822 (spec #812 D5): arriving from a tab pressed on the page before (switch-slide.js), this page takes part in the fade too, marked before its first paint. "hearwell:tab-fade" is switch-slide.js's TAB_FADE_KEY: change both together. #}
     <script nonce="{{ request.csp_nonce }}">
         try {
             document.documentElement.style.setProperty("--glow-x", sessionStorage.getItem("hearwell:glow-x") || "50%");
+            if (sessionStorage.getItem("hearwell:tab-fade")) {
+                sessionStorage.removeItem("hearwell:tab-fade");
+                document.documentElement.classList.add("tab-fade");
+            }
         } catch (error) {}
     </script>
     {# Smooth scrolling waits for the page and its fonts: a link into a page jumps straight to its section. #}
@@ -135,6 +140,8 @@
             {% endif %}
             {% endblock %}
         </div>
+        {# Spec #812 G5 (ADR 0092): on a page over about two screens long, a glowing line under the header grows with the scroll: reading-progress.js shows it, site.css draws it. Hidden from screen readers. #}
+        <div class="reading-progress" aria-hidden="true" hidden></div>
     </header>
 
     <main id="main-content" tabindex="-1" class="{% block main_class %}container my-6{% endblock %}">

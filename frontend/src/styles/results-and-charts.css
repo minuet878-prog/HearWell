@@ -283,7 +283,8 @@
   /* #334 (spec #326 D3, ADR 0028): pressing the other half of this switch or 右耳｜左耳, the
      blue pill slides from the old side to the new, by the browser's cross-document view
      transition; browsers without it just change page. Only the pill takes part: the page itself
-     (the root) neither fades out nor in, and switch-slide.js skips every other change of page.
+     (the root) neither fades out nor in (but see #822 below), and switch-slide.js skips every
+     other change of page.
      With reduced motion there is no transition at all. */
   @media (prefers-reduced-motion: no-preference) {
     @view-transition {
@@ -308,6 +309,55 @@
 
   ::view-transition-new(*):only-child {
     animation: none;
+  }
+
+  /* #822 (spec #812 D5): pressing another tab, the page takes part (switch-slide.js marks
+     the page left and the next): it fades out, then the next one fades in, never both half
+     see-through at once. The pills still slide above it. */
+  :root.tab-fade {
+    view-transition-name: root;
+  }
+
+  /* The owner, 2026-12-01: the header and the tab bar stay out of the fade. Each is taken on its
+     own, on both pages, and the next page's is just there. */
+  :root.tab-fade .site-header {
+    view-transition-name: site-header;
+  }
+
+  :root.tab-fade .site-nav {
+    view-transition-name: site-nav;
+  }
+
+  ::view-transition-group(site-header),
+  ::view-transition-group(site-nav),
+  ::view-transition-new(site-header),
+  ::view-transition-new(site-nav) {
+    animation: none;
+  }
+
+  ::view-transition-old(site-header),
+  ::view-transition-old(site-nav) {
+    display: none;
+  }
+
+  ::view-transition-old(root) {
+    animation: tab-fade-out 0.12s ease-in both;
+  }
+
+  ::view-transition-new(root) {
+    animation: tab-fade-in 0.15s ease-out 0.12s both;
+  }
+
+  @keyframes tab-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes tab-fade-in {
+    from {
+      opacity: 0;
+    }
   }
 
   /* Legend under both charts. */
@@ -405,6 +455,29 @@
   }
   .copy-address:not(.is-copied) > svg, .send-to-him-button:not(.is-copied) > svg {
     stroke-width: 2;
+  }
+  /* Spec #812 F6 (#817, ADR 0092): the button turns green over 0.25s (the colours only; the
+     press keeps its 0.1s) and its tick draws itself as it does; the green 做完了 strip
+     (results-redesign.css) draws its tick once in 0.3s as the page shows. The tick's path is
+     about 20 long. Reduced motion: green with the whole tick at once (.btn has no transition). */
+  .btn.is-copied, .btn.is-sent {
+    /* By position, .btn's transition list in base.css: color, background-color, border-color,
+       box-shadow, scale. Change both together. */
+    transition-duration: 0.25s, 0.25s, 0.25s, 0.15s, 0.1s;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .is-copied > svg, .is-sent > svg, .result-saved svg {
+      stroke-dasharray: 20;
+      animation: tick-draw 0.25s ease-out;
+    }
+    .result-saved svg {
+      animation-duration: 0.3s;
+    }
+  }
+  @keyframes tick-draw {
+    from {
+      stroke-dashoffset: 20;
+    }
   }
 
   /* A thin grey line between the parts of a group (the result page's advice, a family topic's

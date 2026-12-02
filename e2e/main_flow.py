@@ -131,6 +131,12 @@ def type_audiogram_date(main, year, month, day):
     main.get_by_label("日", exact=True).fill(day)
 
 
+# The page's timed animations: not scroll-linked ones (ADR 0092: the glow's fade, #813, and the
+# reading progress line, #814), which follow the scroll rather than the clock and never end; the
+# line stays with reduced motion.
+TIMED_ANIMATIONS = "document.getAnimations().filter(a => !(a.timeline instanceof ScrollTimeline))"
+
+
 def wait_until(page, expression, arg=None, timeout=30_000, polling=None):
     """page.wait_for_function, polled from here: Playwright polls it in the page with eval, which
     the site's Content-Security-Policy refuses (security check 2026-11-19), so any wait not true
@@ -2815,11 +2821,12 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
             card = self.page.locator("a.link-card").first
             card.hover()
             # #491: the card fades to blue over 0.15 s but the circle turns white at once, so
-            # compare only after the fade has started and finished.
+            # compare only after the fade has started and finished. (Its first-visit entrance,
+            # spec #812 D3, stays among its animations once finished.)
             wait_until(
                 self.page,
                 """el => getComputedStyle(el).backgroundColor !== "rgb(255, 255, 255)"
-                    && el.getAnimations().length === 0""",
+                    && el.getAnimations().every(a => a.playState === "finished")""",
                 arg=card.element_handle(),
             )
             colour = "el => getComputedStyle(el).backgroundColor"
@@ -3220,6 +3227,8 @@ addEventListener("pagereveal", async (event) => {
     window.pills = {};
     for (const group of animations.filter((a) => a.effect.pseudoElement.includes("-group("))) {
         const name = group.effect.pseudoElement.match(/[(](.*)[)]/)[1];
+        // #822: changing tab, the whole page (root) takes part too; it has no pill.
+        if (!(name in PILLS)) continue;
         const start = new DOMMatrix(group.effect.getKeyframes()[0].transform);
         const end = document.querySelector(PILLS[name]).getBoundingClientRect();
         window.pills[name] = [[start.e, start.f], [end.left, end.top]].map((at) =>
@@ -3452,8 +3461,9 @@ class SlidingPillTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase)
         wait_until(self.page, "window.revealed")
         return self.page.evaluate("window.revealed")
 
-    # #748 (spec #741 acceptance 37): the tab bar's solid blue pill slides to the tab pressed,
-    # alone: the page itself does not fade, nor does the switch's pill on the page left.
+    # #748 (spec #741 acceptance 37): the tab bar's solid blue pill slides to the tab pressed; the
+    # switch's pill on the page left does not fade. #822 (spec #812 D5): the page itself fades
+    # out, then in (TabFadeTest).
     def test_tab_pill_slides_to_the_tab_pressed(self):
         self.open()
         tabs = self.page.get_by_role("navigation", name="主要導覽")
@@ -3468,7 +3478,8 @@ class SlidingPillTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase)
                     expect(current).to_have_css("background-color", "rgb(0, 102, 204)")
                     expect(current).to_have_css("color", "rgb(255, 255, 255)")
                     wait_until(self.page, "window.settled")
-                    self.assertEqual(self.page.evaluate("window.moving"), TAB_PILL_PARTS)
+                    moving = self.page.evaluate("window.moving")
+                    self.assertEqual(moving, sorted(ROOT_PARTS + TAB_PILL_PARTS))
                     start, end = self.page.evaluate("window.pills['tab-pill']")
                     self.assertNotEqual(start, end)
 
@@ -3487,7 +3498,8 @@ class SlidingPillTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase)
                     self.changes_page(tabs.get_by_role("link", name=tab).click), "transition"
                 )
                 wait_until(self.page, "window.settled")
-                self.assertEqual(self.page.evaluate("window.moving"), TAB_PILL_PARTS, tab)
+                moving = self.page.evaluate("window.moving")
+                self.assertEqual(moving, sorted(ROOT_PARTS + TAB_PILL_PARTS), tab)
                 start, end = self.page.evaluate("window.pills['tab-pill']")
                 self.assertNotEqual(start, end)
 
@@ -6229,9 +6241,12 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
         with self.saving_artifacts():
             self.page.goto(f"{self.live_server_url}/")
             main = self.page.get_by_role("main")
+            # The first screen's cards coming in one by one on a first visit (spec #812 D3) are
+            # FirstScreenStaggerTest's.
             animations = self.page.evaluate(
                 """() => document.getAnimations()
-                    .filter(a => a.effect.target.closest('main'))
+                    .filter(a => a.effect.target.closest('main')
+                        && a.animationName !== 'play-once-rise')
                     .map(a => ({ name: a.animationName, pseudo: a.effect.pseudoElement,
                                  iterations: a.effect.getComputedTiming().iterations,
                                  end: a.effect.getComputedTiming().endTime }))"""
@@ -6256,9 +6271,12 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
         with self.saving_artifacts():
             self.page.goto(f"{self.live_server_url}/")
             main = self.page.get_by_role("main")
+            # Besides the first screen's cards coming in on a first visit (spec #812 D3,
+            # FirstScreenStaggerTest's).
             animations = self.page.evaluate(
                 """() => document.getAnimations()
-                    .filter(a => a.effect.target.closest('main'))
+                    .filter(a => a.effect.target.closest('main')
+                        && a.animationName !== 'play-once-rise')
                     .map(a => ({ name: a.animationName,
                                  wave: !!a.effect.target.closest('.hero-wave'),
                                  iterations: a.effect.getComputedTiming().iterations,
@@ -6441,7 +6459,7 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
         with self.saving_artifacts():
             self.page.goto(f"{self.live_server_url}/")
             expect(self.page.get_by_role("banner")).to_be_visible()
-            self.assertEqual(self.page.evaluate("document.getAnimations().length"), 0)
+            self.assertEqual(self.page.evaluate(f"{TIMED_ANIMATIONS}.length"), 0)
 
     # Spec #741 acceptance 54 (#758; ADR 0006, 0028, 0077): with reduced motion nothing on the
     # redesigned pages moves, scrolled through to the foot and with every 照顧旅程 step opened:
@@ -6450,7 +6468,7 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
     # reaching the assessment threshold and my guide opened: the home page has its hero card at
     # the 身障鑑定 answer card and its tiles, the result 和上一次比, and 紀錄 its trend chart.
     STILL_PAGE = """() => ({
-        animations: document.getAnimations().map(a => a.animationName ?? a.transitionProperty),
+        animations: TIMED_ANIMATIONS.map(a => a.animationName ?? a.transitionProperty),
         fading: [...new Set([...document.querySelectorAll('*')]
             .filter(e => getComputedStyle(e).transitionDuration.split(',')
                 .some(d => parseFloat(d) > 0))
@@ -6459,7 +6477,7 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
             .filter(n => !n.hasAttribute('data-count-done')
                          || getComputedStyle(n, '::after').content !== 'none')
             .map(n => n.textContent),
-    })"""
+    })""".replace("TIMED_ANIMATIONS", TIMED_ANIMATIONS)
 
     def test_reduced_motion_nothing_moves_on_the_redesigned_pages(self):
         self.submission(self.hhie_s, [4] * 5 + [0] * 5)
@@ -6830,7 +6848,8 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
             self.assertEqual(self.style(card, "backgroundColor"), self.BRAND_SELECTED)
             self.assertEqual(self.style(card, "transform"), "none")
 
-    # Band gallery: clickable cards change colour only (no lift/shadow/sink).
+    # Band gallery: clickable cards change colour (no lift/shadow/sink); pressed they also
+    # shrink to 97% (#815, ADR 0092).
     CARD_PAGES = ("/questionnaire_list?choose=self", "/my_hearing", "/audiograms")
     LIFTED = "none"
     LIFTED_SHADOW = "none"
@@ -6850,7 +6869,12 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
         # No wait for my hearing's trend chart: its box keeps its height, so the cards stay put.
         card = self.page.locator("a.link-card").first
         card.scroll_into_view_if_needed()
-        return card
+        # One below the screen slides up once there (spec #812 D1): measured once it has.
+        self.page.wait_for_function(
+            "el => el.getAnimations().every(a => a.playState !== 'paused')",
+            arg=card.element_handle(),
+        )
+        return self.settled(card)
 
     def test_clickable_cards_lift_on_hover(self):
         self.submission(self.hhie_s, [2] * 10)
@@ -6887,18 +6911,20 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
             self.assertEqual(ripples[0]["iterations"], 1)
             self.assertLessEqual(ripples[0]["endTime"], 1000)
 
-    def test_pressed_cards_sink_on_a_touch_screen(self):
+    def test_pressed_cards_shrink_on_a_touch_screen(self):
         # Headless Chromium on Linux never sets :active from simulated touch (CI probe,
         # 2026-10-22), so the states are forced the way DevTools does. Whether a finger sets
         # them is the phone browser's job, checked by hand on a real phone.
         self.submission(self.hhie_s, [2] * 10)
         self.audiogram(date(2026, 9, 28))
-        sunk = {
+        pressed = {
             "transform": "none",
+            "scale": "0.97",
             "backgroundColor": self.PRESSED_CARD,
         }
         rest = {
             "transform": "none",
+            "scale": "none",
             "boxShadow": self.REST_SHADOW,
             "borderTopColor": self.LINE,
             "backgroundColor": self.WHITE,
@@ -6922,9 +6948,9 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
                             "CSS.forcePseudoState", {"nodeId": node, "forcedPseudoClasses": states}
                         )
 
-                    # Pressed: sunk and darker.
+                    # Pressed: a little smaller and darker, not sunk.
                     force("active", "hover")
-                    self.assertEqual(self.styles(self.settled(card), *sunk), sunk)
+                    self.assertEqual(self.styles(self.settled(card), *pressed), pressed)
                     # Let go: a phone still counts the tapped card as hovered; it looks at rest.
                     force("hover")
                     self.assertEqual(self.styles(self.settled(card), *rest), rest)
@@ -6956,7 +6982,7 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
                 },
             )
             # No ripple, and nothing else animates either.
-            self.assertEqual(self.page.evaluate("document.getAnimations().length"), 0)
+            self.assertEqual(self.page.evaluate(f"{TIMED_ANIMATIONS}.length"), 0)
             self.page.mouse.move(0, 0)
             self.page.mouse.up()
 
@@ -7160,7 +7186,8 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
         with self.saving_artifacts():
             self.page.goto(f"{self.live_server_url}/questionnaire_list?choose=self")
             card = self.page.locator("a.link-card").first
-            before = card.bounding_box()
+            # Measured once its first-visit entrance (spec #812 D3) has ended.
+            before = self.settled(card).bounding_box()
             for _ in range(30):
                 self.page.keyboard.press("Tab")
                 if card.evaluate("el => el === document.activeElement"):
@@ -10130,10 +10157,10 @@ class PlayInViewTest(SavesFailureArtifacts, ScrollHelpersOnAPhone, StaticLiveSer
         self.open("/guide", motion="reduce")
         with self.saving_artifacts():
             expect(self.main().locator(self.STOP)).to_have_count(1)
-            self.assertEqual(self.page.evaluate("document.getAnimations().length"), 0)
+            self.assertEqual(self.page.evaluate(f"{TIMED_ANIMATIONS}.length"), 0)
             self.page.goto(f"{self.live_server_url}/")
             expect(self.page.locator(self.JOURNEY)).to_be_attached()
-            self.assertEqual(self.page.evaluate("document.getAnimations().length"), 0)
+            self.assertEqual(self.page.evaluate(f"{TIMED_ANIMATIONS}.length"), 0)
             expect(self.page.locator(self.TICK).first).to_have_css("stroke-dashoffset", "0px")
 
     # #338 acceptance 11 (this ticket's part): without JavaScript nothing waits for the screen:
@@ -10599,7 +10626,7 @@ class JumpHighlightTest(SavesFailureArtifacts, ScrollHelpersOnAPhone, StaticLive
                     samples = self.samples()
                     self.assert_lights(samples, reduced=motion == "reduce")
                     if motion == "reduce":
-                        self.assertEqual(self.page.evaluate("document.getAnimations().length"), 0)
+                        self.assertEqual(self.page.evaluate(f"{TIMED_ANIMATIONS}.length"), 0)
 
     # Acceptance 14: the family page's topics from the shared report light up whole. #469: the
     # zone's list has no jump links left; 陪伴配戴助聽器 is a fold that lights as one (on the
@@ -12457,7 +12484,7 @@ class SpeechBananaEarTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServe
             self.main().get_by_role("button", name=self.GROUP_5).click()
             wait_until(
                 self.page,
-                "document.documentElement.getAnimations({ subtree: true }).length === 0",
+                f"{TIMED_ANIMATIONS}.length === 0",
             )
             result = self.main().get_by_role("status")
             sentences = result.text_content()
@@ -15284,6 +15311,11 @@ class ScreeningAnsweringT463Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLi
                     choice = self.main().locator("div.choice-group label").first
                     self.assertEqual(self.style(choice, "borderTopColor"), self.EDGE)
                     choice.locator("input").check()
+                    # Read once the fill from the left has played (#816, spec #812 F4b).
+                    choice.evaluate(
+                        "el => Promise.all(el.getAnimations({ subtree: true })"
+                        ".map((a) => a.finished))"
+                    )
                     # #755 (canvas ProAnswer), and the wizard's too since #759: chosen is the
                     # soft blue with a double blue edge, the headings' dark words and a tick.
                     self.assertEqual(self.style(choice, "borderTopColor"), "rgb(0, 102, 204)")
@@ -15759,11 +15791,15 @@ class LearnStackT754Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServer
                 with self.subTest(card=n + 1):
                     self.assertIsNone(drawings.nth(n).get_attribute("data-in-view"))
             animations = self.page.evaluate(self.ANIMATIONS)
-            played = [a for a in animations if a["state"] != "paused"]
+            # Besides the list's cards on the first screen coming in (spec #812 D3).
+            played = [
+                a for a in animations if a["state"] != "paused" and a["name"] != "play-once-rise"
+            ]
             self.assertEqual(len(played), 14)
             self.assertEqual({a["card"] for a in played}, {"第 1 張，共 5 張：聽損模擬"})
             # Held on their first frame: the ring, the family's three, the bubble, the shield.
-            held = [a for a in animations if a["state"] == "paused"]
+            # (The list's cards below the screen wait to slide up too, spec #812 D1: not a card's.)
+            held = [a for a in animations if a["state"] == "paused" and a["card"]]
             self.assertEqual(len(held), 6)
             self.assertNotIn("第 1 張，共 5 張：聽損模擬", {a["card"] for a in held})
             # Then each card's own, once, when it comes forward: within 4 seconds (ADR 0006).
@@ -18626,3 +18662,1762 @@ class BirdAndHeroCardTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServe
                             self.assertLessEqual(box["x"] + box["width"], 320, words)
                             cut = element.evaluate("el => el.scrollWidth - el.clientWidth")
                             self.assertLessEqual(cut, 0, words)
+
+
+class ChoiceFillTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
+    """Spec #812 F4b (#816, acceptance 17-21): on both answer pages the answer just chosen fills
+    from the left (0.3 s) and draws its round tick (0.25 s); one already chosen when the page
+    shows just is, and with reduced motion nothing plays."""
+
+    fixtures = ("questions_fixture.json",)
+    WHITE = "rgb(255, 255, 255)"
+    CLEAR = "rgba(0, 0, 0, 0)"
+    BRAND_SELECTED = "rgb(230, 240, 251)"
+    PRIMARY = "rgb(0, 102, 204)"
+    # [name, on the answer or its tick, length, wait] in milliseconds.
+    FILL = ("choice-fill", "", 300, 0)
+    TICK = ("choice-tick", "::after", 250, 100)
+    # Every answer animation that starts, from the page's first frame, so none is missed however
+    # slow the run: which answer, and the FILL / TICK facts above.
+    RECORD = """
+        window.choiceAnimations = [];
+        document.addEventListener("animationstart", (event) => {
+            if (!event.animationName.startsWith("choice-")) return;
+            const animation = event.target.getAnimations({ subtree: true })
+                .find((a) => a.animationName === event.animationName);
+            const timing = animation.effect.getTiming();
+            window.choiceAnimations.push([event.target.textContent.trim(), event.animationName,
+                event.pseudoElement, timing.duration, timing.delay]);
+        }, true);
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.playwright = sync_playwright().start()
+        cls.browser = cls.playwright.chromium.launch()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.playwright.stop()
+        super().tearDownClass()
+
+    def setUp(self):
+        self.client.force_login(consented_user(username="choice_fill_e2e"))
+        self.cookie = {
+            "name": settings.SESSION_COOKIE_NAME,
+            "value": self.client.cookies[settings.SESSION_COOKIE_NAME].value,
+            "url": self.live_server_url,
+        }
+
+    def open(self, code, reduced_motion="no-preference"):
+        self.context = self.browser.new_context(
+            **self.playwright.devices["Pixel 7"], reduced_motion=reduced_motion
+        )
+        self.context.add_cookies([self.cookie])
+        self.context.add_init_script(self.RECORD)
+        self.context.tracing.start(screenshots=True, snapshots=True)
+        self.page = self.context.new_page()
+        self.addCleanup(self.context.close)
+        questionnaire = Questionnaire.objects.get(code=code)
+        self.page.goto(f"{self.live_server_url}/questionnaire/{questionnaire.pk}")
+
+    def open_form_back_with_errors(self, reduced_motion="no-preference"):
+        """The general answer page, the Django form: sent with only the hearing aid question and
+        question 1 answered, it comes back with those two chosen and the rest asked for."""
+        self.open("hhie-s", reduced_motion)
+        expect(self.main().locator(".answer-app").get_by_role("group")).to_be_visible()
+        with self.page.expect_navigation():
+            self.page.evaluate(
+                """() => {
+                    const form = document.getElementById("answer-form");
+                    form.querySelector("#question-hearing-aid input[value=False]").checked = true;
+                    form.querySelector("#question-1 input[value='2']").checked = true;
+                    form.submit();
+                }"""
+            )
+        expect(self.page.locator("#error-summary")).to_be_visible()
+        return self.main().locator("#answer-form")
+
+    def played(self):
+        """The answer animations started since the last call."""
+        return self.page.evaluate(
+            "() => window.choiceAnimations.splice(0, window.choiceAnimations.length)"
+        )
+
+    def choice(self, group, text):
+        return group.locator("div.choice-group label").filter(
+            has=self.page.get_by_label(text, exact=True)
+        )
+
+    def look(self, label):
+        """The answer's background and edge, and its tick's colour, picture and size."""
+        return label.evaluate(
+            """el => {
+                const box = getComputedStyle(el);
+                const tick = getComputedStyle(el, "::after");
+                return [box.backgroundColor, box.backgroundImage, box.boxShadow,
+                    tick.backgroundColor, tick.backgroundImage, tick.backgroundSize];
+            }"""
+        )
+
+    def chosen_look(self):
+        """Chosen as it is with nothing moving (#759): soft blue, a double blue edge, and the
+        solid blue round tick at 1rem."""
+        check = self.page.evaluate(
+            "getComputedStyle(document.documentElement).getPropertyValue('--icon-check')"
+        )
+        return [
+            self.BRAND_SELECTED,
+            "none",
+            f"{self.PRIMARY} 0px 0px 0px 2px inset",
+            self.PRIMARY,
+            check.strip(),
+            "18px auto",
+        ]
+
+    def assert_fills(self, group, text):
+        """The answer text just chosen plays the fill and the tick, nothing else plays, and it
+        comes to rest exactly as chosen looks."""
+        label = self.choice(group, text)
+        expect(label.get_by_role("radio")).to_be_checked()
+        wait_until(self.page, "window.choiceAnimations.length >= 2")
+        self.assertEqual(sorted(self.played()), sorted([[text, *self.FILL], [text, *self.TICK]]))
+        label.evaluate(
+            "el => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished))"
+        )
+        expect(label).not_to_have_class(re.compile(r"\bis-just-chosen\b"))
+        self.assertEqual(self.look(label), self.chosen_look())
+        self.assertEqual(self.played(), [])
+
+    def assert_plain(self, label):
+        """Not chosen, and not moving: white, with only the tick's empty room."""
+        self.assertEqual(label.evaluate("el => el.getAnimations({ subtree: true }).length"), 0)
+        look = self.look(label)
+        self.assertEqual(
+            [look[0], look[1], look[3], look[4]], [self.WHITE, "none", self.CLEAR, "none"]
+        )
+
+    # Acceptance 17, 18, 19 on the React page, which every questionnaire is answered on.
+    def test_react_page_fills_the_answer_just_chosen_only(self):
+        self.open("hhie-s")
+        with self.saving_artifacts():
+            app = self.main().locator(".answer-app")
+            group = app.get_by_role("group")
+            expect(group).to_contain_text("有沒有戴助聽器")
+            self.page.wait_for_timeout(500)
+            self.assertEqual(self.played(), [])
+            group.get_by_label("沒戴").check()
+            self.assert_fills(group, "沒戴")
+            # 18: another answer plays; the one before is plain white at once.
+            group.get_by_label("有戴").check()
+            self.assert_plain(self.choice(group, "沒戴"))
+            self.assert_fills(group, "有戴")
+            self.next()
+            self.question(1).get_by_label("有時").check()
+            self.assert_fills(self.question(1), "有時")
+            # 19: back on a question already answered, and forward again, the answers just are.
+            self.main().get_by_role("button", name="上一題").click()
+            expect(app.get_by_role("group").get_by_label("有戴")).to_be_checked()
+            self.next()
+            expect(self.question(1).get_by_label("有時")).to_be_checked()
+            self.page.wait_for_timeout(500)
+            self.assertEqual(self.played(), [])
+            self.assertEqual(self.look(self.choice(self.question(1), "有時")), self.chosen_look())
+            # 19: a draft carried on is chosen as it was left.
+            self.page.reload()
+            self.main().get_by_role("button", name="接著答").click()
+            expect(self.question(1).get_by_label("有時")).to_be_checked()
+            self.page.wait_for_timeout(500)
+            self.assertEqual(self.played(), [])
+
+    # Acceptance 17 and 21 on IOI-HA: the arrow keys choose as a tap does, and the radio is still
+    # the chosen one for screen readers.
+    def test_ioi_ha_fills_when_chosen_by_tap_or_keyboard(self):
+        self.open("ioi-ha")
+        with self.saving_artifacts():
+            group = self.main().locator(".answer-app").get_by_role("group")
+            expect(group).to_contain_text("第 1 題，共 7 題")
+            radios = group.get_by_role("radio")
+            labels = group.locator("div.choice-group label")
+            first, second = labels.nth(0).inner_text().strip(), labels.nth(1).inner_text().strip()
+            radios.first.check()
+            self.assert_fills(group, first)
+            radios.first.focus()
+            self.page.keyboard.press("ArrowDown")
+            expect(radios.nth(1)).to_be_checked()
+            expect(radios.nth(1)).to_be_focused()
+            self.assert_fills(group, second)
+            self.assert_plain(labels.nth(0))
+
+    # Acceptance 17, 18, 19 and 21 on the general answer page, the Django form back with errors.
+    def test_form_back_with_errors_fills_only_what_is_chosen_there(self):
+        form = self.open_form_back_with_errors()
+        with self.saving_artifacts():
+            first = form.locator("#question-1")
+            expect(first.get_by_label("有時")).to_be_checked()
+            self.page.wait_for_timeout(500)
+            self.assertEqual(self.played(), [])
+            self.assertEqual(self.look(self.choice(first, "有時")), self.chosen_look())
+            first.get_by_label("常常").check()
+            self.assert_plain(self.choice(first, "有時"))
+            self.assert_fills(first, "常常")
+            second = form.locator("#question-2")
+            second.get_by_label("常常").check()
+            self.assert_fills(second, "常常")
+            self.page.keyboard.press("ArrowDown")
+            expect(second.get_by_label("有時")).to_be_checked()
+            self.assert_fills(second, "有時")
+
+    # Acceptance 20: with reduced motion the answer is simply chosen, on both pages.
+    def test_reduced_motion_simply_chooses(self):
+        for page in ("React page", "Django form"):
+            with self.subTest(page):
+                if page == "React page":
+                    self.open("hhie-s", reduced_motion="reduce")
+                    group = self.main().locator(".answer-app").get_by_role("group")
+                    expect(group).to_contain_text("有沒有戴助聽器")
+                    text = "沒戴"
+                else:
+                    group = self.open_form_back_with_errors("reduce").locator("#question-2")
+                    text = "常常"
+                group.get_by_label(text).check()
+                self.assertEqual(self.look(self.choice(group, text)), self.chosen_look())
+                self.page.wait_for_timeout(500)
+                self.assertEqual(self.played(), [])
+
+
+class PressShrinkTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
+    """#815 (spec #812 acceptance 11-16, F1 and F5, ADR 0092): a clickable card and a button
+    shrink to 97% in 0.1s while pressed, the card's round icon grows to 110%; the colours change
+    as before. Tabs, switches, answer choices, text links and disabled buttons do not shrink, nor
+    anything with reduced motion. Presses are forced the way DevTools does: headless Chromium on
+    Linux never sets :active from simulated touch (CI probe, 2026-10-22); a real finger is checked
+    by hand on a phone."""
+
+    fixtures = ("questions_fixture.json",)
+    PRESSED_CARD = "rgb(238, 245, 252)"  # --color-brand-soft, as before
+    PRIMARY_ACTIVE = "rgb(0, 68, 136)"
+    FOCUS_RING = "rgba(0, 113, 227, 0.45) 0px 0px 0px 4.5px"
+    ICONS = ":is(.action-card-icon, .questionnaire-icon)"
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.playwright = sync_playwright().start()
+        cls.browser = cls.playwright.chromium.launch()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.playwright.stop()
+        super().tearDownClass()
+
+    def setUp(self):
+        self.user = consented_user(username="press_shrink_e2e", password="press-shrink-pass")
+        self.hhie_s = Questionnaire.objects.get(code="hhie-s")
+        self.client.force_login(self.user)
+        self.cookie = {
+            "name": settings.SESSION_COOKIE_NAME,
+            "value": self.client.cookies[settings.SESSION_COOKIE_NAME].value,
+            "url": self.live_server_url,
+        }
+
+    def open(self, width=390, motion=True, signed_in=True):
+        # Narrower than 1024, a phone without a mouse; at 1024, a computer with one.
+        phone = width < 1024
+        self.context = self.browser.new_context(
+            viewport={"width": width, "height": 900},
+            reduced_motion="no-preference" if motion else "reduce",
+            has_touch=phone,
+            is_mobile=phone,
+        )
+        if signed_in:
+            self.context.add_cookies([self.cookie])
+        self.context.tracing.start(screenshots=True, snapshots=True)
+        self.page = self.context.new_page()
+        self.addCleanup(self.context.close)
+
+    def go(self, path):
+        self.page.goto(f"{self.live_server_url}{path}")
+        self.page.wait_for_load_state("load")
+
+    def style(self, locator, prop):
+        return locator.evaluate("(el, prop) => getComputedStyle(el)[prop]", prop)
+
+    @staticmethod
+    def settled(locator):
+        """Wait for the element's own transitions to finish, then hand it back."""
+        locator.evaluate("el => Promise.all(el.getAnimations().map(a => a.finished))")
+        return locator
+
+    @contextmanager
+    def forced(self, target, *states):
+        """Forces states (e.g. "active") on target for the block, as DevTools does."""
+        target.scroll_into_view_if_needed()
+        devtools = self.context.new_cdp_session(self.page)
+        devtools.send("DOM.enable")
+        devtools.send("CSS.enable")
+        target.evaluate("el => el.setAttribute('data-e2e-forced', '')")
+        root = devtools.send("DOM.getDocument")["root"]["nodeId"]
+        node = devtools.send("DOM.querySelector", {"nodeId": root, "selector": "[data-e2e-forced]"})
+        target.evaluate("el => el.removeAttribute('data-e2e-forced')")
+
+        def force(states):
+            devtools.send(
+                "CSS.forcePseudoState", {"nodeId": node["nodeId"], "forcedPseudoClasses": states}
+            )
+
+        force(list(states))
+        try:
+            yield
+        finally:
+            force([])
+            devtools.detach()
+
+    @staticmethod
+    def watch_scale(locator):
+        """Starts listening for locator's own scale transition. A 0.1s transition is often over
+        before a read after the press could find it running, so its start and end are caught."""
+        locator.evaluate(
+            """el => {
+                el.scaleRan = false;
+                el.addEventListener('transitionrun', (event) => {
+                    if (event.target === el && event.propertyName === 'scale') el.scaleRan = true;
+                });
+                el.scaleEnded = new Promise((resolve) => {
+                    el.addEventListener('transitionend', (event) => {
+                        if (event.target === el && event.propertyName === 'scale') {
+                            resolve(event.elapsedTime);
+                        }
+                    });
+                });
+            }"""
+        )
+
+    @staticmethod
+    def scale_seconds(locator):
+        """How long the scale transition watch_scale caught took, None if none ran. Whether one
+        ran is judged two frames after the press, not by the clock: a busy machine can hold
+        frames back for seconds, and a transition only starts with a frame (#815, CI run where
+        a 2s timer won)."""
+        return locator.evaluate(
+            """async (el) => {
+                const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+                await frame();
+                await frame();
+                const running = el.getAnimations().some((a) => a.transitionProperty === 'scale');
+                return el.scaleRan || running ? el.scaleEnded : null;
+            }"""
+        )
+
+    def assert_shrinks(self, target, pressed_colour=None):
+        """Pressed: 97% within 0.1s, and the colour still changes; let go: back to full size."""
+        before = self.style(target, "backgroundColor")
+        self.assertEqual(self.style(target, "scale"), "none")
+        self.watch_scale(target)
+        with self.forced(target, "active"):
+            self.assertAlmostEqual(self.scale_seconds(target), 0.1)
+            self.assertEqual(self.style(self.settled(target), "scale"), "0.97")
+            colour = self.style(target, "backgroundColor")
+            self.assertNotEqual(colour, before)
+            if pressed_colour:
+                self.assertEqual(colour, pressed_colour)
+            # Shrunk around its middle, nothing else moved: no sink on top of it.
+            self.assertEqual(self.style(target, "transform"), "none")
+        self.assertEqual(self.style(self.settled(target), "scale"), "none")
+
+    def assert_stays_its_size(self, target, *states):
+        target.scroll_into_view_if_needed()
+        before = target.bounding_box()
+        with self.forced(target, *states):
+            self.settled(target)
+            self.assertEqual(self.style(target, "scale"), "none")
+            self.assertEqual(self.style(target, "transform"), "none")
+            self.assertEqual(target.bounding_box(), before)
+
+    # Acceptance 11: the card shrinks and its round icon grows, on a phone and under a mouse; the
+    # signed-out home's doors shrink instead of sinking.
+    def test_pressed_cards_shrink_and_their_icon_grows(self):
+        submission_with_answers(self.user, "hhie-s", [2] * 10)
+        cases = (
+            ("questionnaire card", "/questionnaire_list?choose=self", True),
+            ("action card", "/account", True),
+            ("home door", "/", False),
+        )
+        for width in (390, 1024):
+            for name, path, signed_in in cases:
+                with self.subTest(name, width=width):
+                    self.open(width=width, signed_in=signed_in)
+                    self.go(path)
+                    card = self.main().locator(f"a.link-card:has({self.ICONS})").first
+                    icon = card.locator(self.ICONS)
+                    self.assertEqual(self.style(icon, "scale"), "none")
+                    self.assert_shrinks(card, None if width == 1024 else self.PRESSED_CARD)
+                    self.watch_scale(icon)
+                    with self.forced(card, "active"):
+                        self.assertAlmostEqual(self.scale_seconds(icon), 0.1)
+                        self.assertEqual(self.style(self.settled(icon), "scale"), "1.1")
+                    self.assertEqual(self.style(self.settled(icon), "scale"), "none")
+
+    # Acceptance 11 with the owner's addition to spec #812 (2026-12-01): every other block
+    # that is one link shrinks too: the home's tile and white entry card, the audiogram's result
+    # on step 3, and my guide's chapter tiles. The tile no longer rises 1px as well. The
+    # entry card's round icon grows to 110% as a clickable card's does (2026-12-02).
+    def test_other_blocks_that_are_one_link_shrink(self):
+        submission_with_answers(self.user, "hhie-s", [2] * 10)
+        audiogram = Audiogram.objects.create(user=self.user, tested_on=date(2026, 10, 1))
+        AudiogramPoint.objects.bulk_create(
+            AudiogramPoint(audiogram=audiogram, ear=ear, conduction="air", frequency=f, db=55)
+            for ear in ("right", "left")
+            for f in (500, 1000, 2000, 4000)
+        )
+        cases = (
+            ("journey tile", "/", "a.journey-tile"),
+            ("entry card", "/", "a.entry-card:visible"),
+            ("audiogram result", "/", "a.journey-audiogram"),
+            ("chapter tile", "/guide", "a.chapter-tile"),
+        )
+        for width in (390, 1024):
+            for name, path, selector in cases:
+                with self.subTest(name, width=width):
+                    self.open(width=width)
+                    self.go(path)
+                    # Step 3, done, opens to the audiogram's result and an entry card.
+                    self.page.evaluate(
+                        "document.querySelector('a.journey-audiogram')?.closest('details')"
+                        ".setAttribute('open', '')"
+                    )
+                    block = self.main().locator(selector).first
+                    expect(block).to_be_visible()
+                    self.assert_shrinks(block)
+                    if name == "entry card":
+                        icon = block.locator(".action-card-icon")
+                        self.watch_scale(icon)
+                        with self.forced(block, "active"):
+                            self.assertAlmostEqual(self.scale_seconds(icon), 0.1)
+                            self.assertEqual(self.style(self.settled(icon), "scale"), "1.1")
+                        self.assertEqual(self.style(self.settled(icon), "scale"), "none")
+
+    # Acceptance 12: the site's button styles, solid, framed and red.
+    def test_pressed_buttons_shrink(self):
+        cases = (
+            ("登入", "/login", "button", False, self.PRIMARY_ACTIVE),
+            ("註冊新帳號", "/login", "link", False, None),
+            ("刪除帳號", "/account/delete", "button", True, None),
+        )
+        for name, path, role, signed_in, pressed in cases:
+            with self.subTest(name):
+                self.open(signed_in=signed_in)
+                self.go(path)
+                button = self.main().get_by_role(role, name=name, exact=True)
+                self.assert_shrinks(button, pressed)
+
+    # Acceptance 13: a disabled button stays as it is.
+    def test_a_disabled_button_does_not_shrink(self):
+        self.open(signed_in=False)
+        with self.saving_artifacts():
+            self.go("/login")
+            button = self.main().get_by_role("button", name="登入", exact=True)
+            button.evaluate("el => { el.disabled = true; }")
+            self.assert_stays_its_size(button, "active")
+
+    # Acceptance 14: tabs, switches, answer choices and text links keep their own feedback.
+    def test_tabs_switches_choices_and_text_links_do_not_shrink(self):
+        submission_with_answers(self.user, "hhie-s", [2] * 10)
+        audiogram = Audiogram.objects.create(user=self.user, tested_on=date(2026, 9, 1))
+        AudiogramPoint.objects.create(
+            audiogram=audiogram, ear="right", conduction="air", frequency=1000, db=40
+        )
+        cases = (
+            (
+                "tab",
+                "/questionnaire_list",
+                lambda: self.page.get_by_role("navigation", name="主要導覽").get_by_role(
+                    "link", name="紀錄"
+                ),
+            ),
+            (
+                "records switch",
+                "/audiograms",
+                lambda: (
+                    self.main()
+                    .get_by_role("navigation", name="紀錄種類")
+                    .locator("a:not([aria-current])")
+                    .first
+                ),
+            ),
+            (
+                "answer choice",
+                f"/questionnaire/{self.hhie_s.pk}",
+                lambda: self.page.locator("#answer-app div.choice-group label").first,
+            ),
+            (
+                "text link",
+                "/privacy",
+                lambda: self.main().get_by_role("link", name="hearwellweb@gmail.com").last,
+            ),
+        )
+        self.open()
+        for name, path, find in cases:
+            with self.subTest(name):
+                self.go(path)
+                target = find()
+                expect(target).to_be_visible()
+                self.assert_stays_its_size(target, "active")
+
+    # Acceptance 15: keyboard focus alone neither shrinks nor moves a card or button, and the
+    # focus ring stays while a key presses the button.
+    def test_keyboard_focus_does_not_shrink(self):
+        self.open(width=1024, signed_in=False)
+        with self.saving_artifacts():
+            self.go("/login")
+            button = self.main().get_by_role("button", name="登入", exact=True)
+            button.focus()
+            self.assertTrue(button.evaluate("el => el.matches(':focus-visible')"))
+            self.assertEqual(self.style(self.settled(button), "scale"), "none")
+            self.assertEqual(self.style(button, "boxShadow"), self.FOCUS_RING)
+            self.page.keyboard.down("Space")
+            self.assertTrue(button.evaluate("el => el.matches(':active')"))
+            # The owner's addition to spec #812 (2026-12-01): a key really pressing it shrinks it
+            # as a finger does, around its middle, the focus ring kept.
+            self.assertEqual(self.style(self.settled(button), "scale"), "0.97")
+            self.assertEqual(self.style(button, "boxShadow"), self.FOCUS_RING)
+            self.assertEqual(self.style(button, "transform"), "none")
+
+            self.open(width=1024)
+            self.go("/questionnaire_list?choose=self")
+            card = self.main().locator("a.link-card").first
+            card.focus()
+            self.assertTrue(card.evaluate("el => el.matches(':focus-visible')"))
+            self.assertEqual(self.style(self.settled(card), "scale"), "none")
+            self.assertEqual(self.style(card, "transform"), "none")
+
+    # Acceptance 16: with reduced motion only the colour changes.
+    def test_reduced_motion_presses_only_change_colour(self):
+        submission_with_answers(self.user, "hhie-s", [2] * 10)
+        self.open(motion=False)
+        with self.saving_artifacts():
+            self.go("/")
+            entry = self.main().locator("a.entry-card:visible").first
+            with self.forced(entry, "active"):
+                self.assertEqual(self.style(entry, "scale"), "none")
+                self.assertEqual(self.style(entry.locator(".action-card-icon"), "scale"), "none")
+
+            self.go("/questionnaire_list?choose=self")
+            card = self.main().locator("a.link-card").first
+            icon = card.locator(self.ICONS)
+            self.assertNotEqual(self.style(card, "backgroundColor"), self.PRESSED_CARD)
+            with self.forced(card, "active"):
+                self.assertEqual(self.style(card, "scale"), "none")
+                self.assertEqual(self.style(icon, "scale"), "none")
+                self.assertEqual(self.style(card, "backgroundColor"), self.PRESSED_CARD)
+
+            self.open(motion=False, signed_in=False)
+            self.go("/login")
+            button = self.main().get_by_role("button", name="登入", exact=True)
+            with self.forced(button, "active"):
+                self.assertEqual(self.style(button, "scale"), "none")
+                self.assertEqual(self.style(button, "backgroundColor"), self.PRIMARY_ACTIVE)
+
+
+class SlideUpInViewTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
+    """Spec #812 D1 (ticket #820, ADR 0029, 0077, 0092): a clickable card or a side-by-side
+    block below the screen on arrival fades in from 24px down, about 0.45 seconds, once it is
+    scrolled into view, and only once. Headings, text, scores and levels never do; one with an
+    entrance of its own gets no second one; reduced motion and no JavaScript show it at once; a
+    screen reader reads it while it fades in."""
+
+    fixtures = ("questions_fixture.json",)
+    # A short phone screen, so the HHIE-S result's cards run below it.
+    SIZE = (390, 600)
+    # Every animation on an element and its contents: [name, ms, play state, element's classes].
+    ANIMATIONS = """el => el.getAnimations({subtree: true}).map(a => [
+        a.animationName, a.effect.getTiming().duration, a.playState,
+        String(a.effect.target.className?.baseVal ?? a.effect.target.className)])"""
+    # Where a card is as it starts: how far below its place, and how see-through.
+    FIRST_FRAME = """el => {
+        const a = el.getAnimations().find(a => a.animationName === 'play-once-rise');
+        const from = a.effect.getKeyframes()[0];
+        return [from.translate, from.opacity];
+    }"""
+    BELOW_SCREEN = "el => el.getBoundingClientRect().top >= innerHeight"
+    # The parts on the first screen that came in as the page showed (D3): not held, not paused.
+    CAME_IN = (
+        "() => document.getAnimations().filter(a => a.animationName === 'play-once-rise'"
+        " && a.playState !== 'paused').length"
+    )
+    # The site's script stops with an error after marking the cards, as in-view.js starts
+    # watching the page's size: it never takes over from layout.html's fallback.
+    BROKEN_SCRIPT = """
+        window.ResizeObserver = class {
+            constructor() {
+                window.broken = true;
+                throw new Error("e2e: the site's script stops here");
+            }
+        };
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.playwright = sync_playwright().start()
+        cls.browser = cls.playwright.chromium.launch()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.playwright.stop()
+        super().tearDownClass()
+
+    def setUp(self):
+        call_command("seed_questionnaires", verbosity=0)
+        self.user = consented_user(username="slide_up_e2e", birth_year=1950)
+        self.record = submission_with_answers(self.user, "hhie-s", [2] * 10)
+        client = Client()
+        client.force_login(self.user)
+        self.cookie = {
+            "name": settings.SESSION_COOKIE_NAME,
+            "value": client.cookies[settings.SESSION_COOKIE_NAME].value,
+            "url": self.live_server_url,
+        }
+
+    def open(self, path, motion=True, javascript=True, script=""):
+        """script runs before the page's own."""
+        width, height = self.SIZE
+        self.context = self.browser.new_context(
+            viewport={"width": width, "height": height},
+            reduced_motion="no-preference" if motion else "reduce",
+            java_script_enabled=javascript,
+        )
+        self.context.add_cookies([self.cookie])
+        if script:
+            self.context.add_init_script(script)
+        self.context.tracing.start(screenshots=True, snapshots=True)
+        self.page = self.context.new_page()
+        self.addCleanup(self.context.close)
+        self.page.goto(f"{self.live_server_url}{path}")
+        self.page.wait_for_load_state("load")
+
+    def cards(self):
+        return self.main().locator("a.link-card")
+
+    def last_card(self):
+        card = self.cards().last
+        self.assertTrue(card.evaluate(self.BELOW_SCREEN), "the last card starts below the screen")
+        return card
+
+    def scroll_to(self, locator):
+        locator.evaluate("el => el.scrollIntoView({block: 'center', behavior: 'instant'})")
+
+    def test_a_card_below_the_screen_slides_up_once_when_scrolled_to(self):
+        self.open(f"/submission/{self.record.pk}")
+        with self.saving_artifacts():
+            card = self.last_card()
+            # Waiting on its first frame, below the screen: 24px down and clear.
+            self.assertEqual(
+                card.evaluate(self.ANIMATIONS)[0][:3], ["play-once-rise", 450, "paused"]
+            )
+            self.assertEqual(card.evaluate(self.FIRST_FRAME), ["0px 24px", "0"])
+            self.assertEqual(self.style(card, "opacity"), "0")
+
+            self.scroll_to(card)
+            # The scroll event comes a frame later.
+            self.page.wait_for_function(
+                "el => el.getAnimations()[0].playState !== 'paused'", arg=card.element_handle()
+            )
+            card.evaluate("el => Promise.all(el.getAnimations().map(a => a.finished))")
+            self.assertEqual(self.style(card, "opacity"), "1")
+            self.assertEqual(self.style(card, "translate"), "0px")
+
+            # Scrolled away and back: it stays where it ended, and nothing plays again.
+            self.page.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+            self.scroll_to(card)
+            self.assertEqual([a[2] for a in card.evaluate(self.ANIMATIONS)], ["finished"])
+
+    def test_the_score_and_text_do_not_slide(self):
+        self.open(f"/submission/{self.record.pk}")
+        with self.saving_artifacts():
+            on_screen = self.main().locator(
+                "h1, h2, h3, p, .level-badge, .result-banner, .score-explain"
+            )
+            for element in on_screen.all():
+                with self.subTest(element=element.inner_text()[:10]):
+                    names = [a[0] for a in element.evaluate(self.ANIMATIONS)]
+                    self.assertNotIn("play-once-rise", names)
+
+    def test_one_with_an_entrance_of_its_own_gets_no_slide_on_top(self):
+        # The home page's 照顧旅程 (its ticks, line and ring), the hero card and its gauge: each
+        # plays its own entrance; none sits inside or around a card that slides up.
+        self.open("/")
+        with self.saving_artifacts():
+            rising = self.page.locator(".play-once-rise")
+            self.assertGreater(rising.count(), 0)
+            self.page.evaluate("window.scrollTo({top: document.body.scrollHeight})")
+            stacked = self.page.evaluate(
+                """() => document.getAnimations()
+                    .filter(a => a.animationName === 'play-once-rise')
+                    .map(a => a.effect.target)
+                    .filter(el => el.querySelector('[data-play-in-view]:not(.play-once-rise)')
+                        || el.parentElement.closest('[data-play-in-view]'))
+                    .map(el => el.textContent.trim().slice(0, 10))"""
+            )
+            self.assertEqual(stacked, [])
+
+    def test_reduced_motion_and_no_javascript_show_the_cards_at_once(self):
+        for motion, javascript in ((False, True), (True, False)):
+            with self.subTest(motion=motion, javascript=javascript):
+                self.open(f"/submission/{self.record.pk}", motion=motion, javascript=javascript)
+                with self.saving_artifacts():
+                    card = self.last_card()
+                    self.assertEqual(card.evaluate(self.ANIMATIONS), [])
+                    self.assertEqual(self.style(card, "opacity"), "1")
+
+    # Acceptance 39: back on the page in the same tab, the first screen's cards are simply there
+    # (D3), and a card below the screen still slides up once scrolled to. The family page: cards
+    # on the first screen and below it.
+    def test_a_card_below_the_screen_slides_up_on_a_second_visit_too(self):
+        path = "/family"
+        self.open(path)
+        with self.saving_artifacts():
+            self.assertGreater(self.page.evaluate(self.CAME_IN), 0, "the first visit")
+            self.page.goto(f"{self.live_server_url}/")
+            self.page.goto(f"{self.live_server_url}{path}")
+            self.page.wait_for_load_state("load")
+            self.assertEqual(self.page.evaluate(self.CAME_IN), 0, "the second visit")
+
+            card = self.last_card()
+            self.assertEqual(
+                card.evaluate(self.ANIMATIONS)[0][:3], ["play-once-rise", 450, "paused"]
+            )
+            self.assertEqual(self.style(card, "opacity"), "0")
+            self.scroll_to(card)
+            self.page.wait_for_function(
+                "el => el.getAnimations()[0].playState !== 'paused'", arg=card.element_handle()
+            )
+            card.evaluate("el => Promise.all(el.getAnimations().map(a => a.finished))")
+            self.assertEqual(self.style(card, "opacity"), "1")
+            self.assertEqual(self.style(card, "translate"), "0px")
+
+    # Acceptance 44: JavaScript that stops with an error after the cards are marked, not only
+    # none at all: layout.html's fallback (ADR 0029) plays them at 3 seconds, so a card below the
+    # screen held clear shows without being scrolled to.
+    def test_javascript_that_stops_with_an_error_still_shows_the_cards(self):
+        self.open(f"/submission/{self.record.pk}", script=self.BROKEN_SCRIPT)
+        with self.saving_artifacts():
+            self.assertTrue(self.page.evaluate("window.broken"))
+            card = self.last_card()
+            wait_until(
+                self.page,
+                "!document.documentElement.classList.contains('play-in-view')",
+                timeout=5_000,
+            )
+            # 3 seconds after the page started, and a little for a busy machine.
+            self.assertLess(self.page.evaluate("performance.now()"), 4_000)
+            card.evaluate("el => Promise.all(el.getAnimations().map(a => a.finished))")
+            self.assertEqual(self.style(card, "opacity"), "1")
+            self.assertTrue(card.evaluate(self.BELOW_SCREEN), "shown where it is, not scrolled to")
+
+    def test_a_screen_reader_reads_a_card_while_it_waits_to_fade_in(self):
+        self.open(f"/submission/{self.record.pk}")
+        with self.saving_artifacts():
+            card = self.last_card()
+            self.assertEqual(self.style(card, "opacity"), "0")
+            title = card.locator(".link-card-title").inner_text()
+            expect(
+                self.main().get_by_role("link", name=re.compile(re.escape(title)))
+            ).to_have_count(1)
+
+    def style(self, locator, prop):
+        return locator.evaluate("(el, prop) => getComputedStyle(el)[prop]", prop)
+
+
+class GlowFadeTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTestCase):
+    """#813 (spec #812 G1, ADR 0092): scrolling down shrinks and fades the glow at the top of the
+    page, and scrolling back to the top restores it; it does not move, staying under the current
+    tab (ADR 0087). With reduced motion it stays as it was."""
+
+    GLOW = ".page-glow > div"
+    # The glow's middle on the screen, how wide it is drawn and how strongly.
+    LOOK = """el => {
+        const box = el.getBoundingClientRect();
+        return { x: box.left + box.width / 2, y: box.top + box.height / 2, width: box.width,
+                 opacity: parseFloat(getComputedStyle(el).opacity) };
+    }"""
+
+    # Chromium made into a browser without scroll timelines (before Chrome 115, Safari 26): CSS
+    # cannot tell it has them, and site.css's rules kept for them are as if never read. Errors
+    # (the window's, and those site-shell-main.js logs as it carries on) are noted.
+    NO_SCROLL_TIMELINES = """
+        window.errors = [];
+        addEventListener("error", (event) => window.errors.push(event.message));
+        const log = console.error;
+        console.error = (...args) => {
+            window.errors.push(String(args[0]));
+            log.apply(console, args);
+        };
+        const supports = CSS.supports;
+        CSS.supports = (...args) =>
+            !args.join(" ").includes("animation-timeline") && supports.apply(CSS, args);
+        const drop = (rules) => {
+            for (let i = rules.cssRules.length - 1; i >= 0; i--) {
+                const rule = rules.cssRules[i];
+                if (rule.conditionText?.includes("animation-timeline")) {
+                    rules.deleteRule(i);
+                    window.droppedRules = (window.droppedRules || 0) + 1;
+                } else if (rule.cssRules) {
+                    drop(rule);
+                }
+            }
+        };
+        addEventListener("load", () => [...document.styleSheets].forEach(drop));
+    """
+
+    def setUp(self):
+        self.sign_in(consented_user(username="glow_fade_e2e"))
+
+    def open_a_long_tab_page(self, size, reduced_motion="no-preference", script=""):
+        self.open("/questionnaire_list", size, script=script)
+        self.page.emulate_media(reduced_motion=reduced_motion)
+        # Long enough to scroll well past 320px on any screen.
+        self.main().evaluate("main => { main.style.paddingBottom = '3000px'; }")
+        glow = self.page.locator(self.GLOW)
+        # ADR 0087's slide to the tab ends first.
+        glow.evaluate(
+            "el => Promise.all(el.getAnimations()"
+            ".filter((a) => a instanceof CSSTransition).map((a) => a.finished))"
+        )
+        return glow
+
+    def scroll_to(self, top):
+        self.page.evaluate("top => window.scrollTo({ top, behavior: 'instant' })", top)
+        wait_until(self.page, "top => Math.round(window.scrollY) === top", top)
+        # The scroll-linked styles follow on the next frame.
+        self.page.evaluate("() => new Promise((done) => requestAnimationFrame(() => done()))")
+
+    # Acceptance 1 and the ticket's 左右位置 line: 320px down the glow is 0.6 times as big and
+    # 0.25 as strong (the mockup's G1), its middle where it was on the screen, under the current
+    # tab; back at the top it is as it was.
+    def test_scrolling_down_shrinks_and_fades_the_glow(self):
+        for size in (self.PHONE, self.DESKTOP):
+            with self.subTest(width=size[0]):
+                glow = self.open_a_long_tab_page(size)
+                top = glow.evaluate(self.LOOK)
+                self.assertEqual(top["opacity"], 1)
+                tab = self.page.locator('.site-nav a[aria-current="page"]').bounding_box()
+                self.assertAlmostEqual(top["x"], tab["x"] + tab["width"] / 2, delta=2)
+
+                self.scroll_to(320)
+                down = glow.evaluate(self.LOOK)
+                self.assertAlmostEqual(down["opacity"], 0.25, delta=0.02)
+                self.assertAlmostEqual(down["width"] / top["width"], 0.6, delta=0.02)
+                self.assertAlmostEqual(down["x"], top["x"], delta=1)
+                self.assertAlmostEqual(down["y"], top["y"], delta=1)
+
+                self.scroll_to(0)
+                back = glow.evaluate(self.LOOK)
+                for key in top:
+                    self.assertAlmostEqual(back[key], top[key], delta=0.5, msg=key)
+
+    # Acceptance 2: with reduced motion the glow neither shrinks nor fades.
+    def test_reduced_motion_keeps_the_glow_as_it_was(self):
+        for size in (self.PHONE, self.DESKTOP):
+            with self.subTest(width=size[0]):
+                glow = self.open_a_long_tab_page(size, reduced_motion="reduce")
+                top = glow.evaluate(self.LOOK)
+                self.scroll_to(320)
+                down = glow.evaluate(self.LOOK)
+                self.assertEqual(down["opacity"], 1)
+                self.assertEqual(down["width"], top["width"])
+
+    # Acceptance 9: a browser without scroll timelines keeps the glow as it was before #813,
+    # scrolling away with the page at full size and strength, and shows no reading progress line
+    # on a long page; nothing goes wrong.
+    def test_a_browser_without_scroll_timelines_keeps_the_glow_as_it_was(self):
+        for size in (self.PHONE, self.DESKTOP):
+            with self.subTest(width=size[0]):
+                glow = self.open_a_long_tab_page(size, script=self.NO_SCROLL_TIMELINES)
+                self.assertGreater(self.page.evaluate("window.droppedRules"), 0)
+                top = glow.evaluate(self.LOOK)
+                self.scroll_to(320)
+                down = glow.evaluate(self.LOOK)
+                self.assertEqual(down["opacity"], 1)
+                self.assertEqual(down["width"], top["width"])
+                self.assertAlmostEqual(down["y"], top["y"] - 320, delta=1)
+                self.assertGreater(
+                    self.page.evaluate("document.documentElement.scrollHeight / innerHeight"), 2
+                )
+                expect(self.page.locator(".reading-progress")).to_be_hidden()
+                self.assertEqual(self.page.evaluate("window.errors"), [])
+
+
+class ReadingProgressTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
+    """Spec #812 G5 (ticket #814, ADR 0092; acceptance 3-8, 10): a page over about two screens
+    long has a thin glowing line under the header that grows with the scroll; a shorter page has
+    none."""
+
+    # A long page, and one well under two screens until its text doubles.
+    LONG, SHORT = "/learn", "/login"
+    # How far the line has grown: its scale along the page, 0 to 1.
+    GROWN = (
+        "el => { const scale = getComputedStyle(el).scale;"
+        " return scale === 'none' ? 1 : Number(scale.split(' ')[0]); }"
+    )
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.playwright = sync_playwright().start()
+        cls.browser = cls.playwright.chromium.launch()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.playwright.stop()
+        super().tearDownClass()
+
+    def open(self, path, width=390, height=844, reduced_motion="no-preference", signed_in=False):
+        self.context = self.browser.new_context(
+            viewport={"width": width, "height": height}, reduced_motion=reduced_motion
+        )
+        if signed_in:
+            self.context.add_cookies([signed_in_without_records(self, "progress_user")])
+        self.context.tracing.start(screenshots=True, snapshots=True)
+        self.page = self.context.new_page()
+        self.addCleanup(self.context.close)
+        self.page.goto(f"{self.live_server_url}{path}")
+        self.page.wait_for_load_state("load")
+
+    def line(self):
+        """The line; at the top of the page it has no width yet, so is "shown" by its display."""
+        return self.page.locator(".reading-progress")
+
+    def screens_long(self):
+        return self.page.evaluate("document.documentElement.scrollHeight / innerHeight")
+
+    def scroll_to_share(self, share):
+        """Scrolls share (0 to 1) of the way down, and waits for the line to grow as far."""
+        self.page.evaluate(
+            "share => scrollTo({ top: share * (document.documentElement.scrollHeight"
+            " - innerHeight), behavior: 'instant' })",
+            share,
+        )
+        wait_until(
+            self.page,
+            f"share => Math.abs(({self.GROWN})(document.querySelector('.reading-progress'))"
+            " - share) < 0.02",
+            share,
+            timeout=5_000,
+        )
+
+    # 3: grows with the scroll, empty at the top, full at the foot; hidden from screen readers.
+    def test_a_long_page_has_a_line_as_long_as_the_scroll(self):
+        self.open(self.LONG)
+        with self.saving_artifacts():
+            self.assertGreater(self.screens_long(), 2)
+            expect(self.line()).to_have_css("display", "block")
+            expect(self.line()).to_have_attribute("aria-hidden", "true")
+            for share in (0, 0.25, 0.5, 1):
+                with self.subTest(share=share):
+                    self.scroll_to_share(share)
+            self.assertAlmostEqual(self.line().bounding_box()["width"], 390, delta=1)
+            self.assertNotEqual(
+                self.line().evaluate("el => getComputedStyle(el).boxShadow"), "none"
+            )
+
+    # 4, 5: none on a short page; doubling its text makes it long enough, and back again.
+    def test_a_short_page_has_none_until_its_text_doubles(self):
+        self.open(self.SHORT)
+        with self.saving_artifacts():
+            self.assertLess(self.screens_long(), 2)
+            expect(self.line()).to_have_css("display", "none")
+            self.double_text()
+            self.assertGreater(self.screens_long(), 2)
+            expect(self.line()).to_have_css("display", "block")
+            self.double_text(on=False)
+            expect(self.line()).to_have_css("display", "none")
+
+    # 5: a shorter window makes the same page long enough.
+    def test_a_shorter_window_brings_it_in(self):
+        self.open(self.SHORT, height=1600)
+        with self.saving_artifacts():
+            expect(self.line()).to_have_css("display", "none")
+            self.page.set_viewport_size({"width": 390, "height": 400})
+            expect(self.line()).to_have_css("display", "block")
+
+    # 6: on a phone scrolled until only the back button and the avatar float, at the very top of
+    # the screen (Chromium has no status bar: env(safe-area-inset-top) is 0); taps go through it.
+    def test_on_a_phone_it_sits_at_the_top_and_lets_taps_through(self):
+        self.open(self.LONG, signed_in=True)
+        with self.saving_artifacts():
+            self.scroll_to_share(0.5)
+            header = self.page.get_by_role("banner")
+            expect(header).to_have_attribute("data-scrolled", "")
+            line = self.line().bounding_box()
+            self.assertEqual(line["y"], 0)
+            hit = "([x, y]) => document.elementFromPoint(x, y)"
+            for name in ("site-back", "site-avatar"):
+                with self.subTest(name=name):
+                    control = header.locator(f".{name}:visible")
+                    expect(control).to_be_visible()
+                    box = control.bounding_box()
+                    x = box["x"] + box["width"] / 2
+                    # Under the line, a tap reaches the page, not the line.
+                    on_line = self.page.evaluate(f"{hit}.className", [x, line["y"] + 1])
+                    self.assertNotIn("reading-progress", on_line)
+                    # The control's middle is the control itself, uncovered.
+                    in_middle = self.page.evaluate(
+                        f"([x, y, name]) => !!({hit})([x, y]).closest(`.${{name}}`)",
+                        [x, box["y"] + box["height"] / 2, name],
+                    )
+                    self.assertTrue(in_middle)
+
+    # 7: on a wide screen, just under the tab bar, over no tab.
+    def test_on_a_wide_screen_it_sits_under_the_tab_bar(self):
+        self.open(self.LONG, width=1280, height=600)
+        with self.saving_artifacts():
+            self.assertGreater(self.screens_long(), 2)
+            self.scroll_to_share(0.5)
+            line = self.line().bounding_box()
+            header = self.page.get_by_role("banner").bounding_box()
+            self.assertAlmostEqual(line["y"], header["y"] + header["height"], delta=1)
+            nav = self.page.get_by_role("navigation", name="主要導覽")
+            for tab in nav.get_by_role("link").all():
+                tab_box = tab.bounding_box()
+                self.assertLessEqual(tab_box["y"] + tab_box["height"], line["y"])
+
+    # 8: with reduced motion it is still there and still follows the scroll: it is information.
+    def test_reduced_motion_keeps_the_line(self):
+        self.open(self.LONG, reduced_motion="reduce")
+        with self.saving_artifacts():
+            expect(self.line()).to_have_css("display", "block")
+            self.scroll_to_share(0.5)
+
+    # 10: not printed.
+    def test_not_printed(self):
+        self.open(self.LONG)
+        with self.saving_artifacts():
+            self.scroll_to_share(0.5)
+            expect(self.line()).to_be_visible()
+            self.page.emulate_media(media="print")
+            expect(self.line()).to_be_hidden()
+
+
+class DoneTickTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
+    """#817 (spec #812 F6, acceptance 22-26): a copy button's ✓ 已複製 and IOI-HA's ✓ 已送出
+    turn green over 0.25 s while the tick draws itself in 0.25 s; the green 做完了 strip draws its
+    tick once in 0.3 s as the page shows. The words, their timing and what is read out stay;
+    with reduced motion the green and the whole tick are simply there."""
+
+    fixtures = ("questions_fixture.json",)
+    GREEN = "rgb(20, 87, 60)"  # --color-normal, the success green
+    # Each done moment that starts, kept for the tab so the strip on the next page adds to it:
+    # [where, what, milliseconds].
+    RECORD = """
+        const record = (entry) => {
+            const all = JSON.parse(sessionStorage.getItem("doneTicks") || "[]");
+            sessionStorage.setItem("doneTicks", JSON.stringify([...all, entry]));
+        };
+        const where = (el) => el.closest(".btn, .result-saved")?.textContent.trim();
+        document.addEventListener("animationstart", (event) => {
+            if (event.animationName !== "tick-draw") return;
+            const animation = event.target.getAnimations()
+                .find((a) => a.animationName === "tick-draw");
+            record([where(event.target), "tick-draw", animation.effect.getTiming().duration]);
+        }, true);
+        document.addEventListener("transitionrun", (event) => {
+            if (event.propertyName !== "background-color") return;
+            if (!event.target.matches(".is-copied, .is-sent")) return;
+            const transition = event.target.getAnimations()
+                .find((a) => a.transitionProperty === "background-color");
+            record([where(event.target), "green", transition.effect.getTiming().duration]);
+        }, true);
+    """
+    PLAYED = "JSON.parse(sessionStorage.getItem('doneTicks') || '[]')"
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.playwright = sync_playwright().start()
+        cls.browser = cls.playwright.chromium.launch()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.playwright.stop()
+        super().tearDownClass()
+
+    def open(self, path, reduced_motion="no-preference"):
+        user = consented_user(username="done_tick_e2e")
+        ReportShare.objects.create(user=user)
+        self.client.force_login(user)
+        self.context = self.browser.new_context(
+            **self.playwright.devices["Pixel 7"], reduced_motion=reduced_motion
+        )
+        self.context.add_cookies(
+            [
+                {
+                    "name": settings.SESSION_COOKIE_NAME,
+                    "value": self.client.cookies[settings.SESSION_COOKIE_NAME].value,
+                    "url": self.live_server_url,
+                }
+            ]
+        )
+        self.context.grant_permissions(
+            ["clipboard-read", "clipboard-write"], origin=self.live_server_url
+        )
+        self.context.add_init_script(self.RECORD)
+        self.context.tracing.start(screenshots=True, snapshots=True)
+        self.page = self.context.new_page()
+        self.addCleanup(self.context.close)
+        self.page.goto(f"{self.live_server_url}{path}")
+
+    def played(self):
+        return self.page.evaluate(self.PLAYED)
+
+    def assert_done(self, done):
+        """Green with white words (a button), and its tick whole once nothing moves."""
+        done.evaluate(
+            "el => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished))"
+        )
+        if "btn" in done.get_attribute("class"):
+            expect(done).to_have_css("background-color", self.GREEN)
+            expect(done).to_have_css("color", "rgb(255, 255, 255)")
+        tick = done.locator("svg")
+        expect(tick).to_be_visible()
+        self.assertEqual(tick.evaluate("el => getComputedStyle(el).strokeDashoffset"), "0px")
+
+    def copy_buttons(self):
+        return [
+            ("複製連結", self.main().locator("#copy-link")),
+            ("複製信箱", self.page.locator(".site-footer [data-copy]")),
+        ]
+
+    def send_ioi_ha(self):
+        """Answers IOI-HA and sends it: ✓ 已送出, said, then the result page's 做完了 strip."""
+        ioi_ha = Questionnaire.objects.get(code="ioi-ha")
+        self.page.goto(f"{self.live_server_url}/questionnaire/{ioi_ha.pk}")
+        app = self.main().locator(".answer-app")
+        for number in range(1, 8):
+            group = app.get_by_role("group")
+            expect(group).to_contain_text(f"第 {number} 題，共 7 題")
+            group.get_by_role("radio").first.check()
+            if number < 7:
+                self.next()
+        self.main().get_by_role("button", name="送出").click()
+        expect(self.main().get_by_role("button", name="已送出")).to_be_visible()
+        expect(app.get_by_role("status")).to_have_text("已送出")
+        expect(self.page).to_have_url(re.compile(r"/submission/\d+$"))
+        strip = self.main().locator(".result-saved")
+        expect(strip).to_have_text("做完了，已存到我的紀錄。")
+        expect(strip).to_have_attribute("role", "status")
+        return strip
+
+    # Acceptance 22 and 26: each copy button turns green over 0.25 s and draws its tick in
+    # 0.25 s; it is named 已複製 as before and goes back after 2 seconds.
+    def test_copy_turns_green_and_draws_its_tick(self):
+        self.open("/share")
+        with self.saving_artifacts():
+            for name, button in self.copy_buttons():
+                with self.subTest(name):
+                    self.click_mid_screen(button)
+                    expect(button).to_have_accessible_name("已複製")
+                    wait_until(self.page, f"{self.PLAYED}.length >= 2")
+                    self.assertEqual(
+                        sorted(self.played()),
+                        [["已複製", "green", 250], ["已複製", "tick-draw", 250]],
+                    )
+                    self.assert_done(button)
+                    expect(button).to_have_accessible_name(name, timeout=3000)
+                    self.page.evaluate("sessionStorage.removeItem('doneTicks')")
+
+    # Acceptance 23, 24 and 26: IOI-HA's 送出 turns green with its tick drawn, then the result
+    # page's 做完了 strip draws its tick once, its words there from the start.
+    def test_ioi_ha_sent_and_the_done_strip_draw_their_ticks(self):
+        self.open("/")
+        with self.saving_artifacts():
+            strip = self.send_ioi_ha()
+            wait_until(self.page, f"{self.PLAYED}.length >= 3")
+            self.assertEqual(
+                sorted(self.played()),
+                [
+                    ["做完了，已存到我的紀錄。", "tick-draw", 300],
+                    ["已送出", "green", 250],
+                    ["已送出", "tick-draw", 250],
+                ],
+            )
+            self.assert_done(strip)
+            self.page.wait_for_timeout(500)
+            self.assertEqual(len(self.played()), 3)
+
+    # Acceptance 24: the done pages' strip (success_strip.html, as the result page's) draws its
+    # tick once in 0.3 s too, its words there from the start.
+    def test_the_done_pages_strip_draws_its_tick(self):
+        self.open("/")
+        with self.saving_artifacts():
+            for path, words in (
+                ("/feedback/sent", "意見回饋已送出。"),
+                ("/reminder/cancelled", "已取消 email 重測提醒。"),
+            ):
+                with self.subTest(path):
+                    self.page.evaluate("sessionStorage.removeItem('doneTicks')")
+                    self.page.goto(f"{self.live_server_url}{path}")
+                    strip = self.main().locator(".result-saved")
+                    expect(strip).to_have_text(words)
+                    wait_until(self.page, f"{self.PLAYED}.length >= 1")
+                    self.assert_done(strip)
+                    self.page.wait_for_timeout(500)
+                    self.assertEqual(self.played(), [[words, "tick-draw", 300]])
+
+    # Acceptance 25: with reduced motion each is green with its whole tick at once.
+    def test_reduced_motion_is_simply_done(self):
+        self.open("/share", reduced_motion="reduce")
+        with self.saving_artifacts():
+            for name, button in self.copy_buttons():
+                with self.subTest(name):
+                    self.click_mid_screen(button)
+                    expect(button).to_have_accessible_name("已複製")
+                    self.assertEqual(
+                        button.evaluate("el => el.getAnimations({ subtree: true }).length"), 0
+                    )
+                    self.assert_done(button)
+            strip = self.send_ioi_ha()
+            self.assertEqual(strip.evaluate("el => el.getAnimations({ subtree: true }).length"), 0)
+            self.assert_done(strip)
+            self.page.wait_for_timeout(500)
+            self.assertEqual(self.played(), [])
+
+
+class FirstScreenStaggerTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
+    """Spec #812 D3 (ticket #821, ADR 0029, 0077, 0092; acceptance 36-38, 43): on a tab's first
+    visit to a page, the clickable cards and side-by-side blocks showing on arrival fade in from
+    a little below, one after another in the screen's order, 0.08 seconds apart, all started
+    within about 0.6 seconds. Coming back to the page in the same tab finds them simply there; a
+    new tab plays them again; reduced motion shows them at once."""
+
+    fixtures = ("questions_fixture.json",)
+    # The family page: three topics showing on a phone on arrival.
+    PATH = "/family"
+    SIZE = (390, 844)
+    # The cards showing on arrival, top to bottom on the page, each as [its animations' names,
+    # their delays in ms, its top on screen].
+    FIRST_SCREEN = """main => [...main.querySelectorAll('.link-card, .entry-card')]
+        .filter(el => { const box = el.getBoundingClientRect();
+            return box.bottom > box.top && box.top < innerHeight && box.bottom > 0; })
+        .map(el => [el.getAnimations().map(a => a.animationName),
+            el.getAnimations().map(a => a.effect.getTiming().delay),
+            Math.round(el.getBoundingClientRect().top)])"""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.playwright = sync_playwright().start()
+        cls.browser = cls.playwright.chromium.launch()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.playwright.stop()
+        super().tearDownClass()
+
+    def setUp(self):
+        call_command("seed_questionnaires", verbosity=0)
+        user = consented_user(username="first_screen_e2e", birth_year=1950)
+        client = Client()
+        client.force_login(user)
+        self.cookie = {
+            "name": settings.SESSION_COOKIE_NAME,
+            "value": client.cookies[settings.SESSION_COOKIE_NAME].value,
+            "url": self.live_server_url,
+        }
+
+    def open(self, motion=True):
+        width, height = self.SIZE
+        self.context = self.browser.new_context(
+            viewport={"width": width, "height": height},
+            reduced_motion="no-preference" if motion else "reduce",
+        )
+        self.context.add_cookies([self.cookie])
+        self.context.tracing.start(screenshots=True, snapshots=True)
+        self.addCleanup(self.context.close)
+        self.new_tab()
+
+    def new_tab(self):
+        self.page = self.context.new_page()
+        self.go()
+
+    def go(self, path=PATH):
+        self.page.goto(f"{self.live_server_url}{path}")
+        self.page.wait_for_load_state("load")
+
+    def first_screen(self):
+        return self.main().evaluate(self.FIRST_SCREEN)
+
+    def assert_plays_one_by_one(self):
+        cards = self.first_screen()
+        self.assertGreaterEqual(len(cards), 2, "more than one card on the first screen")
+        for names, _, top in cards:
+            self.assertEqual(names, ["play-once-rise"], top)
+        cards.sort(key=lambda card: card[2])
+        delays = [delays[0] for _, delays, _ in cards]
+        self.assertEqual(delays, [min(i, 7) * 80 for i in range(len(cards))])
+
+    def assert_simply_there(self):
+        for names, _, top in self.first_screen():
+            self.assertEqual(names, [], top)
+
+    # Acceptance 36: the first visit brings them in one by one, in the screen's order, the
+    # last starting within 0.6 seconds, each fading in from a little below.
+    def test_the_first_visit_brings_the_first_screen_in_one_by_one(self):
+        self.open()
+        with self.saving_artifacts():
+            self.assert_plays_one_by_one()
+            card = self.main().locator(".link-card, .entry-card").first
+            start = card.evaluate(
+                """el => { const a = el.getAnimations()[0];
+                    const from = a.effect.getKeyframes()[0];
+                    return [a.effect.getTiming().duration, from.opacity, from.translate]; }"""
+            )
+            self.assertEqual(start, [450, "0", "0px 24px"])
+            card.evaluate("el => Promise.all(el.getAnimations().map(a => a.finished))")
+            self.assertEqual(card.evaluate("el => getComputedStyle(el).opacity"), "1")
+
+    # Acceptance 37 and 38: back on the page in the same tab, by a link or the back button,
+    # they are simply there; a new tab plays them again.
+    def test_a_page_plays_once_a_tab(self):
+        self.open()
+        with self.saving_artifacts():
+            self.assert_plays_one_by_one()
+            self.go("/")
+            self.go()
+            self.assert_simply_there()
+            self.page.go_back()
+            self.page.go_forward()
+            self.page.wait_for_load_state("load")
+            self.assert_simply_there()
+
+            self.new_tab()
+            self.assert_plays_one_by_one()
+
+    # Acceptance 43: with reduced motion they are there from the start.
+    def test_reduced_motion_shows_the_first_screen_at_once(self):
+        self.open(motion=False)
+        with self.saving_artifacts():
+            self.assertGreaterEqual(len(self.first_screen()), 2)
+            self.assert_simply_there()
+            self.assertNotIn(
+                "play-once-rise",
+                self.page.evaluate(f"{TIMED_ANIMATIONS}.map(a => a.animationName)"),
+            )
+
+
+# #822 (spec #812 D5): on top of REVEAL_WATCH, notes when the page's own fade out and fade in
+# start and end, in ms from the transition's start: window.fade.old and .new, [start, end, name].
+# The owner, 2026-12-01: the header and the tab bar stay, out of the fade. Each is taken on its
+# own, on the page left and the page arrived at alike, rather than as part of the page: their
+# names there go in window.keptOut.left and .arrived. The page left is noted once the site's own
+# pageswap listener has marked it (modules run before DOMContentLoaded).
+FADE_WATCH = """
+const PARTS = [".site-header", ".site-nav"];
+const names = () => PARTS.map((part) =>
+    getComputedStyle(document.querySelector(part)).viewTransitionName
+);
+// #812 acceptance 47: the glow's names in the transition and its place in the page's layers.
+const glow = () => {
+    const box = getComputedStyle(document.querySelector(".page-glow"));
+    const inner = getComputedStyle(document.querySelector(".page-glow > div"));
+    return [box.viewTransitionName, inner.viewTransitionName, box.zIndex];
+};
+addEventListener("DOMContentLoaded", () => {
+    addEventListener("pageswap", (event) => {
+        if (!event.viewTransition) return;
+        sessionStorage.setItem("keptOut", JSON.stringify(names()));
+        sessionStorage.setItem("glowLeft", JSON.stringify(glow()));
+    });
+});
+addEventListener("pagereveal", async (event) => {
+    if (!event.viewTransition) return;
+    window.keptOut = {
+        left: JSON.parse(sessionStorage.getItem("keptOut")),
+        arrived: names(),
+    };
+    window.glowOnTheWay = {
+        left: JSON.parse(sessionStorage.getItem("glowLeft")),
+        arrived: glow(),
+    };
+    try {
+        await event.viewTransition.ready;
+    } catch (error) {
+        return;
+    }
+    const html = document.documentElement;
+    window.fade = {};
+    for (const a of document.getAnimations()) {
+        const part = a.effect.target === html && a.effect.pseudoElement.match(/-(old|new)[(]root/);
+        if (!part) continue;
+        const timing = a.effect.getComputedTiming();
+        const start = timing.delay;
+        window.fade[part[1]] = [start, start + timing.activeDuration, a.animationName];
+    }
+});
+"""
+ROOT_PARTS = [f"::view-transition-{part}(root)" for part in ("group", "new", "old")]
+# The glow has stopped sliding to its tab: only its scroll-linked fade (#813) is left on it.
+GLOW_SETTLED = (
+    "() => document.querySelector('.page-glow > div').getAnimations()"
+    ".every(a => a.timeline instanceof ScrollTimeline)"
+)
+
+
+class TabFadeTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
+    """#822 (spec #812 D5, acceptance 46-51): pressing another tab of the tab bar fades the old
+    page out, then the new one in, never both at once; the tab pill still slides above it. Every
+    other change of page does not fade."""
+
+    fixtures = ("questions_fixture.json",)
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.playwright = sync_playwright().start()
+        cls.browser = cls.playwright.chromium.launch()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.playwright.stop()
+        super().tearDownClass()
+
+    def setUp(self):
+        user = consented_user(username="tab_fade_e2e")
+        for tested_on in (date(2026, 6, 1), date(2026, 9, 28)):
+            audiogram = Audiogram.objects.create(user=user, tested_on=tested_on)
+            AudiogramPoint.objects.bulk_create(
+                AudiogramPoint(audiogram=audiogram, ear=ear, conduction="air", frequency=f, db=40)
+                for ear in ("right", "left")
+                for f in (500, 1000, 2000, 4000)
+            )
+        self.client.force_login(user)
+        self.cookie = {
+            "name": settings.SESSION_COOKIE_NAME,
+            "value": self.client.cookies[settings.SESSION_COOKIE_NAME].value,
+            "url": self.live_server_url,
+        }
+
+    def open(self, width=390, height=844, reduced_motion="no-preference", view_transitions=True):
+        self.context = self.browser.new_context(
+            viewport={"width": width, "height": height}, reduced_motion=reduced_motion
+        )
+        self.addCleanup(self.context.close)
+        self.context.add_cookies([self.cookie])
+        if view_transitions:
+            self.context.add_init_script(REVEAL_WATCH)
+            self.context.add_init_script(FADE_WATCH)
+        else:
+            self.context.add_init_script(NO_VIEW_TRANSITIONS)
+        self.context.tracing.start(screenshots=True, snapshots=True)
+        self.page = self.context.new_page()
+        self.tabs = self.page.get_by_role("navigation", name="主要導覽")
+
+    def main(self):
+        return self.page.get_by_role("main")
+
+    def changes_page(self, action):
+        """Does action, then says how the page it leads to arrived."""
+        with self.page.expect_navigation():
+            action()
+        wait_until(self.page, "window.revealed")
+        return self.page.evaluate("window.revealed")
+
+    def press_tab(self, name):
+        return self.changes_page(self.tabs.get_by_role("link", name=name).click)
+
+    def assert_faded(self, tab):
+        """The page faded out, then in, all but its header and tab bar, with the tab pill
+        sliding above it."""
+        expect(self.tabs.locator("[aria-current]")).to_have_text(tab)
+        wait_until(self.page, "window.settled")
+        self.assertEqual(self.page.evaluate("window.moving"), sorted(ROOT_PARTS + TAB_PILL_PARTS))
+        fade = self.page.evaluate("window.fade")
+        old_start, old_end, old_name = fade["old"]
+        new_start, new_end, new_name = fade["new"]
+        self.assertEqual((old_name, new_name), ("tab-fade-out", "tab-fade-in"))
+        self.assertEqual(old_start, 0)
+        self.assertAlmostEqual(old_end, 120, delta=1)
+        # Never both half see-through at once: the new page starts as the old one is gone.
+        self.assertGreaterEqual(new_start, old_end)
+        self.assertAlmostEqual(new_end - new_start, 150, delta=1)
+        start, end = self.page.evaluate("window.pills['tab-pill']")
+        self.assertNotEqual(start, end)
+        # The header and the tab bar stay: each on its own on both pages, out of the fade, and
+        # not animated (window.moving has nothing of theirs).
+        kept_out = ["site-header", "site-nav"]
+        kept = {"left": kept_out, "arrived": kept_out}
+        self.assertEqual(self.page.evaluate("window.keptOut"), kept)
+
+    def assert_glow_under(self, tab):
+        """47: the glow ends under the new tab, behind the page: it fades in and out with the
+        page rather than slide over it as a part of its own."""
+        wait_until(self.page, GLOW_SETTLED)
+        box = self.page.locator(".page-glow > div").bounding_box()
+        tab_box = self.tabs.get_by_role("link", name=tab).bounding_box()
+        middle = tab_box["x"] + tab_box["width"] / 2
+        self.assertAlmostEqual(box["x"] + box["width"] / 2, middle, delta=2)
+        expect(self.page.locator(".page-glow")).to_have_css("z-index", "-1")
+        # On the way too: on the page left and the one arrived at, it is no part of its own, so
+        # it fades out and in inside the page's own picture, behind the content (z-index -1),
+        # never drawn on top of it.
+        on_the_way = ["none", "none", "-1"]
+        self.assertEqual(
+            self.page.evaluate("window.glowOnTheWay"),
+            {"left": on_the_way, "arrived": on_the_way},
+        )
+
+    # 46, 47: a bottom tab on a phone.
+    def test_a_bottom_tab_fades_the_page_out_then_in(self):
+        self.open()
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/learn")
+            for tab in ("問卷", "紀錄", "首頁"):
+                with self.subTest(tab=tab):
+                    self.assertEqual(self.press_tab(tab), "transition")
+                    self.assert_faded(tab)
+                    self.assert_glow_under(tab)
+
+    # 46, 52: the tab bar along the top on a wide screen.
+    def test_a_top_tab_on_a_wide_screen_fades_too(self):
+        self.open(width=1280, height=800)
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/learn")
+            self.assertEqual(self.press_tab("問卷"), "transition")
+            self.assert_faded("問卷")
+            self.assert_glow_under("問卷")
+
+    # 48: the 問卷 or 聽力圖 switch, the back button, a card and a form do not fade the page.
+    def test_no_other_change_of_page_fades(self):
+        self.open()
+        with self.saving_artifacts():
+            with self.subTest("the 問卷 or 聽力圖 switch, on a page arrived at by a tab"):
+                self.page.goto(f"{self.live_server_url}/learn")
+                self.assertEqual(self.press_tab("紀錄"), "transition")
+                wait_until(self.page, "window.settled")
+                # With only audiograms, 紀錄 opens on them: the other side is 問卷.
+                switch = self.main().get_by_role("navigation", name="紀錄種類")
+                expect(switch.locator("[aria-current]")).to_have_text("聽力圖")
+                link = switch.get_by_role("link", name="問卷")
+                self.assertEqual(self.changes_page(link.click), "transition")
+                wait_until(self.page, "window.settled")
+                moving = self.page.evaluate("window.moving")
+                self.assertEqual(moving, sorted(PILL_PARTS + TAB_PILL_PARTS))
+            with self.subTest("the back button after a tab"):
+                self.page.goto(f"{self.live_server_url}/learn")
+                self.assertEqual(self.press_tab("問卷"), "transition")
+                self.assertEqual(self.changes_page(self.page.go_back), "none")
+            with self.subTest("the forward button after it"):
+                self.assertEqual(self.changes_page(self.page.go_forward), "none")
+            with self.subTest("an audiogram's card"):
+                self.page.goto(f"{self.live_server_url}/audiograms")
+                card = self.main().locator("a.audiogram-card").first
+                self.assertEqual(self.changes_page(card.click), "none")
+            with self.subTest("a form sent"):
+                self.page.goto(f"{self.live_server_url}/audiograms/compare?ear=left")
+                row = self.main().locator(".compare-pick").nth(0)
+                row.locator("summary").click()
+                button = row.get_by_role("button", name="比較", exact=True)
+                self.assertEqual(self.changes_page(button.click), "none")
+
+    # 49: the current tab just loads the page again.
+    def test_the_current_tab_does_not_fade(self):
+        self.open()
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/learn")
+            self.assertEqual(self.press_tab("了解"), "none")
+
+    # 50: with reduced motion the page just changes.
+    def test_reduced_motion_just_changes_page(self):
+        self.open(reduced_motion="reduce")
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/learn")
+            self.assertEqual(self.press_tab("問卷"), "none")
+            expect(self.page.locator("html")).not_to_have_class(re.compile("tab-fade"))
+
+    # 50: a browser without cross-document view transitions just changes page.
+    def test_browser_without_view_transitions_just_changes_page(self):
+        self.open(view_transitions=False)
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/learn")
+            wait_until(self.page, "window.droppedRules > 0")
+            self.tabs.get_by_role("link", name="問卷").click()
+            expect(self.tabs.locator("[aria-current]")).to_have_text("問卷")
+            wait_until(self.page, "window.droppedRules > 0")
+            expect(self.page.locator("html")).not_to_have_class(re.compile("tab-fade"))
+
+    # 51: on a phone with a 4x slower CPU every change still fades out, then in, whole: the old
+    # page stays until the new one is ready, so neither a blank wait nor a flash of the new page.
+    def test_a_slow_phone_still_fades_whole(self):
+        self.open()
+        cdp = self.context.new_cdp_session(self.page)
+        cdp.send("Emulation.setCPUThrottlingRate", {"rate": 4})
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/learn")
+            # Back and forth: one change can fade by luck on a fast enough machine.
+            for tab in ("問卷", "了解") * 3:
+                self.assertEqual(self.press_tab(tab), "transition", tab)
+                self.assert_faded(tab)
+
+
+class ErrorShakeTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
+    """#818 (spec #812 F7, acceptance 27-31): a field back with an error shakes once, left and
+    right 6px in 0.35 s, the first time it is in view: one on the screen at once, one below it
+    when scrolled to or reached from the error summary's link. Never again; not with reduced
+    motion; its red frame and error text stay; the focus and the scroll are left alone."""
+
+    # A short phone screen, so the last of 期限試算's three dates is below it.
+    SIZE = (390, 560)
+    DEADLINES = "/family/visits/deadlines"
+    DATES = ("九號表開立日期", "收到核定通知日期", "開始配戴日期")
+    RED = "rgb(143, 42, 18)"  # --color-severe
+    # Each shake played to its end, by its field's id: [id, milliseconds]. Not its start: one
+    # held on its first frame (in-view.js) starts as it is held. And its sideways moves.
+    RECORD = """
+        window.shakes = [];
+        document.addEventListener("animationend", (event) => {
+            if (event.animationName !== "field-shake") return;
+            const field = event.target.matches("input, textarea")
+                ? event.target : event.target.querySelector("input");
+            window.shakes.push([field.id, Math.round(event.elapsedTime * 1000)]);
+        }, true);
+        document.addEventListener("animationstart", (event) => {
+            if (event.animationName !== "field-shake") return;
+            window.moves = event.target.getAnimations()
+                .find((a) => a.animationName === "field-shake")
+                .effect.getKeyframes().map((k) => k.translate);
+        }, true);
+    """
+    BELOW_SCREEN = "el => el.getBoundingClientRect().top >= innerHeight"
+    PLAY_STATES = "el => el.getAnimations().map(a => a.playState)"
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.playwright = sync_playwright().start()
+        cls.browser = cls.playwright.chromium.launch()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.playwright.stop()
+        super().tearDownClass()
+
+    def open(self, path, reduced_motion="no-preference"):
+        width, height = self.SIZE
+        self.context = self.browser.new_context(
+            viewport={"width": width, "height": height}, reduced_motion=reduced_motion
+        )
+        self.context.add_init_script(self.RECORD)
+        self.context.tracing.start(screenshots=True, snapshots=True)
+        self.page = self.context.new_page()
+        self.addCleanup(self.context.close)
+        self.page.goto(f"{self.live_server_url}{path}")
+
+    def shakes(self):
+        return self.page.evaluate("window.shakes")
+
+    def field(self, label):
+        return self.main().get_by_label(label, exact=True)
+
+    def send_wrong_login(self):
+        self.open("/login")
+        self.main().get_by_label("使用者名稱").fill("nobody_e2e")
+        self.main().get_by_label("密碼", exact=True).fill("not-the-password")
+        self.main().get_by_role("button", name="登入").click()
+        self.page.wait_for_load_state("load")
+        expect(self.main().locator("#login_error")).to_be_visible()
+
+    def send_future_dates(self, reduced_motion="no-preference"):
+        """Three days in the future, each back with an error, the last below the screen."""
+        self.open(self.DEADLINES, reduced_motion)
+        future = (timezone.localdate() + timedelta(days=1)).isoformat()
+        for label in self.DATES:
+            self.field(label).fill(future)
+        self.main().get_by_role("button", name="試算", exact=True).click()
+        self.page.wait_for_load_state("load")
+        expect(self.page.locator("#error-summary")).to_be_focused()
+        last = self.field(self.DATES[-1])
+        self.assertTrue(last.evaluate(self.BELOW_SCREEN), "the last date starts below the screen")
+        return last
+
+    def assert_still_wrong(self, field):
+        """The red frame and the error text as before, and back in its place."""
+        expect(field).to_have_attribute("aria-invalid", "true")
+        expect(field).to_have_css("border-color", self.RED)
+        error = field.get_attribute("aria-describedby").split()[0]
+        expect(self.page.locator(f"#{error}")).to_be_visible()
+        box = field.locator("xpath=ancestor-or-self::*[contains(@class, 'play-once-shake')]")
+        box.evaluate("el => Promise.all(el.getAnimations().map(a => a.finished))")
+        expect(box).to_have_css("translate", "none")
+
+    # Acceptance 27: both login fields are on the screen, so each shakes at once, its icon with it.
+    def test_a_field_on_the_screen_shakes_once_at_once(self):
+        with self.saving_artifacts():
+            self.send_wrong_login()
+            wait_until(self.page, "window.shakes.length >= 2")
+            self.assertEqual(sorted(self.shakes()), [["id_password", 350], ["id_username", 350]])
+            self.assertEqual(
+                self.page.evaluate("window.moves"), ["none", "-6px", "6px", "-6px", "6px", "none"]
+            )
+            for name in ("id_username", "id_password"):
+                self.assert_still_wrong(self.page.locator(f"#{name}"))
+            self.page.wait_for_timeout(500)
+            self.assertEqual(len(self.shakes()), 2)
+
+    # Acceptance 28, 29 and 31: one below the screen waits, shakes once scrolled to, and never
+    # again; the focus stays on the summary and the page does not scroll on its own.
+    def test_a_field_below_the_screen_shakes_when_scrolled_to_and_only_once(self):
+        with self.saving_artifacts():
+            last = self.send_future_dates()
+            self.page.wait_for_timeout(600)
+            self.assertNotIn("id_fitted_on", [shake[0] for shake in self.shakes()])
+            self.assertEqual(last.evaluate(self.PLAY_STATES), ["paused"])
+            scroll = self.page.evaluate("scrollY")
+            self.page.wait_for_timeout(500)
+            self.assertEqual(self.page.evaluate("scrollY"), scroll)
+            expect(self.page.locator("#error-summary")).to_be_focused()
+
+            last.evaluate("el => el.scrollIntoView({block: 'center', behavior: 'instant'})")
+            wait_until(self.page, "window.shakes.some(s => s[0] === 'id_fitted_on')")
+            self.assertIn(["id_fitted_on", 350], self.shakes())
+            self.assert_still_wrong(last)
+            count = len(self.shakes())
+
+            self.page.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+            last.evaluate("el => el.scrollIntoView({block: 'center', behavior: 'instant'})")
+            self.page.wait_for_timeout(500)
+            self.assertEqual(len(self.shakes()), count)
+            self.assertEqual(last.evaluate(self.PLAY_STATES), [])
+
+    # Acceptance 28 and 31: the summary's link leads to the date as before (it takes the focus),
+    # and that date shakes once it is there.
+    def test_the_summary_link_leads_to_a_field_that_shakes_there(self):
+        with self.saving_artifacts():
+            last = self.send_future_dates()
+            link = self.page.locator("#error-summary").get_by_role("link", name=self.DATES[-1])
+            link.click()
+            expect(last).to_be_focused()
+            wait_until(self.page, "window.shakes.some(s => s[0] === 'id_fitted_on')")
+            mine = [shake for shake in self.shakes() if shake[0] == "id_fitted_on"]
+            self.assertEqual(mine, [["id_fitted_on", 350]])
+            self.assert_still_wrong(last)
+            expect(last).to_be_focused()
+
+    # Acceptance 30: with reduced motion nothing shakes; the red frame and the text stay.
+    def test_reduced_motion_does_not_shake(self):
+        with self.saving_artifacts():
+            last = self.send_future_dates(reduced_motion="reduce")
+            last.evaluate("el => el.scrollIntoView({block: 'center', behavior: 'instant'})")
+            self.page.wait_for_timeout(500)
+            self.assertEqual(self.shakes(), [])
+            self.assertEqual(self.page.evaluate(f"{TIMED_ANIMATIONS}.length"), 0)
+            for label in self.DATES:
+                self.assert_still_wrong(self.field(label))

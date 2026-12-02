@@ -487,7 +487,8 @@ export default function AnswerApp({
           </button>
         )}
         {isLast ? (
-          <button type="button" className={`btn btn-primary btn-lg${isSent ? " is-sent" : ""}`} disabled={isSending} onClick={submit}>
+          // data-buzz: a short buzz on Android when pressed (save-buzz.js, #819).
+          <button type="button" className={`btn btn-primary btn-lg${isSent ? " is-sent" : ""}`} disabled={isSending} onClick={submit} data-buzz>
             {isSent ? (
               <>
                 <NavIcon d={TICK} />

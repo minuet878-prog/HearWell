@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import AnswerApp from "./AnswerApp.jsx";
 import { DRAFT_PREFIX, saveDraft } from "./draft.js";
+import { setUpSaveBuzz } from "./save-buzz.js";
 
 const CHOICES = [
   { value: 4, label: "常常" },
@@ -640,6 +641,28 @@ describe("direction icons (#326 A6)", () => {
     const send = icon("送出");
     expect(send.first).toBe(true);
     expect([back.path, forward.path]).not.toContain(send.path);
+  });
+});
+
+describe("short buzz (spec #812 F8, #819)", () => {
+  it("buzzes for 送出 (IOI-HA's too), not for 下一題 or 上一題", async () => {
+    const vibrate = vi.fn(() => true);
+    setUpSaveBuzz({ document, navigator: { vibrate } });
+    await renderApp({ skipWearing: true });
+    choose("常常");
+    next();
+    fireEvent.click(screen.getByRole("button", { name: "上一題" }));
+    await waitFor(() => expect(legend()).toMatch(/^第 1 題/));
+    expect(vibrate).not.toHaveBeenCalled();
+    for (let i = 0; i < QUESTIONS.length - 1; i++) {
+      choose("常常");
+      next();
+    }
+    choose("常常");
+    expect(vibrate).not.toHaveBeenCalled();
+    submit();
+    expect(vibrate).toHaveBeenCalledTimes(1);
+    expect(vibrate).toHaveBeenCalledWith(20);
   });
 });
 

@@ -141,7 +141,8 @@
   }
 
   a.journey-tile {
-    transition: transform 0.22s, box-shadow 0.22s, border-color 0.22s, background-color 0.22s;
+    transition: transform 0.22s, box-shadow 0.22s, border-color 0.22s, background-color 0.22s,
+      scale 0.1s;
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -155,10 +156,10 @@
     }
   }
 
+  /* F1 (ADR 0092): the tile and a home door shrink when pressed, as every clickable card does
+     (forms-and-cards.css), instead of sinking. */
   a.journey-tile:active,
   .home-doors > li > .link-card.home-door:active {
-    transform: translateY(-0.0625rem);
-    box-shadow: 0 0.25rem 0.625rem rgba(29, 29, 31, 0.1);
     background-color: var(--color-brand-soft);
   }
 
@@ -445,7 +446,7 @@
     box-shadow: 0 1px 3px rgba(31, 78, 140, 0.08);
     color: var(--color-heading);
     text-decoration: none;
-    transition: background-color 0.15s, border-color 0.15s;
+    transition: background-color 0.15s, border-color 0.15s, scale 0.1s;
   }
 
   /* At least five characters a line: where the icon leaves less, the words take a line of
@@ -480,7 +481,7 @@
     stroke-linejoin: round;
   }
 
-  /* Pressing only changes colour (ADR 0028). */
+  /* Pressed, a deeper blue, and a little smaller (ADR 0092, forms-and-cards.css). */
   .entry-card:active {
     background-color: var(--color-brand-soft-deep);
     color: var(--color-heading);
@@ -1170,6 +1171,45 @@
   /* Chosen as everywhere (#759), the tick drawn larger in its larger room. */
   :is(.answer-app, #answer-form) div.choice-group label:has(input:checked)::after {
     background-size: 1rem;
+  }
+
+  /* Spec #812 F4b (#816, ADR 0092): the answer just chosen (choice-fill.js marks it, never one
+     already chosen when the page shows) fills with the soft blue from the left, then its tick
+     shows from left to right as a blue cover slides off it. Both end on the chosen look above,
+     and the mark goes once the tick is drawn. Reduced motion: simply chosen. */
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.answer-app, #answer-form) div.choice-group label.is-just-chosen:has(input:checked) {
+      background-image: linear-gradient(var(--color-brand-selected), var(--color-brand-selected));
+      background-position: left;
+      background-repeat: no-repeat;
+      animation: choice-fill 0.3s ease-out;
+    }
+
+    :is(.answer-app, #answer-form) div.choice-group label.is-just-chosen:has(input:checked)::after {
+      background-image: linear-gradient(var(--color-primary), var(--color-primary)), var(--icon-check);
+      background-position: right, center;
+      background-size: 0% 100%, 1rem;
+      background-repeat: no-repeat;
+      animation: choice-tick 0.25s ease-out 0.1s backwards;
+    }
+  }
+
+  /* White under the fill while it grows; the chosen soft blue as soon as it ends. The theme
+     has no white of its own, so #fff is written out. */
+  @keyframes choice-fill {
+    from {
+      background-size: 0% 100%;
+      background-color: #fff;
+    }
+    to {
+      background-color: #fff;
+    }
+  }
+
+  @keyframes choice-tick {
+    from {
+      background-size: 100% 100%, 1rem;
+    }
   }
 
   /* While answering a phone shows no tab bar (#462 5B): 下一題 stays in the first screen, and 聽伴
