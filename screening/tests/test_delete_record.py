@@ -1,6 +1,7 @@
 """#797 (spec #794, the #795 mockup as the owner picked it): the owner deletes one questionnaire
 record from its result page, after a confirm page; it goes for good with its answers."""
 
+import json
 import re
 from dataclasses import replace
 from datetime import datetime, timedelta
@@ -9,6 +10,7 @@ from io import StringIO
 from unittest.mock import patch
 
 from django.contrib.auth.views import redirect_to_login
+from django.core.cache import cache
 from django.core.management import call_command
 from django.db import connection, transaction
 from django.test import Client, TestCase
@@ -26,7 +28,7 @@ from screening.models import (
     Submission,
     User,
 )
-from screening.questionnaires import hhie_s, ioi_ha, sadl, ssq12_tw
+from screening.questionnaires import hhia_s, hhie_s, ioi_ha, sadl, ssq12_tw
 from screening.questionnaires.definition import RETEST_MONTHS
 from screening.tests import test_pages
 from screening.tests.helpers import consented_user, submission_with_answers
@@ -147,6 +149,32 @@ class DeleteRecordTests(TestCase):
                 self.assertIn("link-card-danger", last)
                 self.assertIn(f'href="{reverse("submission_delete", args=[record.id])}"', last)
                 self.assertIn('<span class="link-card-title">刪除這筆紀錄</span>', last)
+
+    def test_guest_result_has_no_delete_row(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        guest = Client()
+        for code in (hhie_s.CODE, hhia_s.CODE):
+            with self.subTest(code=code):
+                questionnaire = Questionnaire.objects.get(code=code)
+                body = {
+                    "questionnaire": questionnaire.pk,
+                    "wearing_hearing_aid": False,
+                    "answers": [
+                        {"question": question.pk, "score": score}
+                        for question, score in zip(
+                            questionnaire.questions.order_by("question_number"), MILD, strict=True
+                        )
+                    ],
+                    "just_finished": True,
+                }
+                response = guest.post(
+                    "/api/guest-scores/", json.dumps(body), content_type="application/json"
+                )
+                self.assertEqual(response.status_code, 200)
+                html = response.json()["html"]
+                self.assertNotIn("result-delete", html)
+                self.assertNotIn("刪除這筆紀錄", html)
 
     def test_the_result_page_just_after_answering_has_the_delete_row_too(self):
         record = self.record(2026, 11, 28, 10, 0)
@@ -626,27 +654,61 @@ class RecordsManageTests(TestCase):
     def test_manage_gives_every_record_a_delete_and_done_goes_back(self):
         page = main(self.client.get(self.manage))
         head = re.search(r'<div class="records-head">(.*?)</div>', page, re.S).group(1)
-        self.assertIn(f'<a class="inline-link" href="{self.tab}">完成</a>', head)
+        done = re.search(r'<a class="inline-link" href="([^"]+)">完成</a>', head)
+        self.assertIsNotNone(done)
+        self.assertEqual(done.group(1), self.tab)
         self.assertNotIn(">管理<", head)
         self.assertIn(f"<p>{self.HINT}</p>", page)
-        buttons = self.delete_buttons(page)
-        # Every record, the folded one too, newest first; its date for a screen reader.
+        # Recent three sit in .records-rows; 看以前的 1 筆 stays folded and holds the fourth.
+        fold = re.search(r'<details class="result-details"([^>]*)>(.*?)</details>', page, re.S)
+        self.assertIsNotNone(fold)
+        self.assertNotIn("open", fold.group(1))
+        self.assertIn("看以前的 1 筆", fold.group(2))
+        top_part = page[: fold.start()]
         self.assertEqual(
-            [(href.replace("&amp;", "&"), text(name)) for href, name in buttons],
+            [
+                (href.replace("&amp;", "&"), text(name))
+                for href, name in self.delete_buttons(top_part)
+            ],
             [
                 (self.delete_url(record), f"刪除 {when} 的紀錄")
                 for record, when in zip(
-                    self.records,
-                    ("2026/11/28", "2026/05/20", "2025/11/18", "2025/05/02"),
-                    strict=True,
+                    self.records[:3], ("2026/11/28", "2026/05/20", "2025/11/18"), strict=True
                 )
             ],
+        )
+        self.assertEqual(
+            [
+                (href.replace("&amp;", "&"), text(name))
+                for href, name in self.delete_buttons(fold.group(2))
+            ],
+            [(self.delete_url(self.records[3]), "刪除 2025/05/02 的紀錄")],
         )
         # The record cards still open their result pages.
         for record in self.records:
             self.assertIn(
                 f'<a class="link-card" href="{reverse("result", args=[record.id])}">', page
             )
+        # Following 完成 returns to the default, non-manage view.
+        done_page = main(self.client.get(done.group(1)))
+        self.assertEqual(self.delete_buttons(done_page), [])
+        self.assertNotIn(self.HINT, done_page)
+        self.assertIn(">管理<", done_page)
+
+    def test_manage_same_day_records_include_time_in_delete_button_labels(self):
+        later = taken(submission_with_answers(self.user, hhie_s.CODE, MILD), 2026, 11, 28, 14, 5)
+        page = main(self.client.get(self.manage))
+        buttons = [
+            (href.replace("&amp;", "&"), text(name)) for href, name in self.delete_buttons(page)
+        ]
+        self.assertEqual(
+            buttons[:3],
+            [
+                (self.delete_url(later), "刪除 2026/11/28 14:05 的紀錄"),
+                (self.delete_url(self.records[0]), "刪除 2026/11/28 10:00 的紀錄"),
+                (self.delete_url(self.records[1]), "刪除 2026/05/20 的紀錄"),
+            ],
+        )
 
     def test_from_manage_cancel_and_delete_come_back_to_manage(self):
         record = self.records[1]
@@ -654,7 +716,13 @@ class RecordsManageTests(TestCase):
         cancel = re.search(
             r'<a class="btn btn-outline-primary btn-lg" href="([^"]+)">取消</a>', page
         ).group(1)
-        self.assertEqual(cancel.replace("&amp;", "&"), self.manage)
+        cancel_url = cancel.replace("&amp;", "&")
+        self.assertEqual(cancel_url, self.manage)
+        # Following 取消 returns to this questionnaire's manage mode with nothing deleted.
+        back_page = main(self.client.get(cancel_url))
+        self.assertIn(self.HINT, back_page)
+        self.assertEqual(len(self.delete_buttons(back_page)), 4)
+        self.assertTrue(Submission.objects.filter(pk=record.pk).exists())
 
         response = self.client.post(self.delete_url(record), follow=True)
         self.assertRedirects(response, self.manage)
@@ -668,6 +736,54 @@ class RecordsManageTests(TestCase):
         response = self.client.post(self.delete_url(self.records[0]), follow=True)
         self.assertRedirects(response, reverse("my_hearing"))
         self.assertContains(response, "還沒有紀錄")
+
+    def test_from_manage_last_of_questionnaire_with_another_remaining_leaves_manage(self):
+        taken(
+            submission_with_answers(self.user, ssq12_tw.CODE, (6,) * 12),
+            2026,
+            10,
+            1,
+            10,
+            0,
+        )
+        for record in self.records[1:]:
+            self.client.post(self.delete_url(record))
+        response = self.client.post(self.delete_url(self.records[0]), follow=True)
+        self.assertRedirects(response, reverse("my_hearing"))
+        page = main(response)
+        self.assertNotContains(response, "還沒有紀錄")
+        self.assertIn("日常聆聽能力（SSQ12-TW）", page)
+        self.assertEqual(self.delete_buttons(page), [])
+        self.assertNotIn(self.HINT, page)
+        self.assertIn(">管理<", page)
+
+    def test_from_manage_norm_basis_record_is_still_blocked(self):
+        basis = self.records[0]
+        Submission.objects.filter(pk=basis.pk).update(wearing_hearing_aid=False)
+        ioi = taken(
+            submission_with_answers(
+                self.user,
+                ioi_ha.CODE,
+                (3,) * 7,
+                norm_group=NormGroup.MILD_MODERATE,
+                norm_basis=basis,
+            ),
+            2026,
+            12,
+            1,
+            9,
+            0,
+        )
+        url = self.delete_url(basis)
+        for response in (self.client.get(url), self.client.post(url)):
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(title(response), "這筆紀錄現在還不能刪除")
+            page = main(response)
+            self.assertIn(reverse("result", args=[ioi.id]), page)
+            self.assertNotIn("確定刪除", page)
+            self.assertNotIn("<form", page)
+        self.assertTrue(Submission.objects.filter(pk=basis.pk).exists())
+        self.assertEqual(Answer.objects.filter(submission=basis).count(), 10)
 
     def test_from_the_result_page_cancel_still_goes_back_to_the_result(self):
         record = self.records[0]
