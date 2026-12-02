@@ -131,9 +131,8 @@ def type_audiogram_date(main, year, month, day):
     main.get_by_label("日", exact=True).fill(day)
 
 
-# The page's timed animations: not scroll-linked ones (ADR 0092: the glow's fade, #813, and the
-# reading progress line, #814), which follow the scroll rather than the clock and never end; the
-# line stays with reduced motion.
+# The page's timed animations: not the scroll-linked glow fade (ADR 0092, #813), which follows
+# the scroll rather than the clock and never ends.
 TIMED_ANIMATIONS = "document.getAnimations().filter(a => !(a.timeline instanceof ScrollTimeline))"
 
 
@@ -19534,8 +19533,7 @@ class GlowFadeTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTestCa
                 self.assertEqual(down["width"], top["width"])
 
     # Acceptance 9: a browser without scroll timelines keeps the glow as it was before #813,
-    # scrolling away with the page at full size and strength, and shows no reading progress line
-    # on a long page; nothing goes wrong.
+    # scrolling away with the page at full size and strength; nothing goes wrong.
     def test_a_browser_without_scroll_timelines_keeps_the_glow_as_it_was(self):
         for size in (self.PHONE, self.DESKTOP):
             with self.subTest(width=size[0]):
@@ -19547,163 +19545,7 @@ class GlowFadeTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTestCa
                 self.assertEqual(down["opacity"], 1)
                 self.assertEqual(down["width"], top["width"])
                 self.assertAlmostEqual(down["y"], top["y"] - 320, delta=1)
-                self.assertGreater(
-                    self.page.evaluate("document.documentElement.scrollHeight / innerHeight"), 2
-                )
-                expect(self.page.locator(".reading-progress")).to_be_hidden()
                 self.assertEqual(self.page.evaluate("window.errors"), [])
-
-
-class ReadingProgressTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
-    """Spec #812 G5 (ticket #814, ADR 0092; acceptance 3-8, 10): a page over about two screens
-    long has a thin glowing line under the header that grows with the scroll; a shorter page has
-    none."""
-
-    # A long page, and one well under two screens until its text doubles.
-    LONG, SHORT = "/learn", "/login"
-    # How far the line has grown: its scale along the page, 0 to 1.
-    GROWN = (
-        "el => { const scale = getComputedStyle(el).scale;"
-        " return scale === 'none' ? 1 : Number(scale.split(' ')[0]); }"
-    )
-
-    @classmethod
-    def setUpClass(cls):
-        super().setUpClass()
-        cls.playwright = sync_playwright().start()
-        cls.browser = cls.playwright.chromium.launch()
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.browser.close()
-        cls.playwright.stop()
-        super().tearDownClass()
-
-    def open(self, path, width=390, height=844, reduced_motion="no-preference", signed_in=False):
-        self.context = self.browser.new_context(
-            viewport={"width": width, "height": height}, reduced_motion=reduced_motion
-        )
-        if signed_in:
-            self.context.add_cookies([signed_in_without_records(self, "progress_user")])
-        self.context.tracing.start(screenshots=True, snapshots=True)
-        self.page = self.context.new_page()
-        self.addCleanup(self.context.close)
-        self.page.goto(f"{self.live_server_url}{path}")
-        self.page.wait_for_load_state("load")
-
-    def line(self):
-        """The line; at the top of the page it has no width yet, so is "shown" by its display."""
-        return self.page.locator(".reading-progress")
-
-    def screens_long(self):
-        return self.page.evaluate("document.documentElement.scrollHeight / innerHeight")
-
-    def scroll_to_share(self, share):
-        """Scrolls share (0 to 1) of the way down, and waits for the line to grow as far."""
-        self.page.evaluate(
-            "share => scrollTo({ top: share * (document.documentElement.scrollHeight"
-            " - innerHeight), behavior: 'instant' })",
-            share,
-        )
-        wait_until(
-            self.page,
-            f"share => Math.abs(({self.GROWN})(document.querySelector('.reading-progress'))"
-            " - share) < 0.02",
-            share,
-            timeout=5_000,
-        )
-
-    # 3: grows with the scroll, empty at the top, full at the foot; hidden from screen readers.
-    def test_a_long_page_has_a_line_as_long_as_the_scroll(self):
-        self.open(self.LONG)
-        with self.saving_artifacts():
-            self.assertGreater(self.screens_long(), 2)
-            expect(self.line()).to_have_css("display", "block")
-            expect(self.line()).to_have_attribute("aria-hidden", "true")
-            for share in (0, 0.25, 0.5, 1):
-                with self.subTest(share=share):
-                    self.scroll_to_share(share)
-            self.assertAlmostEqual(self.line().bounding_box()["width"], 390, delta=1)
-            self.assertNotEqual(
-                self.line().evaluate("el => getComputedStyle(el).boxShadow"), "none"
-            )
-
-    # 4, 5: none on a short page; doubling its text makes it long enough, and back again.
-    def test_a_short_page_has_none_until_its_text_doubles(self):
-        self.open(self.SHORT)
-        with self.saving_artifacts():
-            self.assertLess(self.screens_long(), 2)
-            expect(self.line()).to_have_css("display", "none")
-            self.double_text()
-            self.assertGreater(self.screens_long(), 2)
-            expect(self.line()).to_have_css("display", "block")
-            self.double_text(on=False)
-            expect(self.line()).to_have_css("display", "none")
-
-    # 5: a shorter window makes the same page long enough.
-    def test_a_shorter_window_brings_it_in(self):
-        self.open(self.SHORT, height=1600)
-        with self.saving_artifacts():
-            expect(self.line()).to_have_css("display", "none")
-            self.page.set_viewport_size({"width": 390, "height": 400})
-            expect(self.line()).to_have_css("display", "block")
-
-    # 6: on a phone scrolled until only the back button and the avatar float, at the very top of
-    # the screen (Chromium has no status bar: env(safe-area-inset-top) is 0); taps go through it.
-    def test_on_a_phone_it_sits_at_the_top_and_lets_taps_through(self):
-        self.open(self.LONG, signed_in=True)
-        with self.saving_artifacts():
-            self.scroll_to_share(0.5)
-            header = self.page.get_by_role("banner")
-            expect(header).to_have_attribute("data-scrolled", "")
-            line = self.line().bounding_box()
-            self.assertEqual(line["y"], 0)
-            hit = "([x, y]) => document.elementFromPoint(x, y)"
-            for name in ("site-back", "site-avatar"):
-                with self.subTest(name=name):
-                    control = header.locator(f".{name}:visible")
-                    expect(control).to_be_visible()
-                    box = control.bounding_box()
-                    x = box["x"] + box["width"] / 2
-                    # Under the line, a tap reaches the page, not the line.
-                    on_line = self.page.evaluate(f"{hit}.className", [x, line["y"] + 1])
-                    self.assertNotIn("reading-progress", on_line)
-                    # The control's middle is the control itself, uncovered.
-                    in_middle = self.page.evaluate(
-                        f"([x, y, name]) => !!({hit})([x, y]).closest(`.${{name}}`)",
-                        [x, box["y"] + box["height"] / 2, name],
-                    )
-                    self.assertTrue(in_middle)
-
-    # 7: on a wide screen, just under the tab bar, over no tab.
-    def test_on_a_wide_screen_it_sits_under_the_tab_bar(self):
-        self.open(self.LONG, width=1280, height=600)
-        with self.saving_artifacts():
-            self.assertGreater(self.screens_long(), 2)
-            self.scroll_to_share(0.5)
-            line = self.line().bounding_box()
-            header = self.page.get_by_role("banner").bounding_box()
-            self.assertAlmostEqual(line["y"], header["y"] + header["height"], delta=1)
-            nav = self.page.get_by_role("navigation", name="主要導覽")
-            for tab in nav.get_by_role("link").all():
-                tab_box = tab.bounding_box()
-                self.assertLessEqual(tab_box["y"] + tab_box["height"], line["y"])
-
-    # 8: with reduced motion it is still there and still follows the scroll: it is information.
-    def test_reduced_motion_keeps_the_line(self):
-        self.open(self.LONG, reduced_motion="reduce")
-        with self.saving_artifacts():
-            expect(self.line()).to_have_css("display", "block")
-            self.scroll_to_share(0.5)
-
-    # 10: not printed.
-    def test_not_printed(self):
-        self.open(self.LONG)
-        with self.saving_artifacts():
-            self.scroll_to_share(0.5)
-            expect(self.line()).to_be_visible()
-            self.page.emulate_media(media="print")
-            expect(self.line()).to_be_hidden()
 
 
 class DoneTickTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
