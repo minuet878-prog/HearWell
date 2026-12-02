@@ -2689,11 +2689,12 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
             card = self.page.locator("a.link-card").first
             card.hover()
             # #491: the card fades to blue over 0.15 s but the circle turns white at once, so
-            # compare only after the fade has started and finished.
+            # compare only after the fade has started and finished. (Its first-visit entrance,
+            # spec #812 D3, stays among its animations once finished.)
             wait_until(
                 self.page,
                 """el => getComputedStyle(el).backgroundColor !== "rgb(255, 255, 255)"
-                    && el.getAnimations().length === 0""",
+                    && el.getAnimations().every(a => a.playState === "finished")""",
                 arg=card.element_handle(),
             )
             colour = "el => getComputedStyle(el).backgroundColor"
@@ -3094,6 +3095,8 @@ addEventListener("pagereveal", async (event) => {
     window.pills = {};
     for (const group of animations.filter((a) => a.effect.pseudoElement.includes("-group("))) {
         const name = group.effect.pseudoElement.match(/[(](.*)[)]/)[1];
+        // #822: changing tab, the whole page (root) takes part too; it has no pill.
+        if (!(name in PILLS)) continue;
         const start = new DOMMatrix(group.effect.getKeyframes()[0].transform);
         const end = document.querySelector(PILLS[name]).getBoundingClientRect();
         window.pills[name] = [[start.e, start.f], [end.left, end.top]].map((at) =>
@@ -3326,8 +3329,9 @@ class SlidingPillTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase)
         wait_until(self.page, "window.revealed")
         return self.page.evaluate("window.revealed")
 
-    # #748 (spec #741 acceptance 37): the tab bar's solid blue pill slides to the tab pressed,
-    # alone: the page itself does not fade, nor does the switch's pill on the page left.
+    # #748 (spec #741 acceptance 37): the tab bar's solid blue pill slides to the tab pressed; the
+    # switch's pill on the page left does not fade. #822 (spec #812 D5): the page itself fades
+    # out, then in (TabFadeTest).
     def test_tab_pill_slides_to_the_tab_pressed(self):
         self.open()
         tabs = self.page.get_by_role("navigation", name="主要導覽")
@@ -3342,7 +3346,8 @@ class SlidingPillTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase)
                     expect(current).to_have_css("background-color", "rgb(0, 102, 204)")
                     expect(current).to_have_css("color", "rgb(255, 255, 255)")
                     wait_until(self.page, "window.settled")
-                    self.assertEqual(self.page.evaluate("window.moving"), TAB_PILL_PARTS)
+                    moving = self.page.evaluate("window.moving")
+                    self.assertEqual(moving, sorted(ROOT_PARTS + TAB_PILL_PARTS))
                     start, end = self.page.evaluate("window.pills['tab-pill']")
                     self.assertNotEqual(start, end)
 
@@ -3361,7 +3366,8 @@ class SlidingPillTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase)
                     self.changes_page(tabs.get_by_role("link", name=tab).click), "transition"
                 )
                 wait_until(self.page, "window.settled")
-                self.assertEqual(self.page.evaluate("window.moving"), TAB_PILL_PARTS, tab)
+                moving = self.page.evaluate("window.moving")
+                self.assertEqual(moving, sorted(ROOT_PARTS + TAB_PILL_PARTS), tab)
                 start, end = self.page.evaluate("window.pills['tab-pill']")
                 self.assertNotEqual(start, end)
 
@@ -6103,9 +6109,12 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
         with self.saving_artifacts():
             self.page.goto(f"{self.live_server_url}/")
             main = self.page.get_by_role("main")
+            # The first screen's cards coming in one by one on a first visit (spec #812 D3) are
+            # FirstScreenStaggerTest's.
             animations = self.page.evaluate(
                 """() => document.getAnimations()
-                    .filter(a => a.effect.target.closest('main'))
+                    .filter(a => a.effect.target.closest('main')
+                        && a.animationName !== 'play-once-rise')
                     .map(a => ({ name: a.animationName, pseudo: a.effect.pseudoElement,
                                  iterations: a.effect.getComputedTiming().iterations,
                                  end: a.effect.getComputedTiming().endTime }))"""
@@ -6130,9 +6139,12 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
         with self.saving_artifacts():
             self.page.goto(f"{self.live_server_url}/")
             main = self.page.get_by_role("main")
+            # Besides the first screen's cards coming in on a first visit (spec #812 D3,
+            # FirstScreenStaggerTest's).
             animations = self.page.evaluate(
                 """() => document.getAnimations()
-                    .filter(a => a.effect.target.closest('main'))
+                    .filter(a => a.effect.target.closest('main')
+                        && a.animationName !== 'play-once-rise')
                     .map(a => ({ name: a.animationName,
                                  wave: !!a.effect.target.closest('.hero-wave'),
                                  iterations: a.effect.getComputedTiming().iterations,
@@ -7042,7 +7054,8 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
         with self.saving_artifacts():
             self.page.goto(f"{self.live_server_url}/questionnaire_list?choose=self")
             card = self.page.locator("a.link-card").first
-            before = card.bounding_box()
+            # Measured once its first-visit entrance (spec #812 D3) has ended.
+            before = self.settled(card).bounding_box()
             for _ in range(30):
                 self.page.keyboard.press("Tab")
                 if card.evaluate("el => el === document.activeElement"):
@@ -15610,7 +15623,10 @@ class LearnStackT754Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServer
                 with self.subTest(card=n + 1):
                     self.assertIsNone(drawings.nth(n).get_attribute("data-in-view"))
             animations = self.page.evaluate(self.ANIMATIONS)
-            played = [a for a in animations if a["state"] != "paused"]
+            # Besides the list's cards on the first screen coming in (spec #812 D3).
+            played = [
+                a for a in animations if a["state"] != "paused" and a["name"] != "play-once-rise"
+            ]
             self.assertEqual(len(played), 14)
             self.assertEqual({a["card"] for a in played}, {"第 1 張，共 5 張：聽損模擬"})
             # Held on their first frame: the ring, the family's three, the bubble, the shield.
@@ -19105,7 +19121,7 @@ class SlideUpInViewTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
             self.scroll_to(card)
             self.assertEqual([a[2] for a in card.evaluate(self.ANIMATIONS)], ["finished"])
 
-    def test_one_on_the_first_screen_and_the_score_and_text_do_not_slide(self):
+    def test_the_score_and_text_do_not_slide(self):
         self.open(f"/submission/{self.record.pk}")
         with self.saving_artifacts():
             on_screen = self.main().locator(
@@ -19115,11 +19131,6 @@ class SlideUpInViewTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
                 with self.subTest(element=element.inner_text()[:10]):
                     names = [a[0] for a in element.evaluate(self.ANIMATIONS)]
                     self.assertNotIn("play-once-rise", names)
-            for card in self.cards().all():
-                if card.evaluate(self.BELOW_SCREEN):
-                    continue
-                with self.subTest(card=card.inner_text()[:10]):
-                    self.assertEqual(card.evaluate(self.ANIMATIONS), [])
 
     def test_one_with_an_entrance_of_its_own_gets_no_slide_on_top(self):
         # The home page's 照顧旅程 (its ticks, line and ring), the hero card and its gauge: each
@@ -19549,6 +19560,339 @@ class DoneTickTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
             self.assert_done(strip)
             self.page.wait_for_timeout(500)
             self.assertEqual(self.played(), [])
+
+
+class FirstScreenStaggerTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
+    """Spec #812 D3 (ticket #821, ADR 0029, 0077, 0091; acceptance 36-38, 43): on a tab's first
+    visit to a page, the clickable cards and side-by-side blocks showing on arrival fade in from
+    a little below, one after another in the screen's order, 0.08 seconds apart, all started
+    within about 0.6 seconds. Coming back to the page in the same tab finds them simply there; a
+    new tab plays them again; reduced motion shows them at once."""
+
+    fixtures = ("questions_fixture.json",)
+    # The family page: three topics showing on a phone on arrival.
+    PATH = "/family"
+    SIZE = (390, 844)
+    # The cards showing on arrival, top to bottom on the page, each as [its animations' names,
+    # their delays in ms, its top on screen].
+    FIRST_SCREEN = """main => [...main.querySelectorAll('.link-card, .entry-card')]
+        .filter(el => { const box = el.getBoundingClientRect();
+            return box.bottom > box.top && box.top < innerHeight && box.bottom > 0; })
+        .map(el => [el.getAnimations().map(a => a.animationName),
+            el.getAnimations().map(a => a.effect.getTiming().delay),
+            Math.round(el.getBoundingClientRect().top)])"""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.playwright = sync_playwright().start()
+        cls.browser = cls.playwright.chromium.launch()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.playwright.stop()
+        super().tearDownClass()
+
+    def setUp(self):
+        call_command("seed_questionnaires", verbosity=0)
+        user = consented_user(username="first_screen_e2e", birth_year=1950)
+        client = Client()
+        client.force_login(user)
+        self.cookie = {
+            "name": settings.SESSION_COOKIE_NAME,
+            "value": client.cookies[settings.SESSION_COOKIE_NAME].value,
+            "url": self.live_server_url,
+        }
+
+    def open(self, motion=True):
+        width, height = self.SIZE
+        self.context = self.browser.new_context(
+            viewport={"width": width, "height": height},
+            reduced_motion="no-preference" if motion else "reduce",
+        )
+        self.context.add_cookies([self.cookie])
+        self.context.tracing.start(screenshots=True, snapshots=True)
+        self.addCleanup(self.context.close)
+        self.new_tab()
+
+    def new_tab(self):
+        self.page = self.context.new_page()
+        self.go()
+
+    def go(self, path=PATH):
+        self.page.goto(f"{self.live_server_url}{path}")
+        self.page.wait_for_load_state("load")
+
+    def first_screen(self):
+        return self.main().evaluate(self.FIRST_SCREEN)
+
+    def assert_plays_one_by_one(self):
+        cards = self.first_screen()
+        self.assertGreaterEqual(len(cards), 2, "more than one card on the first screen")
+        for names, _, top in cards:
+            self.assertEqual(names, ["play-once-rise"], top)
+        cards.sort(key=lambda card: card[2])
+        delays = [delays[0] for _, delays, _ in cards]
+        self.assertEqual(delays, [min(i, 7) * 80 for i in range(len(cards))])
+
+    def assert_simply_there(self):
+        for names, _, top in self.first_screen():
+            self.assertEqual(names, [], top)
+
+    # Acceptance 36: the first visit brings them in one by one, in the screen's order, the
+    # last starting within 0.6 seconds, each fading in from a little below.
+    def test_the_first_visit_brings_the_first_screen_in_one_by_one(self):
+        self.open()
+        with self.saving_artifacts():
+            self.assert_plays_one_by_one()
+            card = self.main().locator(".link-card, .entry-card").first
+            start = card.evaluate(
+                """el => { const a = el.getAnimations()[0];
+                    const from = a.effect.getKeyframes()[0];
+                    return [a.effect.getTiming().duration, from.opacity, from.translate]; }"""
+            )
+            self.assertEqual(start, [450, "0", "0px 24px"])
+            card.evaluate("el => Promise.all(el.getAnimations().map(a => a.finished))")
+            self.assertEqual(card.evaluate("el => getComputedStyle(el).opacity"), "1")
+
+    # Acceptance 37 and 38: back on the page in the same tab, by a link or the back button,
+    # they are simply there; a new tab plays them again.
+    def test_a_page_plays_once_a_tab(self):
+        self.open()
+        with self.saving_artifacts():
+            self.assert_plays_one_by_one()
+            self.go("/")
+            self.go()
+            self.assert_simply_there()
+            self.page.go_back()
+            self.page.go_forward()
+            self.page.wait_for_load_state("load")
+            self.assert_simply_there()
+
+            self.new_tab()
+            self.assert_plays_one_by_one()
+
+    # Acceptance 43: with reduced motion they are there from the start.
+    def test_reduced_motion_shows_the_first_screen_at_once(self):
+        self.open(motion=False)
+        with self.saving_artifacts():
+            self.assertGreaterEqual(len(self.first_screen()), 2)
+            self.assert_simply_there()
+            self.assertNotIn(
+                "play-once-rise",
+                self.page.evaluate(f"{TIMED_ANIMATIONS}.map(a => a.animationName)"),
+            )
+
+
+# #822 (spec #812 D5): on top of REVEAL_WATCH, notes when the page's own fade out and fade in
+# start and end, in ms from the transition's start: window.fade.old and .new, [start, end, name].
+FADE_WATCH = """
+addEventListener("pagereveal", async (event) => {
+    if (!event.viewTransition) return;
+    try {
+        await event.viewTransition.ready;
+    } catch (error) {
+        return;
+    }
+    const html = document.documentElement;
+    window.fade = {};
+    for (const a of document.getAnimations()) {
+        const part = a.effect.target === html && a.effect.pseudoElement.match(/-(old|new)[(]root/);
+        if (!part) continue;
+        const timing = a.effect.getComputedTiming();
+        const start = timing.delay;
+        window.fade[part[1]] = [start, start + timing.activeDuration, a.animationName];
+    }
+});
+"""
+ROOT_PARTS = [f"::view-transition-{part}(root)" for part in ("group", "new", "old")]
+# The glow has stopped sliding to its tab: only its scroll-linked fade (#813) is left on it.
+GLOW_SETTLED = (
+    "() => document.querySelector('.page-glow > div').getAnimations()"
+    ".every(a => a.timeline instanceof ScrollTimeline)"
+)
+
+
+class TabFadeTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
+    """#822 (spec #812 D5, acceptance 46-51): pressing another tab of the tab bar fades the old
+    page out, then the new one in, never both at once; the tab pill still slides above it. Every
+    other change of page does not fade."""
+
+    fixtures = ("questions_fixture.json",)
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.playwright = sync_playwright().start()
+        cls.browser = cls.playwright.chromium.launch()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.playwright.stop()
+        super().tearDownClass()
+
+    def setUp(self):
+        user = consented_user(username="tab_fade_e2e")
+        for tested_on in (date(2026, 6, 1), date(2026, 9, 28)):
+            audiogram = Audiogram.objects.create(user=user, tested_on=tested_on)
+            AudiogramPoint.objects.bulk_create(
+                AudiogramPoint(audiogram=audiogram, ear=ear, conduction="air", frequency=f, db=40)
+                for ear in ("right", "left")
+                for f in (500, 1000, 2000, 4000)
+            )
+        self.client.force_login(user)
+        self.cookie = {
+            "name": settings.SESSION_COOKIE_NAME,
+            "value": self.client.cookies[settings.SESSION_COOKIE_NAME].value,
+            "url": self.live_server_url,
+        }
+
+    def open(self, width=390, height=844, reduced_motion="no-preference", view_transitions=True):
+        self.context = self.browser.new_context(
+            viewport={"width": width, "height": height}, reduced_motion=reduced_motion
+        )
+        self.addCleanup(self.context.close)
+        self.context.add_cookies([self.cookie])
+        if view_transitions:
+            self.context.add_init_script(REVEAL_WATCH)
+            self.context.add_init_script(FADE_WATCH)
+        else:
+            self.context.add_init_script(NO_VIEW_TRANSITIONS)
+        self.context.tracing.start(screenshots=True, snapshots=True)
+        self.page = self.context.new_page()
+        self.tabs = self.page.get_by_role("navigation", name="主要導覽")
+
+    def main(self):
+        return self.page.get_by_role("main")
+
+    def changes_page(self, action):
+        """Does action, then says how the page it leads to arrived."""
+        with self.page.expect_navigation():
+            action()
+        wait_until(self.page, "window.revealed")
+        return self.page.evaluate("window.revealed")
+
+    def press_tab(self, name):
+        return self.changes_page(self.tabs.get_by_role("link", name=name).click)
+
+    def assert_faded(self, tab):
+        """The whole page faded out, then in, with the tab pill sliding above it."""
+        expect(self.tabs.locator("[aria-current]")).to_have_text(tab)
+        wait_until(self.page, "window.settled")
+        self.assertEqual(self.page.evaluate("window.moving"), sorted(ROOT_PARTS + TAB_PILL_PARTS))
+        fade = self.page.evaluate("window.fade")
+        old_start, old_end, old_name = fade["old"]
+        new_start, new_end, new_name = fade["new"]
+        self.assertEqual((old_name, new_name), ("tab-fade-out", "tab-fade-in"))
+        self.assertEqual(old_start, 0)
+        self.assertAlmostEqual(old_end, 120, delta=1)
+        # Never both half see-through at once: the new page starts as the old one is gone.
+        self.assertGreaterEqual(new_start, old_end)
+        self.assertAlmostEqual(new_end - new_start, 150, delta=1)
+        start, end = self.page.evaluate("window.pills['tab-pill']")
+        self.assertNotEqual(start, end)
+
+    def assert_glow_under(self, tab):
+        """47: the glow ends under the new tab, behind the page: it fades in and out with the
+        page rather than slide over it as a part of its own."""
+        wait_until(self.page, GLOW_SETTLED)
+        box = self.page.locator(".page-glow > div").bounding_box()
+        tab_box = self.tabs.get_by_role("link", name=tab).bounding_box()
+        middle = tab_box["x"] + tab_box["width"] / 2
+        self.assertAlmostEqual(box["x"] + box["width"] / 2, middle, delta=2)
+        expect(self.page.locator(".page-glow")).to_have_css("z-index", "-1")
+
+    # 46, 47: a bottom tab on a phone.
+    def test_a_bottom_tab_fades_the_page_out_then_in(self):
+        self.open()
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/learn")
+            for tab in ("問卷", "紀錄", "首頁"):
+                with self.subTest(tab=tab):
+                    self.assertEqual(self.press_tab(tab), "transition")
+                    self.assert_faded(tab)
+                    self.assert_glow_under(tab)
+
+    # 46, 52: the tab bar along the top on a wide screen.
+    def test_a_top_tab_on_a_wide_screen_fades_too(self):
+        self.open(width=1280, height=800)
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/learn")
+            self.assertEqual(self.press_tab("問卷"), "transition")
+            self.assert_faded("問卷")
+            self.assert_glow_under("問卷")
+
+    # 48: the 問卷 or 聽力圖 switch, the back button, a card and a form do not fade the page.
+    def test_no_other_change_of_page_fades(self):
+        self.open()
+        with self.saving_artifacts():
+            with self.subTest("the 問卷 or 聽力圖 switch, on a page arrived at by a tab"):
+                self.page.goto(f"{self.live_server_url}/learn")
+                self.assertEqual(self.press_tab("紀錄"), "transition")
+                wait_until(self.page, "window.settled")
+                # With only audiograms, 紀錄 opens on them: the other side is 問卷.
+                switch = self.main().get_by_role("navigation", name="紀錄種類")
+                expect(switch.locator("[aria-current]")).to_have_text("聽力圖")
+                link = switch.get_by_role("link", name="問卷")
+                self.assertEqual(self.changes_page(link.click), "transition")
+                wait_until(self.page, "window.settled")
+                moving = self.page.evaluate("window.moving")
+                self.assertEqual(moving, sorted(PILL_PARTS + TAB_PILL_PARTS))
+            with self.subTest("the back button after a tab"):
+                self.page.goto(f"{self.live_server_url}/learn")
+                self.assertEqual(self.press_tab("問卷"), "transition")
+                self.assertEqual(self.changes_page(self.page.go_back), "none")
+            with self.subTest("an audiogram's card"):
+                self.page.goto(f"{self.live_server_url}/audiograms")
+                card = self.main().locator("a.audiogram-card").first
+                self.assertEqual(self.changes_page(card.click), "none")
+            with self.subTest("a form sent"):
+                self.page.goto(f"{self.live_server_url}/audiograms/compare?ear=left")
+                row = self.main().locator(".compare-pick").nth(0)
+                row.locator("summary").click()
+                button = row.get_by_role("button", name="比較", exact=True)
+                self.assertEqual(self.changes_page(button.click), "none")
+
+    # 49: the current tab just loads the page again.
+    def test_the_current_tab_does_not_fade(self):
+        self.open()
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/learn")
+            self.assertEqual(self.press_tab("了解"), "none")
+
+    # 50: with reduced motion the page just changes.
+    def test_reduced_motion_just_changes_page(self):
+        self.open(reduced_motion="reduce")
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/learn")
+            self.assertEqual(self.press_tab("問卷"), "none")
+            expect(self.page.locator("html")).not_to_have_class(re.compile("tab-fade"))
+
+    # 50: a browser without cross-document view transitions just changes page.
+    def test_browser_without_view_transitions_just_changes_page(self):
+        self.open(view_transitions=False)
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/learn")
+            wait_until(self.page, "window.droppedRules > 0")
+            self.tabs.get_by_role("link", name="問卷").click()
+            expect(self.tabs.locator("[aria-current]")).to_have_text("問卷")
+            wait_until(self.page, "window.droppedRules > 0")
+            expect(self.page.locator("html")).not_to_have_class(re.compile("tab-fade"))
+
+    # 51: on a phone with a 4x slower CPU every change still fades out, then in, whole: the old
+    # page stays until the new one is ready, so neither a blank wait nor a flash of the new page.
+    def test_a_slow_phone_still_fades_whole(self):
+        self.open()
+        cdp = self.context.new_cdp_session(self.page)
+        cdp.send("Emulation.setCPUThrottlingRate", {"rate": 4})
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/learn")
+            # Back and forth: one change can fade by luck on a fast enough machine.
+            for tab in ("問卷", "了解") * 3:
+                self.assertEqual(self.press_tab(tab), "transition", tab)
+                self.assert_faded(tab)
 
 
 class ErrorShakeTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):

@@ -235,7 +235,8 @@
        points, then the scores fade in.
      - play-once-grow: a bar grows from its left end.
      - play-once-rise: a card or block in-view.js finds below the screen (spec #812 D1) fades in
-       from 24px down. On screen only: one never scrolled to still prints.
+       from 24px down; on the first screen (D3) after its --rise-delay. On screen only: one never
+       scrolled to still prints.
      - play-once-shake: a field back with an error (spec #812 F7, field-shake.js marks it) shakes
        left and right 6px once, ending where it was. */
   @media (prefers-reduced-motion: no-preference) {
@@ -301,7 +302,7 @@
 
   @media screen and (prefers-reduced-motion: no-preference) {
     .play-once-rise {
-      animation: play-once-rise 0.45s ease-out both;
+      animation: play-once-rise 0.45s var(--rise-delay, 0s) ease-out both;
     }
   }
 

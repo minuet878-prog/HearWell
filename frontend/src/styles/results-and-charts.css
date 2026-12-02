@@ -283,7 +283,8 @@
   /* #334 (spec #326 D3, ADR 0028): pressing the other half of this switch or 右耳｜左耳, the
      blue pill slides from the old side to the new, by the browser's cross-document view
      transition; browsers without it just change page. Only the pill takes part: the page itself
-     (the root) neither fades out nor in, and switch-slide.js skips every other change of page.
+     (the root) neither fades out nor in (but see #822 below), and switch-slide.js skips every
+     other change of page.
      With reduced motion there is no transition at all. */
   @media (prefers-reduced-motion: no-preference) {
     @view-transition {
@@ -308,6 +309,33 @@
 
   ::view-transition-new(*):only-child {
     animation: none;
+  }
+
+  /* #822 (spec #812 D5): pressing another tab, the whole page takes part (switch-slide.js marks
+     the page left and the next): it fades out, then the next one fades in, never both half
+     see-through at once. The pills still slide above it. */
+  :root.tab-fade {
+    view-transition-name: root;
+  }
+
+  ::view-transition-old(root) {
+    animation: tab-fade-out 0.12s ease-in both;
+  }
+
+  ::view-transition-new(root) {
+    animation: tab-fade-in 0.15s ease-out 0.12s both;
+  }
+
+  @keyframes tab-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes tab-fade-in {
+    from {
+      opacity: 0;
+    }
   }
 
   /* Legend under both charts. */
