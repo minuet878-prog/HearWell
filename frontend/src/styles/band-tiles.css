@@ -71,7 +71,7 @@
 
   /* Spec #829 (the mockup-records-manage-page's 一 A, 二 B): the 管理紀錄 page's groups; each
      row a card that is not a link, its last line 刪除這筆 under a thin line. */
-  .manage-group-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; margin: 2rem 0 0.75rem; font-size: 1.2778rem; font-weight: 700; color: var(--color-heading); }
+  .manage-group-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; margin: 2rem 0 0.75rem; font-size: var(--text-section-title); font-weight: 700; color: var(--color-heading); }
   .manage-group-count { font-size: 1rem; font-weight: 400; color: var(--color-muted); }
   .manage-rows { display: grid; gap: 0.75rem; margin-bottom: 2rem; }
   .manage-card { border: 1px solid var(--color-line); border-radius: var(--radius-large); background-color: #fff; overflow: hidden; }

@@ -16,8 +16,10 @@ const LIMIT = 80 * 1024;
 // (29,081 -> 29,245), so the budget moves to that exact size. Spec #829 (#831) swapped the
 // red-framed button and 管理 mode's layout for the 管理紀錄 page's cards and 刪除這筆 strip,
 // 30 bytes more (29,245 -> 29,275); #832 centred the delete confirm pages' titles, 3 more
-// once both are in (29,275 -> 29,278).
-const CSS_BUDGET = 29_278;
+// once both are in (29,275 -> 29,278). Its group headings then took DESIGN.md's section title
+// size, var(--text-section-title), in place of an off-scale 1.2778rem: 8 bytes more
+// (29,278 -> 29,286).
+const CSS_BUDGET = 29_286;
 // Until #181 every page also loaded Google Fonts' Noto Sans TC stylesheet, 20,405 bytes measured
 // the same way; its @font-face rules now ship inside site.css (ADR 0014).
 const FONT_CSS_LIMIT = 20_405;
