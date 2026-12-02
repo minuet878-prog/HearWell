@@ -2401,6 +2401,23 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
                 expect(self.main().locator("h1")).to_have_text("這筆紀錄現在還不能刪除")
                 expect(self.main().locator("a.link-card")).to_have_count(2)
                 self.assert_fits_a_phone_at_double_text_size("delete record blocked")
+            with self.subTest(page="records manage"):
+                # Spec #794, the owner's 2026-12-02 addition: 我的紀錄's 管理, 刪除 under each
+                # record at this size; deleting one from there comes back to 管理 (the form
+                # posts to its own address, ?from=records kept).
+                self.page.goto(f"{self.live_server_url}/my_hearing?questionnaire=hhie-s")
+                self.main().get_by_role("link", name="管理", exact=True).click()
+                expect(self.main().get_by_text("按「刪除」會先問您，確定後才刪。")).to_be_visible()
+                self.assert_fits_a_phone_at_double_text_size("records manage")
+                self.main().locator(
+                    f'a.records-delete[href="/submission/{hhie_other.pk}/delete?from=records"]'
+                ).click()
+                self.main().get_by_role("button", name="確定刪除").click()
+                expect(self.page).to_have_url(
+                    f"{self.live_server_url}/my_hearing?questionnaire=hhie-s&manage=1"
+                )
+                expect(self.page.locator(".system-message-success")).to_contain_text("已刪除")
+                expect(self.main().get_by_role("link", name="完成", exact=True)).to_be_visible()
 
     # #198 (#183 batch 2 route): report -> share page -> make the link -> copy it -> the
     # family's cover -> the family's report, then the account page says the link is live.

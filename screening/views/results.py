@@ -61,16 +61,25 @@ def submission_delete(request, submission_id):
         when = f"{moment:%Y/%m/%d %H:%M}"
     else:
         when = f"{moment:%Y/%m/%d}"
+    # From 我的紀錄's 管理 (the owner's 2026-12-02 pick): 取消 and deleting go back to it.
+    tab = f"{reverse('my_hearing')}?questionnaire={questionnaire.code}"
+    from_records = request.GET.get("from") == "records"
+    cancel = f"{tab}&manage=1" if from_records else reverse("result", args=[submission.id])
     if request.method == "POST" and submission.delete_record():
         name = f"{questionnaire.definition.topic}（{questionnaire.questionnaire_name}）"
         messages.success(request, f"已刪除 {when} 的「{name}」紀錄。")
         # Back to this questionnaire's tab; with none of it left, 我的紀錄 as it opens by itself.
         if same_questionnaire.exists():
-            return redirect(f"{reverse('my_hearing')}?questionnaire={questionnaire.code}")
+            return redirect(f"{tab}&manage=1" if from_records else tab)
         return redirect("my_hearing")
     # A GET, or a POST that deleted nothing: the page as the record stands now (#799).
     return render(
         request,
         "screening/submission_delete.html",
-        {"submission": submission, "when": when, "deletion": submission.deletion()},
+        {
+            "submission": submission,
+            "when": when,
+            "deletion": submission.deletion(),
+            "cancel": cancel,
+        },
     )

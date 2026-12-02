@@ -43,7 +43,7 @@
 <form method="post" class="flex flex-wrap justify-center gap-4 mt-6">
     {% csrf_token %}
     <button type="submit" class="btn btn-danger btn-lg">確定刪除</button>
-    <a class="btn btn-outline-primary btn-lg" href="{% url 'result' submission.id %}">取消</a>
+    <a class="btn btn-outline-primary btn-lg" href="{{ cancel }}">取消</a>
 </form>
 {% endif %}
 {% endblock %}

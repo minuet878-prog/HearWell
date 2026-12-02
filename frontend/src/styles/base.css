@@ -364,6 +364,23 @@
     --btn-disabled-bg: transparent;
     --btn-disabled-border-color: var(--color-primary);
   }
+  /* Spec #794 (mockup-794-records-manage A): 我的紀錄's 管理 刪除, the level red's frame and
+     words; filled red under a mouse and when pressed, as .btn-danger. */
+  .btn-outline-danger {
+    --btn-color: var(--color-severe);
+    --btn-bg: #fff;
+    --btn-border-color: var(--color-severe);
+    --btn-hover-color: #fff;
+    --btn-hover-bg: var(--color-severe);
+    --btn-hover-border-color: var(--color-severe);
+    --btn-focus-ring: rgba(143, 42, 18, 0.5);
+    --btn-active-color: #fff;
+    --btn-active-bg: #74220f;
+    --btn-active-border-color: #74220f;
+    --btn-disabled-color: var(--color-severe);
+    --btn-disabled-bg: #fff;
+    --btn-disabled-border-color: var(--color-severe);
+  }
   .btn-outline-secondary {
     --btn-color: var(--color-muted);
     --btn-border-color: var(--color-muted);
@@ -402,7 +419,7 @@
     outline-offset: 2px;
     box-shadow: 0 0 0 0.25rem var(--btn-focus-ring);
   }
-  .btn-danger:focus-visible { outline-color: var(--color-severe); }
+  :is(.btn-danger, .btn-outline-danger):focus-visible { outline-color: var(--color-severe); }
   .btn-link:focus-visible { color: var(--btn-color); }
   .btn:active {
     color: var(--btn-active-color);

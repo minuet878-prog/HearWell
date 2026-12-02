@@ -78,7 +78,12 @@
 <section class="band-tile band-tile-parchment">
     <div class="band-tile-in band-tile-wide">
         {% if submissions %}
-        <h2 id="records-title" class="h4">歷史</h2>
+        {# Spec #794 (mockup-794-records-manage, the owner's A for all four): 管理 beside 歷史; in it, 完成 and a line before the rows. #}
+        <div class="records-head">
+            <h2 id="records-title" class="h4">歷史</h2>
+            {% if manage %}<a class="inline-link" href="{% url 'my_hearing' %}?questionnaire={{ current.code }}">完成</a>{% else %}<a class="inline-link" href="{% url 'my_hearing' %}?questionnaire={{ current.code }}&amp;manage=1">管理</a>{% endif %}
+        </div>
+        {% if manage %}<p>按「刪除」會先問您，確定後才刪。</p>{% endif %}
         {% if current.definition.records_note %}<p>{{ current.definition.records_note }}</p>{% endif %}
         <div class="records-rows">{% for submission in submissions %}{% include "screening/records_submission_row.html" %}{% endfor %}</div>
         {% if older %}
