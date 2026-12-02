@@ -19702,9 +19702,26 @@ class FirstScreenStaggerTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTe
 
 # #822 (spec #812 D5): on top of REVEAL_WATCH, notes when the page's own fade out and fade in
 # start and end, in ms from the transition's start: window.fade.old and .new, [start, end, name].
+# The owner, 2026-12-01: the header and the tab bar stay, out of the fade. Each is taken on its
+# own, on the page left and the page arrived at alike, rather than as part of the page: their
+# names there go in window.keptOut.left and .arrived. The page left is noted once the site's own
+# pageswap listener has marked it (modules run before DOMContentLoaded).
 FADE_WATCH = """
+const PARTS = [".site-header", ".site-nav"];
+const names = () => PARTS.map((part) =>
+    getComputedStyle(document.querySelector(part)).viewTransitionName
+);
+addEventListener("DOMContentLoaded", () => {
+    addEventListener("pageswap", (event) => {
+        if (event.viewTransition) sessionStorage.setItem("keptOut", JSON.stringify(names()));
+    });
+});
 addEventListener("pagereveal", async (event) => {
     if (!event.viewTransition) return;
+    window.keptOut = {
+        left: JSON.parse(sessionStorage.getItem("keptOut")),
+        arrived: names(),
+    };
     try {
         await event.viewTransition.ready;
     } catch (error) {
@@ -19793,7 +19810,8 @@ class TabFadeTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
         return self.changes_page(self.tabs.get_by_role("link", name=name).click)
 
     def assert_faded(self, tab):
-        """The whole page faded out, then in, with the tab pill sliding above it."""
+        """The page faded out, then in, all but its header and tab bar, with the tab pill
+        sliding above it."""
         expect(self.tabs.locator("[aria-current]")).to_have_text(tab)
         wait_until(self.page, "window.settled")
         self.assertEqual(self.page.evaluate("window.moving"), sorted(ROOT_PARTS + TAB_PILL_PARTS))
@@ -19808,6 +19826,11 @@ class TabFadeTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
         self.assertAlmostEqual(new_end - new_start, 150, delta=1)
         start, end = self.page.evaluate("window.pills['tab-pill']")
         self.assertNotEqual(start, end)
+        # The header and the tab bar stay: each on its own on both pages, out of the fade, and
+        # not animated (window.moving has nothing of theirs).
+        kept_out = ["site-header", "site-nav"]
+        kept = {"left": kept_out, "arrived": kept_out}
+        self.assertEqual(self.page.evaluate("window.keptOut"), kept)
 
     def assert_glow_under(self, tab):
         """47: the glow ends under the new tab, behind the page: it fades in and out with the
