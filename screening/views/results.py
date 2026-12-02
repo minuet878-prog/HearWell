@@ -8,7 +8,7 @@ from django.views.decorators.http import require_http_methods
 from screening.care_journey import next_step
 from screening.main_flow import get_user_state
 from screening.models import RetestReminder, Submission, shared_days
-from screening.views.common import JUST_SAVED, delete_origin, health_data_page
+from screening.views.common import JUST_SAVED, delete_origin, from_blocked, health_data_page
 from screening.views.my_hearing import manage_group, shows_wearing_comparison, wearing_pair
 
 
@@ -91,5 +91,6 @@ def submission_delete(request, submission_id):
             "deletion": deletion,
             "blocked_same_day": blocked_same_day,
             "cancel": cancel,
+            "from_blocked": from_blocked(request, submission),
         },
     )
