@@ -1194,7 +1194,8 @@
     }
   }
 
-  /* White under the fill while it grows; the chosen soft blue as soon as it ends. */
+  /* White under the fill while it grows; the chosen soft blue as soon as it ends. The theme
+     has no white of its own, so #fff is written out. */
   @keyframes choice-fill {
     from {
       background-size: 0% 100%;

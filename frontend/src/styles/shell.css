@@ -152,6 +152,7 @@
       inset: env(safe-area-inset-top) 0 auto;
       height: 3px;
       background-color: var(--color-primary);
+      /* --color-primary at 45%; written out because color-mix() costs bytes the CSS limit lacks. */
       box-shadow: 0 0 8px 2px rgba(0, 102, 204, 0.45);
       transform-origin: left;
       scale: 0 1;
