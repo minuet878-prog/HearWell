@@ -269,6 +269,33 @@ class OnAPhone:
         scroll_width = self.page.evaluate("document.documentElement.scrollWidth")
         self.assertLessEqual(scroll_width, width, where)
 
+    # The words of each line of the page's title, grouped by where they sit up and down: the
+    # gap on their left and on their right inside the title.
+    TITLE_LINE_GAPS = """h1 => {
+        const box = h1.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(h1);
+        const lines = new Map();
+        for (const rect of range.getClientRects()) {
+            if (!rect.width) continue;
+            const key = Math.round((rect.top + rect.bottom) / 2 / 8);
+            const line = lines.get(key) ?? { left: Infinity, right: -Infinity };
+            line.left = Math.min(line.left, rect.left);
+            line.right = Math.max(line.right, rect.right);
+            lines.set(key, line);
+        }
+        return [...lines.values()].map((l) => [l.left - box.left, box.right - l.right]);
+    }"""
+
+    def assert_title_centred(self, where, lines_at_least=1):
+        """Spec #829 acceptance 14 and 22: each line of the page's title sits in the middle."""
+        title = self.main().locator("h1.bird-title")
+        self.assertEqual(title.evaluate("h1 => getComputedStyle(h1).textAlign"), "center", where)
+        gaps = title.evaluate(self.TITLE_LINE_GAPS)
+        self.assertGreaterEqual(len(gaps), lines_at_least, where)
+        for left, right in gaps:
+            self.assertAlmostEqual(left, right, delta=2, msg=f"{where}: {gaps}")
+
     def question(self, number):
         """The one question on screen, checked to be the expected one."""
         group = self.page.get_by_role("group")
@@ -2400,6 +2427,8 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
                 expect(self.main().get_by_role("button", name="確定刪除")).to_be_visible()
                 expect(self.main().locator(".system-message-info")).to_be_visible()
                 self.assert_fits_a_phone_at_double_text_size("delete record confirm")
+                # Spec #829 acceptance 22 (#832): its title wraps at 200%, each line centred.
+                self.assert_title_centred("delete record confirm", lines_at_least=2)
             with self.subTest(page="delete record blocked"):
                 # Spec #794 acceptance 23 (#799): hhie_s is the norm basis of setUp's two
                 # IOI-HA, so its delete page says to delete those first.
@@ -2407,6 +2436,15 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
                 expect(self.main().locator("h1")).to_have_text("這筆紀錄現在還不能刪除")
                 expect(self.main().locator("a.link-card")).to_have_count(2)
                 self.assert_fits_a_phone_at_double_text_size("delete record blocked")
+                self.assert_title_centred("delete record blocked", lines_at_least=2)
+            with self.subTest(page="delete audiogram confirm"):
+                # Spec #829 acceptance 13 and 22 (#832): the audiogram's confirm page as the
+                # record's, its grey card holding the thumbnail.
+                audiogram = Audiogram.objects.create(user=self.user, tested_on=date(2026, 10, 5))
+                self.page.goto(f"{self.live_server_url}/audiograms/{audiogram.pk}/delete")
+                expect(self.main().locator(".record-card .audiogram-thumbnail")).to_be_visible()
+                self.assert_fits_a_phone_at_double_text_size("delete audiogram confirm")
+                self.assert_title_centred("delete audiogram confirm", lines_at_least=2)
             with self.subTest(page="records manage"):
                 # Spec #829 acceptance 22-23 (#831): 歷史's 管理 opens the 管理紀錄 page; from
                 # its 刪除這筆, 取消 and deleting both come back scrolled to the HHIE-S group,

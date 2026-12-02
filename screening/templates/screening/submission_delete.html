@@ -4,8 +4,8 @@
 {% block title %}刪除紀錄｜聽伴{% endblock %}
 
 {% block body %}
-{# Spec #794 (the #795 mockup as the owner picked it): narrowed to 30rem like delete_account; the title, which record as its 我的紀錄 row in a grey box, and the two buttons, centred; no lead and no lines about undoing or the trend chart. #}
-<div class="narrow-form">
+{# Spec #794 (the #795 mockup as the owner picked it): narrowed to 30rem like delete_account; the title, which record as its 我的紀錄 row in a grey box, and the two buttons, centred; no lead and no lines about undoing or the trend chart. #832: the title's lines centred (.delete-confirm). #}
+<div class="narrow-form delete-confirm">
 {% with definition=submission.questionnaire.definition %}
 {% if deletion.blocked_by %}
 {# #799 (the #795 mockup, part 4 A as the owner picked it): an IOI-HA's norm basis stays until they go; the same grey box, then those IOI-HA as 我的紀錄's rows, and no button at all. #}

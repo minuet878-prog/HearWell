@@ -91,6 +91,8 @@ ONE_LINE = {
     "audiogram_new",
     "audiogram_edit",
     "audiogram_detail",
+    # As the questionnaire record's confirm page (#832, spec #829 acceptance 13).
+    "audiogram_delete",
     "qa_answer",
     # The typed question's results: the title alone (the owner, 2026-12-01).
     "qa_results",
