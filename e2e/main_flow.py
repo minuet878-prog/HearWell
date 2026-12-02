@@ -18884,7 +18884,8 @@ class PressShrinkTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase)
 
     # Acceptance 11 with the owner's addition to spec #812 (2026-12-01): every other block
     # that is one link shrinks too: the home's tile and white entry card, the audiogram's result
-    # on step 3, and my guide's chapter tiles. The tile no longer rises 1px as well.
+    # on step 3, and my guide's chapter tiles. The tile no longer rises 1px as well. The
+    # entry card's round icon grows to 110% as a clickable card's does (2026-12-02).
     def test_other_blocks_that_are_one_link_shrink(self):
         submission_with_answers(self.user, "hhie-s", [2] * 10)
         audiogram = Audiogram.objects.create(user=self.user, tested_on=date(2026, 10, 1))
@@ -18912,6 +18913,13 @@ class PressShrinkTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase)
                     block = self.main().locator(selector).first
                     expect(block).to_be_visible()
                     self.assert_shrinks(block)
+                    if name == "entry card":
+                        icon = block.locator(".action-card-icon")
+                        self.watch_scale(icon)
+                        with self.forced(block, "active"):
+                            self.assertAlmostEqual(self.scale_seconds(icon), 0.1)
+                            self.assertEqual(self.style(self.settled(icon), "scale"), "1.1")
+                        self.assertEqual(self.style(self.settled(icon), "scale"), "none")
 
     # Acceptance 12: the site's button styles, solid, framed and red.
     def test_pressed_buttons_shrink(self):
@@ -19006,8 +19014,15 @@ class PressShrinkTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase)
 
     # Acceptance 16: with reduced motion only the colour changes.
     def test_reduced_motion_presses_only_change_colour(self):
+        submission_with_answers(self.user, "hhie-s", [2] * 10)
         self.open(motion=False)
         with self.saving_artifacts():
+            self.go("/")
+            entry = self.main().locator("a.entry-card:visible").first
+            with self.forced(entry, "active"):
+                self.assertEqual(self.style(entry, "scale"), "none")
+                self.assertEqual(self.style(entry.locator(".action-card-icon"), "scale"), "none")
+
             self.go("/questionnaire_list?choose=self")
             card = self.main().locator("a.link-card").first
             icon = card.locator(self.ICONS)
@@ -19916,3 +19931,159 @@ class TabFadeTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
             for tab in ("問卷", "了解") * 3:
                 self.assertEqual(self.press_tab(tab), "transition", tab)
                 self.assert_faded(tab)
+
+
+class ErrorShakeTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
+    """#818 (spec #812 F7, acceptance 27-31): a field back with an error shakes once, left and
+    right 6px in 0.35 s, the first time it is in view: one on the screen at once, one below it
+    when scrolled to or reached from the error summary's link. Never again; not with reduced
+    motion; its red frame and error text stay; the focus and the scroll are left alone."""
+
+    # A short phone screen, so the last of 期限試算's three dates is below it.
+    SIZE = (390, 560)
+    DEADLINES = "/family/visits/deadlines"
+    DATES = ("九號表開立日期", "收到核定通知日期", "開始配戴日期")
+    RED = "rgb(143, 42, 18)"  # --color-severe
+    # Each shake played to its end, by its field's id: [id, milliseconds]. Not its start: one
+    # held on its first frame (in-view.js) starts as it is held. And its sideways moves.
+    RECORD = """
+        window.shakes = [];
+        document.addEventListener("animationend", (event) => {
+            if (event.animationName !== "field-shake") return;
+            const field = event.target.matches("input, textarea")
+                ? event.target : event.target.querySelector("input");
+            window.shakes.push([field.id, Math.round(event.elapsedTime * 1000)]);
+        }, true);
+        document.addEventListener("animationstart", (event) => {
+            if (event.animationName !== "field-shake") return;
+            window.moves = event.target.getAnimations()
+                .find((a) => a.animationName === "field-shake")
+                .effect.getKeyframes().map((k) => k.translate);
+        }, true);
+    """
+    BELOW_SCREEN = "el => el.getBoundingClientRect().top >= innerHeight"
+    PLAY_STATES = "el => el.getAnimations().map(a => a.playState)"
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.playwright = sync_playwright().start()
+        cls.browser = cls.playwright.chromium.launch()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.playwright.stop()
+        super().tearDownClass()
+
+    def open(self, path, reduced_motion="no-preference"):
+        width, height = self.SIZE
+        self.context = self.browser.new_context(
+            viewport={"width": width, "height": height}, reduced_motion=reduced_motion
+        )
+        self.context.add_init_script(self.RECORD)
+        self.context.tracing.start(screenshots=True, snapshots=True)
+        self.page = self.context.new_page()
+        self.addCleanup(self.context.close)
+        self.page.goto(f"{self.live_server_url}{path}")
+
+    def shakes(self):
+        return self.page.evaluate("window.shakes")
+
+    def field(self, label):
+        return self.main().get_by_label(label, exact=True)
+
+    def send_wrong_login(self):
+        self.open("/login")
+        self.main().get_by_label("使用者名稱").fill("nobody_e2e")
+        self.main().get_by_label("密碼", exact=True).fill("not-the-password")
+        self.main().get_by_role("button", name="登入").click()
+        self.page.wait_for_load_state("load")
+        expect(self.main().locator("#login_error")).to_be_visible()
+
+    def send_future_dates(self, reduced_motion="no-preference"):
+        """Three days in the future, each back with an error, the last below the screen."""
+        self.open(self.DEADLINES, reduced_motion)
+        future = (timezone.localdate() + timedelta(days=1)).isoformat()
+        for label in self.DATES:
+            self.field(label).fill(future)
+        self.main().get_by_role("button", name="試算", exact=True).click()
+        self.page.wait_for_load_state("load")
+        expect(self.page.locator("#error-summary")).to_be_focused()
+        last = self.field(self.DATES[-1])
+        self.assertTrue(last.evaluate(self.BELOW_SCREEN), "the last date starts below the screen")
+        return last
+
+    def assert_still_wrong(self, field):
+        """The red frame and the error text as before, and back in its place."""
+        expect(field).to_have_attribute("aria-invalid", "true")
+        expect(field).to_have_css("border-color", self.RED)
+        error = field.get_attribute("aria-describedby").split()[0]
+        expect(self.page.locator(f"#{error}")).to_be_visible()
+        box = field.locator("xpath=ancestor-or-self::*[contains(@class, 'play-once-shake')]")
+        box.evaluate("el => Promise.all(el.getAnimations().map(a => a.finished))")
+        expect(box).to_have_css("translate", "none")
+
+    # Acceptance 27: both login fields are on the screen, so each shakes at once, its icon with it.
+    def test_a_field_on_the_screen_shakes_once_at_once(self):
+        with self.saving_artifacts():
+            self.send_wrong_login()
+            wait_until(self.page, "window.shakes.length >= 2")
+            self.assertEqual(sorted(self.shakes()), [["id_password", 350], ["id_username", 350]])
+            self.assertEqual(
+                self.page.evaluate("window.moves"), ["none", "-6px", "6px", "-6px", "6px", "none"]
+            )
+            for name in ("id_username", "id_password"):
+                self.assert_still_wrong(self.page.locator(f"#{name}"))
+            self.page.wait_for_timeout(500)
+            self.assertEqual(len(self.shakes()), 2)
+
+    # Acceptance 28, 29 and 31: one below the screen waits, shakes once scrolled to, and never
+    # again; the focus stays on the summary and the page does not scroll on its own.
+    def test_a_field_below_the_screen_shakes_when_scrolled_to_and_only_once(self):
+        with self.saving_artifacts():
+            last = self.send_future_dates()
+            self.page.wait_for_timeout(600)
+            self.assertNotIn("id_fitted_on", [shake[0] for shake in self.shakes()])
+            self.assertEqual(last.evaluate(self.PLAY_STATES), ["paused"])
+            scroll = self.page.evaluate("scrollY")
+            self.page.wait_for_timeout(500)
+            self.assertEqual(self.page.evaluate("scrollY"), scroll)
+            expect(self.page.locator("#error-summary")).to_be_focused()
+
+            last.evaluate("el => el.scrollIntoView({block: 'center', behavior: 'instant'})")
+            wait_until(self.page, "window.shakes.some(s => s[0] === 'id_fitted_on')")
+            self.assertIn(["id_fitted_on", 350], self.shakes())
+            self.assert_still_wrong(last)
+            count = len(self.shakes())
+
+            self.page.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+            last.evaluate("el => el.scrollIntoView({block: 'center', behavior: 'instant'})")
+            self.page.wait_for_timeout(500)
+            self.assertEqual(len(self.shakes()), count)
+            self.assertEqual(last.evaluate(self.PLAY_STATES), [])
+
+    # Acceptance 28 and 31: the summary's link leads to the date as before (it takes the focus),
+    # and that date shakes once it is there.
+    def test_the_summary_link_leads_to_a_field_that_shakes_there(self):
+        with self.saving_artifacts():
+            last = self.send_future_dates()
+            link = self.page.locator("#error-summary").get_by_role("link", name=self.DATES[-1])
+            link.click()
+            expect(last).to_be_focused()
+            wait_until(self.page, "window.shakes.some(s => s[0] === 'id_fitted_on')")
+            mine = [shake for shake in self.shakes() if shake[0] == "id_fitted_on"]
+            self.assertEqual(mine, [["id_fitted_on", 350]])
+            self.assert_still_wrong(last)
+            expect(last).to_be_focused()
+
+    # Acceptance 30: with reduced motion nothing shakes; the red frame and the text stay.
+    def test_reduced_motion_does_not_shake(self):
+        with self.saving_artifacts():
+            last = self.send_future_dates(reduced_motion="reduce")
+            last.evaluate("el => el.scrollIntoView({block: 'center', behavior: 'instant'})")
+            self.page.wait_for_timeout(500)
+            self.assertEqual(self.shakes(), [])
+            self.assertEqual(self.page.evaluate(f"{TIMED_ANIMATIONS}.length"), 0)
+            for label in self.DATES:
+                self.assert_still_wrong(self.field(label))
