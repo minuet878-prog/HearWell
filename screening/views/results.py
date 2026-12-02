@@ -73,13 +73,21 @@ def submission_delete(request, submission_id):
             return redirect(f"{tab}&manage=1" if from_records else tab)
         return redirect("my_hearing")
     # A GET, or a POST that deleted nothing: the page as the record stands now (#799).
+    deletion = submission.deletion()
+    blocked_days = shared_days(record.created_at for record in deletion.blocked_by)
+    blocked_same_day = {
+        record.id
+        for record in deletion.blocked_by
+        if timezone.localdate(record.created_at) in blocked_days
+    }
     return render(
         request,
         "screening/submission_delete.html",
         {
             "submission": submission,
             "when": when,
-            "deletion": submission.deletion(),
+            "deletion": deletion,
+            "blocked_same_day": blocked_same_day,
             "cancel": cancel,
         },
     )

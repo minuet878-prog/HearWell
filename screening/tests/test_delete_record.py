@@ -4,7 +4,7 @@ record from its result page, after a confirm page; it goes for good with its ans
 import json
 import re
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from functools import partial
 from io import StringIO
 from unittest.mock import patch
@@ -21,6 +21,7 @@ from django.utils import timezone
 from screening.fitting_route import add_months
 from screening.models import (
     CONSENT_VERSION,
+    PRIVACY_UPDATED_ON,
     Answer,
     NormGroup,
     Questionnaire,
@@ -190,6 +191,7 @@ class DeleteRecordTests(TestCase):
     def test_confirm_page_shows_which_record_and_cancel_goes_back_to_it(self):
         record = self.record(2026, 11, 28, 10, 0)
         page = main(self.client.get(reverse("submission_delete", args=[record.id])))
+        self.assertIn('<div class="narrow-form">', page)
         box = re.search(r'<div class="record-card">(.*?)</div>', page, re.S).group(1)
         self.assertEqual(
             text(box), "聽力對生活的影響（HHIE-S） 2026/11/28 總分：12 助聽器：沒戴 輕度到中度影響"
@@ -362,8 +364,11 @@ class PrivacyNoticeTests(TestCase):
         self.assertNotIn("保存到您刪除帳號或要求刪除為止", self.main)
 
     def test_those_who_agreed_need_not_agree_again(self):
-        # Spec #794 acceptance 22: only words change, so the consent version stays at 9.
+        # Spec #794 acceptance 22: only words change, so the consent version stays at 9, while the
+        # updated date moves to the day it goes live.
         self.assertEqual(CONSENT_VERSION, 9)
+        self.assertGreaterEqual(PRIVACY_UPDATED_ON, date(2026, 12, 2))
+        self.assertIn(f"{PRIVACY_UPDATED_ON:%Y/%m/%d}", self.main)
 
 
 class DeleteComparedRecordTests(TestCase):
@@ -533,6 +538,24 @@ class DeleteNormBasisTests(TestCase):
     def test_one_ioi_ha_is_named_as_this_one(self):
         only = self.ioi_ha(2026, 11, 30, 9, 0)
         self.assert_blocked_page(self.client.get(self.url), only)
+
+    def test_same_day_blocking_ioi_ha_show_their_times(self):
+        morning = self.ioi_ha(2026, 11, 30, 9, 0)
+        afternoon = self.ioi_ha(2026, 11, 30, 14, 5)
+        other_day = self.ioi_ha(2026, 12, 1, 10, 0)
+        page = main(self.client.get(self.url))
+        self.assertIn('<div class="narrow-form">', page)
+        self.assertEqual(
+            self.rows(page),
+            [
+                (reverse("result", args=[morning.id]), "2026/11/30 09:00 助聽器使用成效（IOI-HA）"),
+                (
+                    reverse("result", args=[afternoon.id]),
+                    "2026/11/30 14:05 助聽器使用成效（IOI-HA）",
+                ),
+                (reverse("result", args=[other_day.id]), "2026/12/01 助聽器使用成效（IOI-HA）"),
+            ],
+        )
 
     def test_the_blocked_page_asks_as_many_queries_for_two_ioi_ha_as_for_more(self):
         # CODING_STANDARDS 15: the IOI-HA rows grow with the records.

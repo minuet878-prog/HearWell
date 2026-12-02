@@ -15,7 +15,7 @@
 </div>
 {% endwith %}
 <p>刪除後無法復原。</p>
-<form method="post" class="flex flex-wrap gap-4">
+<form method="post" class="flex flex-wrap justify-center gap-4">
     {% csrf_token %}
     <button type="submit" class="btn btn-danger btn-lg">確定刪除</button>
     <a class="btn btn-outline-primary btn-lg" href="{% url 'audiogram_detail' audiogram.id %}">取消</a>
