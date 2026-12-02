@@ -1,0 +1,8 @@
+{# Spec #794 (the #795 mockup's C, the owner's pick): red as account settings' 刪除帳號 row (its grey line kept), to this record's confirm page. Since the owner's 2026-12-02 check, apart from the rows above and after the 重測提醒, the last thing on the page before its source notes. #}
+<div class="result-delete">
+    <a class="link-card action-card link-card-danger" href="{% url 'submission_delete' submission.id %}">
+        {% include "screening/action_icon.html" with icon="trash" %}
+        <span class="link-card-body"><span class="link-card-title">刪除這筆紀錄</span></span>
+        <span class="link-card-arrow" aria-hidden="true">›</span>
+    </a>
+</div>

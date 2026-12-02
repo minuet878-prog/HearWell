@@ -129,6 +129,7 @@
             {% if result.is_guest %}{% include "screening/guest_clear.html" %}{% else %}{% include "screening/result_rows.html" %}{% endif %}
         </div>
         {% if retest_reminder %}{% include "screening/result_reminder.html" %}{% endif %}
+        {% if not result.is_guest %}{% include "screening/result_delete_row.html" %}{% endif %}
         {% if submission.questionnaire.definition.result_note %}
         <p class="source-note">{{ submission.questionnaire.definition.result_note }}</p>
         {% endif %}

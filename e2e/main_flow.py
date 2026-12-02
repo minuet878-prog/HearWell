@@ -8187,7 +8187,7 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
                     advice = self.main().locator(".score-explain")
                     self.assert_flat_part(advice)
                     self.assert_readable_on_white(advice)
-                    cards = self.main().locator(".result-list a.link-card")
+                    cards = self.main().locator(":is(.result-list, .result-delete) a.link-card")
                     self.assertGreater(cards.count(), 0)
                     for card in cards.all():
                         with self.subTest(card=card.inner_text()[:10]):
@@ -8195,6 +8195,14 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
                                 self.assert_red_list_row(card)
                             else:
                                 self.assert_list_row(card)
+                    # Spec #794, the owner's 2026-12-02 check: rows, 重測提醒 (life-impact
+                    # questionnaires only, not THI), 刪除這筆紀錄, a list gap (16px) apart.
+                    parts = [".result-list", ".result-reminder", ".result-delete"]
+                    parts = [self.main().locator(part) for part in parts]
+                    boxes = [part.bounding_box() for part in parts if part.count()]
+                    self.assertEqual(len(boxes), 2 if name == "THI result" else 3)
+                    for upper, lower in pairwise(boxes):
+                        self.assertGreaterEqual(lower["y"] - upper["y"] - upper["height"], 16)
             self.assert_unlined(self.main().get_by_text(THI_SUPPORT_MESSAGE, exact=True))
 
     def assert_red_list_row(self, card):

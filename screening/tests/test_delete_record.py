@@ -118,7 +118,7 @@ class DeleteRecordTests(TestCase):
             response, "已刪除 2026/11/28 14:05 的「聽力對生活的影響（HHIE-S）」紀錄。"
         )
 
-    def test_every_result_type_ends_its_list_with_the_red_delete_row(self):
+    def test_every_result_type_ends_its_rows_with_the_red_delete_row(self):
         records = {
             "graded": self.record(2026, 11, 28, 10, 0),
             "average": self.record(2026, 11, 28, 10, 0, code=ssq12_tw.CODE, scores=[6] * 12),
@@ -137,9 +137,11 @@ class DeleteRecordTests(TestCase):
         for kind, record in records.items():
             with self.subTest(kind):
                 page = self.client.get(reverse("result", args=[record.id])).content.decode()
-                rows = re.search(r'<div class="result-list">(.*?)</div>', page, re.S)
+                # Under the rows on its own since the owner's 2026-12-02 check, the last card.
+                rows = page.index('<div class="result-list">')
+                self.assertLess(rows, page.index('<div class="result-delete">'))
                 cards = re.findall(
-                    r'<a class="link-card action-card[^"]*"[^>]*>.*?</a>', rows.group(1), re.S
+                    r'<a class="link-card action-card[^"]*"[^>]*>.*?</a>', page[rows:], re.S
                 )
                 last = cards[-1]
                 self.assertIn("link-card-danger", last)
