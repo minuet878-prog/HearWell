@@ -18884,7 +18884,8 @@ class PressShrinkTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase)
 
     # Acceptance 11 with the owner's addition to spec #812 (2026-12-01): every other block
     # that is one link shrinks too: the home's tile and white entry card, the audiogram's result
-    # on step 3, and my guide's chapter tiles. The tile no longer rises 1px as well.
+    # on step 3, and my guide's chapter tiles. The tile no longer rises 1px as well. The
+    # entry card's round icon grows to 110% as a clickable card's does (2026-12-02).
     def test_other_blocks_that_are_one_link_shrink(self):
         submission_with_answers(self.user, "hhie-s", [2] * 10)
         audiogram = Audiogram.objects.create(user=self.user, tested_on=date(2026, 10, 1))
@@ -18912,6 +18913,13 @@ class PressShrinkTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase)
                     block = self.main().locator(selector).first
                     expect(block).to_be_visible()
                     self.assert_shrinks(block)
+                    if name == "entry card":
+                        icon = block.locator(".action-card-icon")
+                        self.watch_scale(icon)
+                        with self.forced(block, "active"):
+                            self.assertAlmostEqual(self.scale_seconds(icon), 0.1)
+                            self.assertEqual(self.style(self.settled(icon), "scale"), "1.1")
+                        self.assertEqual(self.style(self.settled(icon), "scale"), "none")
 
     # Acceptance 12: the site's button styles, solid, framed and red.
     def test_pressed_buttons_shrink(self):
@@ -19006,8 +19014,15 @@ class PressShrinkTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase)
 
     # Acceptance 16: with reduced motion only the colour changes.
     def test_reduced_motion_presses_only_change_colour(self):
+        submission_with_answers(self.user, "hhie-s", [2] * 10)
         self.open(motion=False)
         with self.saving_artifacts():
+            self.go("/")
+            entry = self.main().locator("a.entry-card:visible").first
+            with self.forced(entry, "active"):
+                self.assertEqual(self.style(entry, "scale"), "none")
+                self.assertEqual(self.style(entry.locator(".action-card-icon"), "scale"), "none")
+
             self.go("/questionnaire_list?choose=self")
             card = self.main().locator("a.link-card").first
             icon = card.locator(self.ICONS)
