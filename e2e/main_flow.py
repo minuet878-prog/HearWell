@@ -2439,18 +2439,25 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
                 fold.locator("> summary").click()
                 expect(fold).to_have_attribute("open", "")
 
-                # 100% text on a 360px phone: 刪除 sits beside each record (top and folded),
-                # framed in severe red on white, and folded pairs have gap and padding.
-                for selector in (".records-rows .records-pair", ".records-fold-rows .records-pair"):
-                    pair = self.main().locator(selector).first
-                    card_box = pair.locator(".link-card").bounding_box()
-                    del_btn = pair.locator(".records-delete")
-                    del_box = del_btn.bounding_box()
-                    self.assertGreaterEqual(del_box["x"], card_box["x"] + card_box["width"])
-                    self.assertLess(del_box["y"], card_box["y"] + card_box["height"])
-                    self.assertEqual(css(del_btn, "borderTopColor"), "rgb(143, 42, 18)")
-                    self.assertEqual(css(del_btn, "backgroundColor"), "rgb(255, 255, 255)")
-                    self.assertEqual(css(del_btn, "color"), "rgb(143, 42, 18)")
+                # 100% text on a 360px phone: 刪除 sits beside every record (top and folded),
+                # framed in 2px solid severe red on white, and folded pairs have gap and padding.
+                for selector, expected_count in (
+                    (".records-rows .records-pair", 3),
+                    (".records-fold-rows .records-pair", 2),
+                ):
+                    pairs = self.main().locator(selector).all()
+                    self.assertEqual(len(pairs), expected_count)
+                    for pair in pairs:
+                        card_box = pair.locator(".link-card").bounding_box()
+                        del_btn = pair.locator(".records-delete")
+                        del_box = del_btn.bounding_box()
+                        self.assertGreaterEqual(del_box["x"], card_box["x"] + card_box["width"])
+                        self.assertLess(del_box["y"], card_box["y"] + card_box["height"])
+                        self.assertEqual(css(del_btn, "borderTopWidth"), "2px")
+                        self.assertEqual(css(del_btn, "borderTopStyle"), "solid")
+                        self.assertEqual(css(del_btn, "borderTopColor"), "rgb(143, 42, 18)")
+                        self.assertEqual(css(del_btn, "backgroundColor"), "rgb(255, 255, 255)")
+                        self.assertEqual(css(del_btn, "color"), "rgb(143, 42, 18)")
                 fold_body = fold.locator(".records-fold-rows")
                 fold_body_box = fold_body.bounding_box()
                 fold_pairs = fold_body.locator(".records-pair")
@@ -2467,18 +2474,26 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
                 )
                 self.assertLess(desktop_del["width"], 120)
 
-                # 320px at 200% text with the fold open: no sideways scroll, 刪除 wraps under each
-                # card, and the gap between folded records exceeds the gap to its own button.
+                # 320px at 200% text with the fold open: no sideways scroll, 刪除 wraps under every
+                # card, folded padding stays >= 0.75rem, and inter-record gap exceeds intra-pair.
                 self.page.set_viewport_size({"width": 320, "height": 640})
                 self.assert_fits_a_phone_at_double_text_size("records manage")
-                for selector in (".records-rows .records-pair", ".records-fold-rows .records-pair"):
-                    pair = self.main().locator(selector).first
-                    card_box = pair.locator(".link-card").bounding_box()
-                    del_box = pair.locator(".records-delete").bounding_box()
-                    self.assertGreaterEqual(del_box["y"], card_box["y"] + card_box["height"])
+                for selector, expected_count in (
+                    (".records-rows .records-pair", 3),
+                    (".records-fold-rows .records-pair", 2),
+                ):
+                    pairs = self.main().locator(selector).all()
+                    self.assertEqual(len(pairs), expected_count)
+                    for pair in pairs:
+                        card_box = pair.locator(".link-card").bounding_box()
+                        del_box = pair.locator(".records-delete").bounding_box()
+                        self.assertGreaterEqual(del_box["y"], card_box["y"] + card_box["height"])
+                fold_body_box_200 = fold_body.bounding_box()
                 p0_card = fold_pairs.nth(0).locator(".link-card").bounding_box()
                 p0_del = fold_pairs.nth(0).locator(".records-delete").bounding_box()
                 p1_card = fold_pairs.nth(1).locator(".link-card").bounding_box()
+                self.assertGreaterEqual(p0_card["x"] - fold_body_box_200["x"], 24)
+                self.assertGreaterEqual(p0_card["y"] - fold_body_box_200["y"], 24)
                 intra_gap = p0_del["y"] - (p0_card["y"] + p0_card["height"])
                 inter_gap = p1_card["y"] - (p0_del["y"] + p0_del["height"])
                 self.assertGreater(inter_gap, intra_gap)
@@ -8289,14 +8304,14 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
                         advice = self.main().locator(".score-explain")
                         self.assert_flat_part(advice)
                         self.assert_readable_on_white(advice)
-                    cards = self.main().locator(":is(.result-list, .result-delete) a.link-card")
-                    self.assertGreater(cards.count(), 0)
-                    for card in cards.all():
+                    list_cards = self.main().locator(".result-list a.link-card")
+                    self.assertGreater(list_cards.count(), 0)
+                    for card in list_cards.all():
                         with self.subTest(card=card.inner_text()[:10]):
-                            if "link-card-danger" in card.get_attribute("class"):
-                                self.assert_red_list_row(card)
-                            else:
-                                self.assert_list_row(card)
+                            self.assert_list_row(card)
+                    delete_cards = self.main().locator(".result-delete a.link-card")
+                    expect(delete_cards).to_have_count(1)
+                    self.assert_red_list_row(delete_cards.first)
                     # Spec #794, the owner's 2026-12-02 check: rows, 重測提醒 (life-impact
                     # questionnaires only), 刪除這筆紀錄, a list gap (1rem) apart.
                     parts = [".result-list", ".result-reminder", ".result-delete"]

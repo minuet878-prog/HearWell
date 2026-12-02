@@ -698,15 +698,22 @@ class RecordsManageTests(TestCase):
     def test_manage_same_day_records_include_time_in_delete_button_labels(self):
         later = taken(submission_with_answers(self.user, hhie_s.CODE, MILD), 2026, 11, 28, 14, 5)
         page = main(self.client.get(self.manage))
-        buttons = [
-            (href.replace("&amp;", "&"), text(name)) for href, name in self.delete_buttons(page)
-        ]
+        buttons = [(href.replace("&amp;", "&"), name) for href, name in self.delete_buttons(page)]
         self.assertEqual(
             buttons[:3],
             [
-                (self.delete_url(later), "刪除 2026/11/28 14:05 的紀錄"),
-                (self.delete_url(self.records[0]), "刪除 2026/11/28 10:00 的紀錄"),
-                (self.delete_url(self.records[1]), "刪除 2026/05/20 的紀錄"),
+                (
+                    self.delete_url(later),
+                    '刪除<span class="visually-hidden"> 2026/11/28 14:05 的紀錄</span>',
+                ),
+                (
+                    self.delete_url(self.records[0]),
+                    '刪除<span class="visually-hidden"> 2026/11/28 10:00 的紀錄</span>',
+                ),
+                (
+                    self.delete_url(self.records[1]),
+                    '刪除<span class="visually-hidden"> 2026/05/20 的紀錄</span>',
+                ),
             ],
         )
 
