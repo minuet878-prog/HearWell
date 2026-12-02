@@ -66,6 +66,7 @@ PAGE_NAMES = {
     "guest_save": "保存結果",
     "result": "結果頁",
     "my_hearing": "我的紀錄",
+    "records_manage": "管理紀錄",
     "hhi_comparison": "前後比較",
     "health_report": "聽力報告",
     "share_report": "分享報告給家人",

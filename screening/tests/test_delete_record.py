@@ -191,7 +191,7 @@ class DeleteRecordTests(TestCase):
     def test_confirm_page_shows_which_record_and_cancel_goes_back_to_it(self):
         record = self.record(2026, 11, 28, 10, 0)
         page = main(self.client.get(reverse("submission_delete", args=[record.id])))
-        self.assertIn('<div class="narrow-form">', page)
+        self.assertIn('<div class="narrow-form delete-confirm">', page)
         box = re.search(r'<div class="record-card">(.*?)</div>', page, re.S).group(1)
         self.assertEqual(
             text(box), "聽力對生活的影響（HHIE-S） 2026/11/28 總分：12 助聽器：沒戴 輕度到中度影響"
@@ -354,8 +354,10 @@ class PrivacyNoticeTests(TestCase):
     def test_the_three_places_name_deleting_one_record(self):
         for words in (
             "您的資料會保存到您刪除那筆紀錄、刪除帳號，或要求刪除為止。",
-            "您可以自己刪除單筆紀錄：問卷紀錄在那次結果頁最下面按「刪除這筆紀錄」，"
-            "或在我的紀錄按「管理」；聽力圖在那張聽力圖的頁面按「刪除這張」。刪除後無法復原。",
+            # Spec #829 (#835, the owner's 2026-12-02 pick): 管理 first, for both kinds.
+            "您可以自己刪除單筆紀錄：在我的紀錄按「管理」，問卷紀錄和聽力圖都能在那裡刪；"
+            "也可以在那次結果頁最下面按「刪除這筆紀錄」，或在那張聽力圖的頁面按「刪除這張」。"
+            "刪除後無法復原。",
             "刪除的資料（包括刪除的紀錄、刪除的帳號、超過 90 天的提問紀錄和意見回饋），"
             "在備份中最多再保留 10 天",
         ):
@@ -457,6 +459,8 @@ class DeleteNormBasisTests(TestCase):
 
     fixtures = ("questions_fixture.json",)
     TITLE = "這筆紀錄現在還不能刪除"
+    # As its row on 我的紀錄 (#829, the owner 2026-12-02): the questionnaire named once.
+    IOI_HA_ROW = "IOI-HA 常模組別：輕度至中度"
 
     @classmethod
     def setUpTestData(cls):
@@ -488,13 +492,19 @@ class DeleteNormBasisTests(TestCase):
         )
 
     def rows(self, main):
+        # #834 (spec #829 acceptance 15): each IOI-HA a 管理紀錄 card, its 刪除這筆 strip to its
+        # confirm page, which comes back here.
         rows = re.findall(
-            r'<a class="link-card" href="([^"]+)">\s*<span class="link-card-body">(.*?)</span>\s*'
-            r'<span class="link-card-arrow" aria-hidden="true">[^<]*</span>\s*</a>',
+            r'<div class="manage-card">\s*<p class="manage-card-body">(.*?)</p>\s*'
+            r'<a class="delete-strip" href="([^"]+)">',
             main,
             re.S,
         )
-        return [(href, text(body)) for href, body in rows]
+        return [(href.replace("&amp;", "&"), text(body)) for body, href in rows]
+
+    def strip(self, record):
+        query = f"?from=blocked&record={self.basis.id}"
+        return f"{reverse('submission_delete', args=[record.id])}{query}"
 
     def assert_blocked_page(self, response, *ioi_has):
         self.assertEqual(response.status_code, 200)
@@ -511,16 +521,16 @@ class DeleteNormBasisTests(TestCase):
             self.rows(page),
             [
                 (
-                    reverse("result", args=[record.id]),
-                    f"{timezone.localtime(record.created_at):%Y/%m/%d} 助聽器使用成效（IOI-HA）",
+                    self.strip(record),
+                    f"{timezone.localtime(record.created_at):%Y/%m/%d} {self.IOI_HA_ROW}",
                 )
                 for record in ioi_has
             ],
         )
-        # No delete and no other button.
+        # No delete of this record; its one button is #834's 取消.
         self.assertNotIn("確定刪除", page)
         self.assertNotIn("<form", page)
-        self.assertNotIn('class="btn', page)
+        self.assertEqual(re.findall(r'class="btn[^>]*>([^<]*)<', page), ["取消"])
         return page
 
     def assert_kept(self, *ioi_has):
@@ -544,16 +554,13 @@ class DeleteNormBasisTests(TestCase):
         afternoon = self.ioi_ha(2026, 11, 30, 14, 5)
         other_day = self.ioi_ha(2026, 12, 1, 10, 0)
         page = main(self.client.get(self.url))
-        self.assertIn('<div class="narrow-form">', page)
+        self.assertIn('<div class="narrow-form delete-confirm">', page)
         self.assertEqual(
             self.rows(page),
             [
-                (reverse("result", args=[morning.id]), "2026/11/30 09:00 助聽器使用成效（IOI-HA）"),
-                (
-                    reverse("result", args=[afternoon.id]),
-                    "2026/11/30 14:05 助聽器使用成效（IOI-HA）",
-                ),
-                (reverse("result", args=[other_day.id]), "2026/12/01 助聽器使用成效（IOI-HA）"),
+                (self.strip(morning), f"2026/11/30 09:00 {self.IOI_HA_ROW}"),
+                (self.strip(afternoon), f"2026/11/30 14:05 {self.IOI_HA_ROW}"),
+                (self.strip(other_day), f"2026/12/01 {self.IOI_HA_ROW}"),
             ],
         )
 
@@ -630,203 +637,3 @@ class DeleteNormBasisTests(TestCase):
         )
         # The basis now waits on one IOI-HA only.
         self.assert_blocked_page(self.client.get(self.url), sibling)
-
-
-class RecordsManageTests(TestCase):
-    """Spec #794, the owner's 2026-12-02 addition (the mockup-794-records-manage A, A, A, A):
-    我的紀錄's 歷史 has 管理, where each record has a red-framed 刪除 to the same confirm page;
-    from there, deleting or 取消 comes back to 管理."""
-
-    fixtures = ("questions_fixture.json",)
-    HINT = "按「刪除」會先問您，確定後才刪。"
-
-    @classmethod
-    def setUpTestData(cls):
-        call_command("seed_questionnaires", stdout=StringIO())
-
-    def setUp(self):
-        self.user = consented_user(username="owner", password="pw-12345678")
-        self.client.force_login(self.user)
-        # Four HHIE-S: three shown, one under 看以前的 1 筆 (RECENT_SHOWN is 3).
-        days = ((2026, 11, 28), (2026, 5, 20), (2025, 11, 18), (2025, 5, 2))
-        self.records = [
-            taken(submission_with_answers(self.user, hhie_s.CODE, MILD), *day, 10, 0)
-            for day in days
-        ]
-        self.tab = f"{reverse('my_hearing')}?questionnaire={hhie_s.CODE}"
-        self.manage = f"{self.tab}&manage=1"
-
-    def delete_url(self, record):
-        return f"{reverse('submission_delete', args=[record.id])}?from=records"
-
-    def delete_buttons(self, page):
-        return re.findall(
-            r'<a class="btn btn-outline-danger records-delete" href="([^"]+)">(.*?)</a>', page, re.S
-        )
-
-    def test_history_has_manage_and_no_delete_until_it_is_pressed(self):
-        page = main(self.client.get(self.tab))
-        head = re.search(r'<div class="records-head">(.*?)</div>', page, re.S).group(1)
-        self.assertIn('<h2 id="records-title" class="h4">歷史</h2>', head)
-        self.assertIn(
-            f'<a class="inline-link" href="{self.manage.replace("&", "&amp;")}">管理</a>', head
-        )
-        self.assertEqual(self.delete_buttons(page), [])
-        self.assertNotIn(self.HINT, page)
-
-    def test_manage_gives_every_record_a_delete_and_done_goes_back(self):
-        page = main(self.client.get(self.manage))
-        head = re.search(r'<div class="records-head">(.*?)</div>', page, re.S).group(1)
-        done = re.search(r'<a class="inline-link" href="([^"]+)">完成</a>', head)
-        self.assertIsNotNone(done)
-        self.assertEqual(done.group(1), self.tab)
-        self.assertNotIn(">管理<", head)
-        self.assertIn(f"<p>{self.HINT}</p>", page)
-        # Recent three sit in .records-rows; 看以前的 1 筆 stays folded and holds the fourth.
-        fold = re.search(r'<details class="result-details"([^>]*)>(.*?)</details>', page, re.S)
-        self.assertIsNotNone(fold)
-        self.assertNotIn("open", fold.group(1))
-        self.assertIn("看以前的 1 筆", fold.group(2))
-        top_part = page[: fold.start()]
-        self.assertEqual(
-            [
-                (href.replace("&amp;", "&"), text(name))
-                for href, name in self.delete_buttons(top_part)
-            ],
-            [
-                (self.delete_url(record), f"刪除 {when} 的紀錄")
-                for record, when in zip(
-                    self.records[:3], ("2026/11/28", "2026/05/20", "2025/11/18"), strict=True
-                )
-            ],
-        )
-        self.assertEqual(
-            [
-                (href.replace("&amp;", "&"), text(name))
-                for href, name in self.delete_buttons(fold.group(2))
-            ],
-            [(self.delete_url(self.records[3]), "刪除 2025/05/02 的紀錄")],
-        )
-        # The record cards still open their result pages.
-        for record in self.records:
-            self.assertIn(
-                f'<a class="link-card" href="{reverse("result", args=[record.id])}">', page
-            )
-        # Following 完成 returns to the default, non-manage view.
-        done_page = main(self.client.get(done.group(1)))
-        self.assertEqual(self.delete_buttons(done_page), [])
-        self.assertNotIn(self.HINT, done_page)
-        self.assertIn(">管理<", done_page)
-
-    def test_manage_same_day_records_include_time_in_delete_button_labels(self):
-        later = taken(submission_with_answers(self.user, hhie_s.CODE, MILD), 2026, 11, 28, 14, 5)
-        page = main(self.client.get(self.manage))
-        buttons = [(href.replace("&amp;", "&"), name) for href, name in self.delete_buttons(page)]
-        self.assertEqual(
-            buttons[:3],
-            [
-                (
-                    self.delete_url(later),
-                    '刪除<span class="visually-hidden"> 2026/11/28 14:05 的紀錄</span>',
-                ),
-                (
-                    self.delete_url(self.records[0]),
-                    '刪除<span class="visually-hidden"> 2026/11/28 10:00 的紀錄</span>',
-                ),
-                (
-                    self.delete_url(self.records[1]),
-                    '刪除<span class="visually-hidden"> 2026/05/20 的紀錄</span>',
-                ),
-            ],
-        )
-
-    def test_from_manage_cancel_and_delete_come_back_to_manage(self):
-        record = self.records[1]
-        page = main(self.client.get(self.delete_url(record)))
-        cancel = re.search(
-            r'<a class="btn btn-outline-primary btn-lg" href="([^"]+)">取消</a>', page
-        ).group(1)
-        cancel_url = cancel.replace("&amp;", "&")
-        self.assertEqual(cancel_url, self.manage)
-        # Following 取消 returns to this questionnaire's manage mode with nothing deleted.
-        back_page = main(self.client.get(cancel_url))
-        self.assertIn(self.HINT, back_page)
-        self.assertEqual(len(self.delete_buttons(back_page)), 4)
-        self.assertTrue(Submission.objects.filter(pk=record.pk).exists())
-
-        response = self.client.post(self.delete_url(record), follow=True)
-        self.assertRedirects(response, self.manage)
-        self.assertFalse(Submission.objects.filter(pk=record.pk).exists())
-        self.assertContains(response, "已刪除 2026/05/20 的「聽力對生活的影響（HHIE-S）」紀錄。")
-        self.assertIn(self.HINT, main(response))
-
-    def test_from_manage_the_last_of_a_questionnaire_goes_to_records(self):
-        for record in self.records[1:]:
-            self.client.post(self.delete_url(record))
-        response = self.client.post(self.delete_url(self.records[0]), follow=True)
-        self.assertRedirects(response, reverse("my_hearing"))
-        self.assertContains(response, "還沒有紀錄")
-
-    def test_from_manage_last_of_questionnaire_with_another_remaining_leaves_manage(self):
-        taken(
-            submission_with_answers(self.user, ssq12_tw.CODE, (6,) * 12),
-            2026,
-            10,
-            1,
-            10,
-            0,
-        )
-        for record in self.records[1:]:
-            self.client.post(self.delete_url(record))
-        response = self.client.post(self.delete_url(self.records[0]), follow=True)
-        self.assertRedirects(response, reverse("my_hearing"))
-        page = main(response)
-        self.assertNotContains(response, "還沒有紀錄")
-        self.assertIn("日常聆聽能力（SSQ12-TW）", page)
-        self.assertEqual(self.delete_buttons(page), [])
-        self.assertNotIn(self.HINT, page)
-        self.assertIn(">管理<", page)
-
-    def test_from_manage_norm_basis_record_is_still_blocked(self):
-        basis = self.records[0]
-        Submission.objects.filter(pk=basis.pk).update(wearing_hearing_aid=False)
-        ioi = taken(
-            submission_with_answers(
-                self.user,
-                ioi_ha.CODE,
-                (3,) * 7,
-                norm_group=NormGroup.MILD_MODERATE,
-                norm_basis=basis,
-            ),
-            2026,
-            12,
-            1,
-            9,
-            0,
-        )
-        url = self.delete_url(basis)
-        for response in (self.client.get(url), self.client.post(url)):
-            self.assertEqual(response.status_code, 200)
-            self.assertEqual(title(response), "這筆紀錄現在還不能刪除")
-            page = main(response)
-            self.assertIn(reverse("result", args=[ioi.id]), page)
-            self.assertNotIn("確定刪除", page)
-            self.assertNotIn("<form", page)
-        self.assertTrue(Submission.objects.filter(pk=basis.pk).exists())
-        self.assertEqual(Answer.objects.filter(submission=basis).count(), 10)
-
-    def test_from_the_result_page_cancel_still_goes_back_to_the_result(self):
-        record = self.records[0]
-        page = main(self.client.get(reverse("submission_delete", args=[record.id])))
-        result = reverse("result", args=[record.id])
-        self.assertIn(f'<a class="btn btn-outline-primary btn-lg" href="{result}">取消</a>', page)
-
-    def test_manage_asks_as_many_queries_for_four_records_as_for_more(self):
-        # CODING_STANDARDS 15: the rows, and their delete buttons, grow with the records.
-        with CaptureQueriesContext(connection) as four:
-            self.client.get(self.manage)
-        for day in range(1, 9):
-            taken(submission_with_answers(self.user, hhie_s.CODE, MILD), 2024, 1, day, 10, 0)
-        with CaptureQueriesContext(connection) as twelve:
-            self.client.get(self.manage)
-        self.assertEqual(len(twelve), len(four))

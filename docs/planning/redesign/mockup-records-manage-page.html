@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>管理紀錄頁設計圖</title>
+<style>
+  /* Mockup for the owner's 2026-12-02 follow-up to spec #794: one 管理紀錄 page for audiograms and questionnaire records, a new 刪除 button, and the two confirm pages made the same. Colours from DESIGN.md / base.css @theme. No JavaScript (memory: comparison pages are static). */
+  :root { --primary:#0066cc; --ink:#1d1d1f; --muted:#4a5460; --surface:#f5f5f7; --soft:#eef5fc;
+          --line:#e0e0e0; --mark:#f2a33a;
+          --normal:#14573c; --normal-bg:#e3f4ec; --mild:#704800; --mild-bg:#fff4d6; --severe:#8f2a12; --severe-bg:#feece7; }
+  * { box-sizing:border-box; }
+  html { font-size:18px; }
+  body { margin:0; padding:16px; font-family:"Noto Sans TC",-apple-system,"PingFang TC",sans-serif; line-height:1.5; color:var(--ink); background:#e4e7ec; }
+  h1 { font-size:1.5rem; margin:0 0 .25rem; }
+  .intro, .topic { max-width:1640px; margin:0 auto 16px; }
+  .intro ul, .topic ul { margin:.25rem 0; padding-left:1.2rem; }
+  .intro a { color:var(--primary); font-weight:700; }
+  .topic { background:#fff; border-radius:12px; padding:16px; margin-top:28px; }
+  .topic > h2 { font-size:1.35rem; margin:0 0 .25rem; }
+  .topic > p { margin:.25rem 0 .75rem; }
+  .row { display:flex; flex-wrap:wrap; gap:24px; justify-content:center; align-items:flex-start; }
+  .col { width:377px; }
+  .col h3 { font-size:1.15rem; margin:0 0 .25rem; }
+  .col .why { margin:0 0 .5rem; min-height:6em; }
+  .pick { display:inline-block; background:var(--primary); color:#fff; border-radius:6px; padding:0 .5rem; font-weight:700; margin-right:.35rem; }
+  .rec { display:inline-block; background:var(--normal-bg); color:var(--normal); border-radius:6px; padding:0 .4rem; font-weight:700; font-size:.9rem; }
+  .now { display:inline-block; background:#e4e7ec; color:var(--muted); border-radius:6px; padding:0 .4rem; font-weight:700; font-size:.9rem; }
+
+  /* ---------- Phone (em units, so the 200% frame scales) ---------- */
+  .phone { width:377px; border:1px solid #8a96a8; background:#fff; overflow:hidden; font-size:18px; line-height:1.5; overflow-wrap:anywhere; }
+  .phone.zoom { width:322px; font-size:36px; margin-top:12px; }
+  .phone p { margin:0 0 .75em; }
+  .cut { text-align:center; color:#6b7684; padding:.35em; font-size:.9em; background:repeating-linear-gradient(135deg,#fff 0 8px,#f1f3f6 8px 16px); border-bottom:1px dashed #8a96a8; }
+  .cut.end { border-bottom:0; border-top:1px dashed #8a96a8; }
+  .tile { padding:1.5em .9em 1.75em; }
+  .zoom .tile { padding:1em .45em 1.25em; }
+  .parch { background:var(--surface); }
+
+  .bird { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:.5em; margin:0 0 1em; }
+  .av { flex:none; width:2.25em; height:2.25em; border-radius:50%; background:var(--primary); }
+  .bt { margin:0; font-size:1.22em; font-weight:700; line-height:1.35; }
+  .bt.center { text-align:center; }
+  .bl { margin:0; color:var(--muted); font-weight:700; font-size:1.05em; }
+  .narrow { max-width:30em; margin:0 auto; }
+
+  .head { display:flex; align-items:baseline; justify-content:space-between; gap:.5em; flex-wrap:wrap; margin:0 0 .75em; }
+  .head h4 { font-size:1.3em; margin:0; }
+  .gh { font-size:1.15em; margin:1.25em 0 .5em; display:flex; align-items:baseline; gap:.5em; flex-wrap:wrap; }
+  .gh small { color:var(--muted); font-weight:400; font-size:.8em; }
+  .tlink { color:var(--primary); font-weight:700; text-decoration:underline; text-underline-offset:.2em; }
+  .btn { display:flex; align-items:center; justify-content:center; min-height:2.6em; padding:0 1.2em; border-radius:99px; font-weight:700; }
+  .btn.solid { background:var(--primary); color:#fff; }
+  .btn.ol { border:2px solid var(--primary); color:var(--primary); background:#fff; }
+  .btn.red { background:var(--severe); color:#fff; }
+  .btns { display:flex; flex-wrap:wrap; justify-content:center; gap:.75em; margin-top:1.25em; }
+
+  .rows { display:grid; gap:.75em; }
+  .card { display:flex; align-items:center; gap:.7em; padding:.9em 1em; background:#fff; border:1px solid var(--line); border-radius:1em; }
+  .card .t { flex:1; min-width:0; display:flex; flex-wrap:wrap; gap:.15em .7em; }
+  .card .t b { white-space:nowrap; }
+  .card .ar { color:var(--primary); font-size:1.6em; font-weight:700; line-height:1; }
+  .badge { display:inline-block; border-radius:99px; padding:0 .6em; font-weight:700; white-space:nowrap; }
+  .badge.mild { background:var(--mild-bg); color:var(--mild); }
+  .badge.normal { background:var(--normal-bg); color:var(--normal); }
+  .badge.severe { background:var(--severe-bg); color:var(--severe); }
+  .thumb { flex:none; width:3.2em; height:2.6em; border:1px solid var(--line); border-radius:.4em; background:
+      linear-gradient(160deg, transparent 45%, #c0392b 46% 49%, transparent 50%),
+      linear-gradient(170deg, transparent 55%, #1f4e8c 56% 59%, transparent 60%), #fff; }
+  .ears { display:flex; flex-direction:column; gap:.15em; }
+  .hint { background:var(--soft); border-radius:1em; padding:.7em 1em; margin:0 0 1em; }
+  .new { outline:3px solid var(--mark); outline-offset:3px; border-radius:.4em; }
+  .gray { background:var(--surface); border-radius:1em; padding:1em 1.2em; margin:0 0 1em; }
+  .tr { width:1.1em; height:1.1em; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+
+  /* ---------- 刪除 button styles ---------- */
+  /* 現在: red-framed button beside the row */
+  .pair { display:flex; flex-wrap:wrap; gap:.5em; }
+  .pair .card { flex:999 1 10em; min-width:0; }
+  .d-now { flex:1 0 auto; display:inline-flex; align-items:center; justify-content:center; padding:0 .9em; min-height:2.6em; border:2px solid var(--severe); border-radius:99px; color:var(--severe); background:#fff; font-weight:700; }
+  /* A: pale red pill with a trash icon, inside the card */
+  .d-pill { flex:none; display:inline-flex; align-items:center; gap:.3em; padding:0 .8em; min-height:2.6em; border-radius:99px; background:var(--severe-bg); color:var(--severe); font-weight:700; white-space:nowrap; }
+  .zoom .card.wrap { flex-wrap:wrap; }
+  .zoom .card.wrap .d-pill { flex:1 0 100%; justify-content:center; }
+  /* B: a strip along the card's bottom */
+  .card.stack { flex-direction:column; align-items:stretch; padding:0; gap:0; }
+  .card.stack .top { display:flex; align-items:center; gap:.7em; padding:.9em 1em; }
+  .d-strip { display:flex; align-items:center; justify-content:center; gap:.35em; min-height:2.6em; border-top:1px solid var(--line); color:var(--severe); font-weight:700; }
+  /* C: grey quiet button, red only when pressed */
+  .d-quiet { flex:none; display:inline-flex; align-items:center; gap:.3em; padding:0 .8em; min-height:2.6em; border-radius:99px; border:1px solid var(--line); background:var(--surface); color:var(--muted); font-weight:700; white-space:nowrap; }
+  .zoom .card.wrap .d-quiet { flex:1 0 100%; justify-content:center; }
+</style>
+</head>
+<body>
+
+<div class="intro">
+  <h1>「管理紀錄」頁：設計圖（#794 後續，2026-12-02）</h1>
+  <p>三件事：<a href="#page">一、管理頁怎麼排（要挑）</a>　<a href="#button">二、刪除鈕的樣子（要挑）</a>　<a href="#confirm">三、兩個確認頁統一（只看）</a>　<a href="#blocked">四、還不能刪除的頁面（要挑）</a></p>
+  <ul>
+    <li>手機框寬 375px，下排是 320px＋字級 200%。藍底字母是可選的做法，綠底「建議」是我的建議，橘框是這次新的東西。</li>
+    <li>入口：問卷「歷史」標題右邊的「管理」、聽力圖清單新加的「管理」，都進到同一頁 <b>/my_hearing/manage</b>（新的網址）。因為是新的一頁，打開就是可以刪的清單，不會再停在頁首、還要往下找（第 3 點）。</li>
+    <li>刪完或在確認頁按「取消」，都回這頁、直接捲到剛剛那一組（網址帶 #聽力圖 或 #問卷代號），不會回到最上面。</li>
+    <li>管理頁的每一列只拿來刪，點列本身不會跳到結果頁（避免一列兩個按的地方、按錯）。要看內容就回我的紀錄。</li>
+    <li>範例資料：聽力圖 2 張；HHIE-S 2 筆；IOI-HA 1 筆。</li>
+  </ul>
+  <div class="hint" style="background:#e3f4ec">
+    <b>本人選定（2026-12-02）：一 A、二 B、四 A；三照圖。</b>
+    <ul>
+      <li>管理頁：一頁全部攤開，聽力圖在上、每份問卷一組。</li>
+      <li>刪除鈕：卡片底下隔一條細線，整條紅字「刪除這筆」（附垃圾桶）。</li>
+      <li>還不能刪除的頁面：每筆擋住的紀錄都有刪除鈕，刪完回這頁；擋住的刪光後這頁變一般確認頁。</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ============ 一、管理頁 ============ -->
+<div class="topic" id="page">
+  <h2>一、管理頁怎麼排</h2>
+  <p>兩種都用同一種刪除鈕（下面二挑哪個就換成哪個）；這裡先用 A 的樣子畫。</p>
+  <div class="row">
+    <div class="col">
+      <h3><span class="pick">A</span>一頁全部攤開，依種類分組 <span class="rec">建議</span></h3>
+      <p class="why">聽力圖在最上面，接著每份做過的問卷一組，全部直接看得到、不用再點開。代價：紀錄多的人要往下滑比較久。</p>
+      <div class="phone">
+        <div class="tile">
+          <div class="bird"><span class="av"></span><h1 class="bt">管理紀錄</h1></div>
+          <p class="hint">按「刪除」會先問您，確定後才刪。刪除後無法復原。</p>
+          <h3 class="gh new">聽力圖 <small>2 張</small></h3>
+          <div class="rows">
+            <div class="card"><span class="thumb"></span><span class="t"><b>2026/10/05</b><span class="ears"><span>右耳：<span class="badge mild">輕度</span></span><span>左耳：<span class="badge mild">中度</span></span></span></span><span class="d-pill"><svg class="tr" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>刪除</span></div>
+            <div class="card"><span class="thumb"></span><span class="t"><b>2025/09/12</b><span class="ears"><span>右耳：<span class="badge normal">正常</span></span><span>左耳：<span class="badge mild">輕度</span></span></span></span><span class="d-pill"><svg class="tr" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>刪除</span></div>
+          </div>
+          <h3 class="gh">聽力對生活的影響（HHIE-S） <small>2 筆</small></h3>
+          <div class="rows">
+            <div class="card"><span class="t"><b>2026/11/28</b><span>總分：12</span><span class="badge mild">輕度到中度影響</span></span><span class="d-pill"><svg class="tr" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>刪除</span></div>
+            <div class="card"><span class="t"><b>2026/05/20</b><span>總分：8</span><span class="badge normal">沒有明顯影響</span></span><span class="d-pill"><svg class="tr" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>刪除</span></div>
+          </div>
+          <h3 class="gh">助聽器使用成效（IOI-HA） <small>1 筆</small></h3>
+          <div class="rows">
+            <div class="card"><span class="t"><b>2026/11/02</b><span>總分：27</span></span><span class="d-pill"><svg class="tr" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>刪除</span></div>
+          </div>
+          <div class="btns"><span class="btn ol" style="width:100%">完成，回我的紀錄</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <h3><span class="pick">B</span>每組收起來，點開才看到</h3>
+      <p class="why">一打開只看到幾行組名，畫面短；從哪一頁按「管理」，那一組就先打開。代價：要刪別組時多點一下，長輩不一定知道可以點開。</p>
+      <div class="phone">
+        <div class="tile">
+          <div class="bird"><span class="av"></span><h1 class="bt">管理紀錄</h1></div>
+          <p class="hint">按「刪除」會先問您，確定後才刪。刪除後無法復原。</p>
+          <div class="card new" style="margin-bottom:.75em"><span class="t" style="flex-direction:column"><b>聽力圖</b><span style="color:var(--muted)">2 張</span></span><span class="ar">⌃</span></div>
+          <div class="rows" style="margin-bottom:.75em">
+            <div class="card"><span class="thumb"></span><span class="t"><b>2026/10/05</b><span class="ears"><span>右耳：<span class="badge mild">輕度</span></span><span>左耳：<span class="badge mild">中度</span></span></span></span><span class="d-pill"><svg class="tr" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>刪除</span></div>
+            <div class="card"><span class="thumb"></span><span class="t"><b>2025/09/12</b><span class="ears"><span>右耳：<span class="badge normal">正常</span></span><span>左耳：<span class="badge mild">輕度</span></span></span></span><span class="d-pill"><svg class="tr" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>刪除</span></div>
+          </div>
+          <div class="card" style="margin-bottom:.75em"><span class="t" style="flex-direction:column"><b>聽力對生活的影響（HHIE-S）</b><span style="color:var(--muted)">2 筆</span></span><span class="ar">⌄</span></div>
+          <div class="card"><span class="t" style="flex-direction:column"><b>助聽器使用成效（IOI-HA）</b><span style="color:var(--muted)">1 筆</span></span><span class="ar">⌄</span></div>
+          <div class="btns"><span class="btn ol" style="width:100%">完成，回我的紀錄</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <h3>入口：兩個地方都有「管理」</h3>
+      <p class="why">問卷那邊沿用現在「歷史」右邊的「管理」；聽力圖清單在列表上面加同樣的「聽力圖」標題＋「管理」。兩邊進的是同一頁。</p>
+      <div class="phone">
+        <div class="cut">（我的紀錄 › 聽力圖：記錄聽力圖、匯入、比較…）</div>
+        <div class="tile">
+          <div class="head"><h4>聽力圖</h4><span class="tlink new">管理</span></div>
+          <div class="rows">
+            <div class="card"><span class="thumb"></span><span class="t"><b>2026/10/05</b><span class="ears"><span>右耳：<span class="badge mild">輕度</span></span><span>左耳：<span class="badge mild">中度</span></span></span></span><span class="ar">›</span></div>
+            <div class="card"><span class="thumb"></span><span class="t"><b>2025/09/12</b><span class="ears"><span>右耳：<span class="badge normal">正常</span></span><span>左耳：<span class="badge mild">輕度</span></span></span></span><span class="ar">›</span></div>
+          </div>
+        </div>
+        <div class="cut end">（我的紀錄 › 問卷：「歷史」右邊的「管理」照舊）</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 二、刪除鈕 ============ -->
+<div class="topic" id="button">
+  <h2>二、刪除鈕的樣子</h2>
+  <p>上排一般手機，下排 320px＋字級 200%。每種都附「刪除」兩個字，不只畫圖示（長輩看圖示不一定懂）。</p>
+  <div class="row">
+    <div class="col">
+      <h3><span class="now">現在</span>卡片旁邊一顆紅框按鈕</h3>
+      <p class="why">對照用。紅框白底很重、跟卡片分成兩塊，窄一點就掉到下一行變一整條紅框。</p>
+      <div class="phone"><div class="tile parch"><div class="rows">
+        <div class="pair"><div class="card"><span class="t"><b>2026/11/28</b><span>總分：12</span><span class="badge mild">輕度到中度影響</span></span><span class="ar">›</span></div><span class="d-now">刪除</span></div>
+        <div class="pair"><div class="card"><span class="t"><b>2026/05/20</b><span>總分：8</span><span class="badge normal">沒有明顯影響</span></span><span class="ar">›</span></div><span class="d-now">刪除</span></div>
+      </div></div></div>
+      <div class="phone zoom"><div class="tile parch"><div class="rows">
+        <div class="pair"><div class="card"><span class="t"><b>2026/11/28</b><span>總分：12</span></span></div><span class="d-now">刪除</span></div>
+      </div></div></div>
+    </div>
+    <div class="col">
+      <h3><span class="pick">A</span>卡片裡右邊，淡紅底膠囊＋垃圾桶</h3>
+      <p class="why">按鈕收進卡片裡，一列一張卡；淡紅底比紅框輕、還是一眼知道是刪除。字放大時換到卡片最下面一整條。代價：淡紅底在很亮的螢幕上稍淡。</p>
+      <div class="phone"><div class="tile parch"><div class="rows">
+        <div class="card"><span class="t"><b>2026/11/28</b><span>總分：12</span><span class="badge mild">輕度到中度影響</span></span><span class="d-pill new"><svg class="tr" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>刪除</span></div>
+        <div class="card"><span class="t"><b>2026/05/20</b><span>總分：8</span><span class="badge normal">沒有明顯影響</span></span><span class="d-pill"><svg class="tr" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>刪除</span></div>
+      </div></div></div>
+      <div class="phone zoom"><div class="tile parch"><div class="rows">
+        <div class="card wrap"><span class="t"><b>2026/11/28</b><span>總分：12</span></span><span class="d-pill"><svg class="tr" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>刪除</span></div>
+      </div></div></div>
+    </div>
+    <div class="col">
+      <h3><span class="pick">B</span>卡片底下一條「刪除這筆」 <span class="rec">建議</span></h3>
+      <p class="why">卡片上半是內容、下半隔一條細線是紅字「刪除這筆」，整條都能按，按的範圍最大；字放大也不用換位置，手機、電腦長一樣。代價：每張卡高一點。</p>
+      <div class="phone"><div class="tile parch"><div class="rows">
+        <div class="card stack"><div class="top"><span class="t"><b>2026/11/28</b><span>總分：12</span><span class="badge mild">輕度到中度影響</span></span></div><span class="d-strip new"><svg class="tr" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>刪除這筆</span></div>
+        <div class="card stack"><div class="top"><span class="t"><b>2026/05/20</b><span>總分：8</span><span class="badge normal">沒有明顯影響</span></span></div><span class="d-strip"><svg class="tr" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>刪除這筆</span></div>
+      </div></div></div>
+      <div class="phone zoom"><div class="tile parch"><div class="rows">
+        <div class="card stack"><div class="top"><span class="t"><b>2026/11/28</b><span>總分：12</span></span></div><span class="d-strip"><svg class="tr" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>刪除這筆</span></div>
+      </div></div></div>
+    </div>
+    <div class="col">
+      <h3><span class="pick">C</span>卡片裡右邊，灰色小按鈕</h3>
+      <p class="why">最安靜，平常不搶眼，按下去才變紅。代價：灰色看起來像「不能按」，長輩可能找不到；紅色只靠確認頁提醒。</p>
+      <div class="phone"><div class="tile parch"><div class="rows">
+        <div class="card"><span class="t"><b>2026/11/28</b><span>總分：12</span><span class="badge mild">輕度到中度影響</span></span><span class="d-quiet new"><svg class="tr" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>刪除</span></div>
+        <div class="card"><span class="t"><b>2026/05/20</b><span>總分：8</span><span class="badge normal">沒有明顯影響</span></span><span class="d-quiet"><svg class="tr" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>刪除</span></div>
+      </div></div></div>
+      <div class="phone zoom"><div class="tile parch"><div class="rows">
+        <div class="card wrap"><span class="t"><b>2026/11/28</b><span>總分：12</span></span><span class="d-quiet"><svg class="tr" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>刪除</span></div>
+      </div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 三、確認頁 ============ -->
+<div class="topic" id="confirm">
+  <h2>三、兩個確認頁統一（第 4、5 點，只看）</h2>
+  <p>聽力圖確認頁改成跟問卷確認頁同一個樣子：拿掉「刪除之前，請再確認一次。」、內容收窄、灰卡裝「刪哪一張」；兩頁標題都置中（現在標題換行時字是靠左的）。</p>
+  <div class="row">
+    <div class="col">
+      <h3><span class="now">現在</span>聽力圖確認頁</h3>
+      <div class="phone"><div class="tile">
+        <div class="bird"><span class="av"></span><div><p class="bl">刪除之前，請再確認一次。</p><h1 class="bt">確定要刪除 2026/10/05 的聽力圖嗎？</h1></div></div>
+        <div style="display:flex;gap:1em;align-items:center;margin-bottom:1em"><span class="thumb" style="width:6em;height:5em"></span><span class="ears"><span>右耳：<span class="badge mild">輕度</span></span><span>左耳：<span class="badge mild">中度</span></span></span></div>
+        <p>刪除後無法復原。</p>
+        <div class="btns"><span class="btn red">確定刪除</span><span class="btn ol">取消</span></div>
+      </div></div>
+    </div>
+    <div class="col">
+      <h3>改成：聽力圖確認頁</h3>
+      <div class="phone"><div class="tile"><div class="narrow">
+        <div class="bird"><span class="av"></span><h1 class="bt center new">確定要刪除 2026/10/05 的聽力圖嗎？</h1></div>
+        <div class="gray new"><p style="margin:0 0 .5em"><b>聽力圖　2026/10/05</b></p><div style="display:flex;gap:1em;align-items:center"><span class="thumb" style="width:5em;height:4em"></span><span class="ears"><span>右耳：<span class="badge mild">輕度</span></span><span>左耳：<span class="badge mild">中度</span></span></span></div></div>
+        <div class="btns"><span class="btn red">確定刪除</span><span class="btn ol">取消</span></div>
+      </div></div></div>
+    </div>
+    <div class="col">
+      <h3>改成：問卷確認頁（只把標題置中）</h3>
+      <div class="phone"><div class="tile"><div class="narrow">
+        <div class="bird"><span class="av"></span><h1 class="bt center new">確定要刪除 2026/11/28 的「聽力對生活的影響」紀錄嗎？</h1></div>
+        <div class="gray"><p style="margin:0"><b>聽力對生活的影響（HHIE-S）</b></p><p style="margin:0"><b>2026/11/28</b></p><p style="margin:0">總分：12　<span class="badge mild">輕度到中度影響</span></p></div>
+        <div class="btns"><span class="btn red">確定刪除</span><span class="btn ol">取消</span></div>
+      </div></div></div>
+    </div>
+  </div>
+  <p>問卷確認頁現在沒有「刪除後無法復原。」，聽力圖那頁有；統一後兩頁都不放（管理頁上面已經寫了）。如果你想兩頁都留這句，跟我說。</p>
+</div>
+
+<!-- ============ 四、被擋下的確認頁 ============ -->
+<div class="topic" id="blocked">
+  <h2>四、「還不能刪除」的確認頁：直接在這頁刪（第 7 點，要挑）</h2>
+  <p>情況：要刪的 HHIE-S 是某幾筆 IOI-HA 的常模依據，現在這頁只列出那幾筆、沒有按鈕，要自己一筆一筆點進去再找刪除。刪除鈕樣子照二挑的（這裡先用 B 畫）。</p>
+  <div class="row">
+    <div class="col">
+      <h3><span class="now">現在</span></h3>
+      <div class="phone"><div class="tile"><div class="narrow">
+        <div class="bird"><span class="av"></span><h1 class="bt">這筆紀錄現在還不能刪除</h1></div>
+        <div class="gray"><p style="margin:0"><b>聽力對生活的影響（HHIE-S）</b></p><p style="margin:0"><b>2026/05/20</b></p><p style="margin:0">總分：8　<span class="badge normal">沒有明顯影響</span></p></div>
+        <p>先刪掉下面這筆，才能刪這筆。</p>
+        <div class="card"><span class="t"><b>2026/11/02</b><span>助聽器使用成效（IOI-HA）</span></span><span class="ar">›</span></div>
+      </div></div></div>
+    </div>
+    <div class="col">
+      <h3><span class="pick">A</span>每筆擋住的紀錄都有刪除鈕 <span class="rec">建議</span></h3>
+      <p class="why">按了先到那筆 IOI-HA 的確認頁，確定後回到這頁；擋住的都刪光了，這頁自動變成一般的「確定要刪除…嗎？」。一次確認只刪一筆，跟其他地方一樣。代價：擋住好幾筆時要按好幾輪。</p>
+      <div class="phone"><div class="tile"><div class="narrow">
+        <div class="bird"><span class="av"></span><h1 class="bt center">這筆紀錄現在還不能刪除</h1></div>
+        <div class="gray"><p style="margin:0"><b>聽力對生活的影響（HHIE-S）</b></p><p style="margin:0"><b>2026/05/20</b></p><p style="margin:0">總分：8　<span class="badge normal">沒有明顯影響</span></p></div>
+        <p>先刪掉下面這筆，才能刪這筆。</p>
+        <div class="card stack new"><div class="top"><span class="t"><b>2026/11/02</b><span>助聽器使用成效（IOI-HA）</span><span>總分：27</span></span></div><span class="d-strip"><svg class="tr" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>刪除這筆</span></div>
+        <div class="btns"><span class="btn ol">取消</span></div>
+      </div></div></div>
+    </div>
+    <div class="col">
+      <h3><span class="pick">B</span>一顆「全部一起刪除」</h3>
+      <p class="why">一次確認，把擋住的幾筆跟這筆一起刪掉，最快。代價：按一次刪好幾筆，按錯損失比較大；要改「刪除」的規則（會動資料，要交叉審查）。</p>
+      <div class="phone"><div class="tile"><div class="narrow">
+        <div class="bird"><span class="av"></span><h1 class="bt center">要連下面這筆一起刪除嗎？</h1></div>
+        <div class="gray"><p style="margin:0"><b>聽力對生活的影響（HHIE-S）</b></p><p style="margin:0"><b>2026/05/20</b></p><p style="margin:0">總分：8　<span class="badge normal">沒有明顯影響</span></p></div>
+        <p>這筆是下面這筆的比較基準，要一起刪掉：</p>
+        <div class="card"><span class="t"><b>2026/11/02</b><span>助聽器使用成效（IOI-HA）</span><span>總分：27</span></span></div>
+        <div class="btns"><span class="btn red new">確定刪除這 2 筆</span><span class="btn ol">取消</span></div>
+      </div></div></div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

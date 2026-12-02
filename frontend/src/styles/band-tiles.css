@@ -63,16 +63,29 @@
   }
 
   .records-head ~ :is(.records-rows, .result-details) { margin-top: 0.75rem; }
-  /* Spec #794 (mockup-794-records-manage A): 管理 beside 歷史; in it, 刪除 beside each record,
-     under it when the words are large. */
+  /* Spec #794 (mockup-794-records-manage A): 管理 beside 歷史. */
   .records-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; margin-bottom: 1.25rem; }
   .records-head > #records-title { margin: 0; }
   .records-head > .inline-link { display: inline-flex; align-items: center; justify-content: center; min-width: var(--spacing-touch); min-height: var(--spacing-touch); padding: 0 0.25rem; margin: -0.35rem 0; }
-  .records-pair { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-  .records-pair > .link-card { flex: 999 1 10rem; min-width: 0; }
-  .records-pair > .records-delete { flex: 1 0 auto; }
   .records-rows { display: grid; gap: 0.75rem; }
-  .result-details-body.records-fold-rows:has(.records-pair) { display: grid; gap: 0.75rem; padding: 0.75rem; }
+
+  /* Spec #829 (the mockup-records-manage-page's 一 A, 二 B): the 管理紀錄 page's groups; each
+     row a card that is not a link, its last line 刪除這筆 under a thin line. */
+  .manage-group-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; margin: 2rem 0 0.75rem; font-size: var(--text-section-title); font-weight: 700; color: var(--color-heading); }
+  .manage-group-count { font-size: 1rem; font-weight: 400; color: var(--color-muted); }
+  .manage-rows { display: grid; gap: 0.75rem; margin-bottom: 2rem; }
+  .manage-card { border: 1px solid var(--color-line); border-radius: var(--radius-large); background-color: #fff; overflow: hidden; }
+  .manage-card-body { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; margin: 0; padding: 1.125rem min(1.25rem, 4vw); }
+  .delete-strip { display: flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: var(--spacing-touch); border-top: 1px solid var(--color-line); color: var(--color-severe); font-weight: 700; text-decoration: none; transition: background-color 0.15s ease-out; }
+  .delete-strip svg { flex: none; width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .delete-strip:active { background-color: var(--color-severe-bg); color: var(--color-severe); }
+  .delete-strip:focus-visible { outline: 0.25rem solid var(--color-severe); outline-offset: -0.25rem; }
+  @media (hover: hover) and (pointer: fine) {
+    .delete-strip:hover { background-color: var(--color-severe-bg); color: var(--color-severe); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .delete-strip { transition: none; }
+  }
 
   .band-lead,
   .result-one-line,

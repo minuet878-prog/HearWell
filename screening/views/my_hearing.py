@@ -1,8 +1,10 @@
 from django.contrib.auth.decorators import login_required
 from django.db.models import Prefetch
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 
+from screening.audiogram_thumbnail import thumbnail
 from screening.care_journey import first_questionnaire_url
 from screening.main_flow import get_user_state
 from screening.models import AidAndSubsidy, Answer, NormGroup, ReportComparison, shared_days
@@ -17,7 +19,14 @@ from screening.scoring import (
     change_label_text,
     compare_to_norm,
 )
-from screening.views.common import RECENT_SHOWN, health_data_page, older_fold
+from screening.views.common import (
+    FROM_MANAGE,
+    FROM_MANAGE_AUDIOGRAMS,
+    MANAGE_FROM_AUDIOGRAMS,
+    RECENT_SHOWN,
+    health_data_page,
+    older_fold,
+)
 
 
 def _item_scores(submission):
@@ -213,8 +222,6 @@ def my_hearing(request):
                 else None
             ),
             "same_day": same_day,
-            # Spec #794 (the owner's 2026-12-02 pick): 歷史's 管理, a red-framed 刪除 per record.
-            "manage": request.GET.get("manage") == "1",
             "questionnaires": questionnaires,
             "current": current,
             "user_state": user_state,
@@ -227,3 +234,54 @@ def my_hearing(request):
             "trend_chart": trend_chart,
         },
     )
+
+
+# The 管理紀錄 page's anchor of the audiograms' group (spec #829).
+MANAGE_AUDIOGRAMS = "manage-audiograms"
+
+
+def manage_group(questionnaire):
+    """The 管理紀錄 page's anchor of this questionnaire's group (spec #829)."""
+    return f"manage-{questionnaire.code.lower()}"
+
+
+@login_required
+@health_data_page
+def manage(request):
+    # Spec #829 (the mockup-records-manage-page's 一 A): every record of the user's own,
+    # unfolded, the audiograms' group (#833) then one per questionnaire in 我的紀錄's tab order,
+    # each row only to delete.
+    audiograms = list(request.user.audiograms.prefetch_related("points"))
+    for audiogram in audiograms:
+        # From the points already loaded with the list, as the audiogram list: no query per card.
+        audiogram.thumbnail = thumbnail(audiogram.points.all())
+    answers = Answer.objects.select_related("question")
+    submissions = list(
+        request.user.submissions.defined()
+        .select_related("questionnaire")
+        .prefetch_related(Prefetch("answers", queryset=answers))
+        .with_scores()
+    )
+    if not submissions and not audiograms:
+        return redirect("my_hearing")
+    groups = []
+    same_day = set()
+    for questionnaire in sorted({s.questionnaire for s in submissions}, key=lambda q: q.id):
+        records = [s for s in submissions if s.questionnaire_id == questionnaire.id]
+        days = shared_days(s.created_at for s in records)
+        same_day |= {s.id for s in records if timezone.localdate(s.created_at) in days}
+        groups.append(
+            {"id": manage_group(questionnaire), "questionnaire": questionnaire, "records": records}
+        )
+    # Spec user story 12: opened from the audiogram list, 完成 goes back there, and its confirm
+    # pages back to this page opened that way.
+    from_audiograms = request.GET.get("from") == MANAGE_FROM_AUDIOGRAMS
+    context = {
+        "done": reverse("audiogram_list" if from_audiograms else "my_hearing"),
+        "delete_from": FROM_MANAGE_AUDIOGRAMS if from_audiograms else FROM_MANAGE,
+        "audiograms": audiograms,
+        "audiograms_group": MANAGE_AUDIOGRAMS,
+        "groups": groups,
+        "same_day": same_day,
+    }
+    return render(request, "screening/records_manage.html", context)

@@ -4,11 +4,11 @@
 {% block title %}刪除紀錄｜聽伴{% endblock %}
 
 {% block body %}
-{# Spec #794 (the #795 mockup as the owner picked it): narrowed to 30rem like delete_account; the title, which record as its 我的紀錄 row in a grey box, and the two buttons, centred; no lead and no lines about undoing or the trend chart. #}
-<div class="narrow-form">
+{# Spec #794 (the #795 mockup as the owner picked it): narrowed to 30rem like delete_account; the title, which record as its 我的紀錄 row in a grey box, and the two buttons, centred; no lead and no lines about undoing or the trend chart. #832: the title's lines centred (.delete-confirm). #}
+<div class="narrow-form delete-confirm">
 {% with definition=submission.questionnaire.definition %}
 {% if deletion.blocked_by %}
-{# #799 (the #795 mockup, part 4 A as the owner picked it): an IOI-HA's norm basis stays until they go; the same grey box, then those IOI-HA as 我的紀錄's rows, and no button at all. #}
+{# #799 (the #795 mockup, part 4 A as the owner picked it): an IOI-HA's norm basis stays until they go; the same grey box, then those IOI-HA, and no 確定刪除 (#834: each IOI-HA with its own 刪除這筆, and 取消). #}
 {% include "screening/bird_dialogue.html" with title="這筆紀錄現在還不能刪除" %}
 {% else %}
 {% capture bird_title %}確定要刪除 {{ when }} 的「{{ definition.topic }}」紀錄嗎？{% endcapture %}
@@ -22,16 +22,21 @@
 {% endwith %}
 {% if deletion.blocked_by %}
 <p>先刪掉下面{% if deletion.blocked_by|length == 1 %}這筆{% else %}這 {{ deletion.blocked_by|length }} 筆{% endif %}，才能刪這筆。</p>
-<div class="band-stack">
+{# #834 (the mockup-records-manage-page's 四 A): each as a 管理紀錄 card with 刪除這筆, whose confirm page comes back here; 取消 back where this page was opened from. Its words as its row on 我的紀錄 (the owner, 2026-12-02), which names the questionnaire once. #}
+<div class="manage-rows">
 {% for ioi_ha in deletion.blocked_by %}
-<a class="link-card" href="{% url 'result' ioi_ha.id %}">
-    <span class="link-card-body">
-        <strong>{{ ioi_ha.created_at|date:"Y/m/d" }}{% if ioi_ha.id in blocked_same_day %} {{ ioi_ha.created_at|date:"H:i" }}{% endif %}</strong>
-        {{ ioi_ha.questionnaire.definition.topic }}（{{ ioi_ha.questionnaire.questionnaire_name }}）
-    </span>
-    <span class="link-card-arrow" aria-hidden="true">›</span>
-</a>
+{% capture name %}{{ ioi_ha.questionnaire.definition.topic }}（{{ ioi_ha.questionnaire.questionnaire_name }}）{% endcapture %}
+{% capture when %}{{ ioi_ha.created_at|date:"Y/m/d" }}{% if ioi_ha.id in blocked_same_day %} {{ ioi_ha.created_at|date:"H:i" }}{% endif %}{% endcapture %}
+<div class="manage-card">
+    <p class="manage-card-body"><strong>{{ when }}</strong> {% include ioi_ha.result.row_template with submission=ioi_ha %}</p>
+    {% capture href %}{% url 'submission_delete' ioi_ha.id %}{{ from_blocked }}{% endcapture %}
+    {% capture label %} {{ when }} 的「{{ name }}」紀錄{% endcapture %}
+    {% include "screening/delete_strip.html" with href=href label=label %}
+</div>
 {% endfor %}
+</div>
+<div class="flex flex-wrap justify-center gap-4">
+    <a class="btn btn-outline-primary btn-lg" href="{{ cancel }}">取消</a>
 </div>
 {% else %}
 {% if deletion.comparisons %}

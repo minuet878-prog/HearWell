@@ -97,6 +97,7 @@ urlpatterns = [
     path("guest/result/<slug:code>", guest.guest_result, name="guest_result"),
     path("guest/save", guest.guest_save, name="guest_save"),
     path("my_hearing", my_hearing.my_hearing, name="my_hearing"),
+    path("my_hearing/manage", my_hearing.manage, name="records_manage"),
     path("comparisons/<int:questionnaire_id>", answering.hhi_comparison, name="hhi_comparison"),
     path("report", reports.health_report, name="health_report"),
     path("share", reports.share_report, name="share_report"),

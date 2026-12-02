@@ -1732,14 +1732,14 @@ class AudiogramPagesT365Test(TestCase):
         self.assertEqual(re.sub(r"<[^>]+>", "", title), "確定要刪除 2026/09/01 的聽力圖嗎？")
         # The word sits in a piece that does not wrap; e2e checks it on a phone.
         self.assertIn('<span class="whitespace-nowrap">聽力圖</span>', title)
-        # Under the title: that audiogram's thumbnail, then each ear's level, before the warning.
-        after = main[main.index("</h1>") : main.index("刪除後無法復原。")]
+        # Under the title: that audiogram's thumbnail, then each ear's level, before the buttons
+        # (#832 put them in a grey card; test_delete_confirm_pages checks the card).
+        after = main[main.index("</h1>") : main.index("<form")]
         self.assertIn('<svg class="audiogram-thumbnail"', after)
         self.assertIn("<polyline", after)
         badge = r'\s*<span class="level-badge level-badge-{}">{}</span>'
         self.assertRegex(after, "右耳：" + badge.format("mild_to_moderate", "輕度"))
         self.assertRegex(after, "左耳：" + badge.format("unknown", "資料不足"))
-        self.assertIn('<form method="post" class="flex flex-wrap justify-center gap-4">', main)
 
 
 class AudiogramSourceMigrationTests(TransactionTestCase):

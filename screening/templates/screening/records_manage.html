@@ -1,0 +1,49 @@
+{% extends "screening/layout.html" %}
+{% load custom_filters %}
+
+{% block title %}管理紀錄｜聽伴{% endblock %}
+
+{% block main_class %}band-page{% endblock %}
+
+{% block body %}
+{# Spec #829 (the mockup-records-manage-page's 一 A, 二 B): every record unfolded, one group per questionnaire as 我的紀錄's tabs, each row a card that is not a link with 刪除這筆 under it. #}
+<section class="band-tile band-tile-first">
+    <div class="band-tile-in">
+        {% include "screening/bird_dialogue.html" with title="管理紀錄" %}
+        <p class="tip-box">按「刪除」會先問您，確定後才刪。刪除後無法復原。</p>
+        {% if audiograms %}
+        {# #833: the audiograms on top, each as its audiogram list card without the link; its date and ears beside the thumbnail, under it when the words are large. #}
+        <h2 id="{{ audiograms_group }}" class="manage-group-title">聽力圖 <span class="manage-group-count">{{ audiograms|length }} 張</span></h2>
+        <div class="manage-rows">
+            {% for audiogram in audiograms %}
+            {% with result=audiogram.interpretation %}
+            <div class="manage-card">
+                <p class="manage-card-body items-center">{% include "screening/audiogram_thumbnail.html" %}<span class="flex flex-col gap-1"><span><strong>{{ audiogram.tested_on|date:"Y/m/d" }}</strong> {% include "screening/audiogram_source_tag.html" %}</span> {% include "screening/audiogram_ears.html" %}</span></p>
+                {% capture href %}{% url 'audiogram_delete' audiogram.id %}?from={{ delete_from }}{% endcapture %}
+                {% capture label %} {{ audiogram.tested_on|date:"Y/m/d" }} 的聽力圖{% endcapture %}
+                {% include "screening/delete_strip.html" with href=href label=label %}
+            </div>
+            {% endwith %}
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% for group in groups %}
+        {% with questionnaire=group.questionnaire %}
+        <h2 id="{{ group.id }}" class="manage-group-title">{{ questionnaire.definition.topic }}（{{ questionnaire.questionnaire_name }}） <span class="manage-group-count">{{ group.records|length }} 筆</span></h2>
+        <div class="manage-rows">
+            {% for submission in group.records %}
+            {% capture when %}{{ submission.created_at|date:"Y/m/d" }}{% if submission.id in same_day %} {{ submission.created_at|date:"H:i" }}{% endif %}{% endcapture %}
+            <div class="manage-card">
+                <p class="manage-card-body"><strong>{{ when }}</strong> {% include submission.result.row_template %}</p>
+                {% capture href %}{% url 'submission_delete' submission.id %}?from={{ delete_from }}{% endcapture %}
+                {% capture label %} {{ when }} 的「{{ questionnaire.definition.topic }}（{{ questionnaire.questionnaire_name }}）」紀錄{% endcapture %}
+                {% include "screening/delete_strip.html" with href=href label=label %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endwith %}
+        {% endfor %}
+        <a class="btn btn-outline-primary btn-lg w-full" href="{{ done }}">完成，回我的紀錄</a>
+    </div>
+</section>
+{% endblock %}

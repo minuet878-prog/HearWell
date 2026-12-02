@@ -5,11 +5,12 @@ from django.contrib.auth.views import redirect_to_login
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils.cache import add_never_cache_headers
-from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from screening import oidc
+from screening.models import Submission
 
 # Spec #741's 實作中本人補充 (2026-11-21): the record whose answers this session has just sent,
 # from the answer page (the API) or the web form, taken by the next result page opened. Only that
@@ -26,6 +27,63 @@ def safe_next(request):
     ):
         return next_url
     return ""
+
+
+# Spec #829 user story 12: the 管理紀錄 page opened from the audiogram list's 管理
+# (from=audiograms) sends 完成 back there; its confirm pages carry that side as
+# from=manage-audiograms, and come back to the page opened that way.
+MANAGE_FROM_AUDIOGRAMS = "audiograms"
+FROM_MANAGE = "manage"
+FROM_MANAGE_AUDIOGRAMS = "manage-audiograms"
+MANAGE_ORIGINS = {FROM_MANAGE: "", FROM_MANAGE_AUDIOGRAMS: f"?from={MANAGE_FROM_AUDIOGRAMS}"}
+
+
+def _back_to_manage(request, group):
+    url = reverse("records_manage") + MANAGE_ORIGINS[request.GET.get("from")]
+    return f"{url}#{group}" if group else url
+
+
+def _back_to_blocked(request, group):
+    # #834: back to the 還不能刪除 page of record= (the user's own offered record, else the
+    # default), opened from where back= says.
+    record = request.GET.get("record", "")
+    if not (record.isascii() and record.isdecimal()):
+        return None
+    original = Submission.objects.defined().filter(pk=record, user=request.user).first()
+    if original is None:
+        return None
+    url = reverse("submission_delete", args=[original.id])
+    back = request.GET.get("back")
+    return f"{url}?from={back}" if back in MANAGE_ORIGINS else url
+
+
+# Spec #829: a delete confirm page's from= (where it was opened) and where its 取消 and a
+# deletion go back to. Only these values count; the address is built here, never taken from the
+# request (open redirect guard).
+DELETE_ORIGINS = {
+    FROM_MANAGE: _back_to_manage,
+    FROM_MANAGE_AUDIOGRAMS: _back_to_manage,
+    "blocked": _back_to_blocked,
+}
+# An audiogram's confirm page is opened only from the 管理紀錄 page (or its own page).
+AUDIOGRAM_DELETE_ORIGINS = {origin: DELETE_ORIGINS[origin] for origin in MANAGE_ORIGINS}
+
+
+def from_blocked(request, submission):
+    """The query a blocking IOI-HA's 刪除這筆 carries on submission's 還不能刪除 page (#834): its
+    confirm page comes back here, to this page opened from where it was."""
+    query = {"from": "blocked", "record": submission.id}
+    if request.GET.get("from") in MANAGE_ORIGINS:
+        query["back"] = request.GET["from"]
+    return f"?{urlencode(query)}"
+
+
+def delete_origin(request, group, origins=DELETE_ORIGINS):
+    """Where a delete confirm page goes back to by its from=, or None for the page's own default.
+    group: the 管理紀錄 page's anchor of the record's group; None when that group is gone.
+    origins: the from= values this confirm page takes."""
+    back = origins.get(request.GET.get("from"))
+    return back(request, group) if back else None
 
 
 def form_address(view):

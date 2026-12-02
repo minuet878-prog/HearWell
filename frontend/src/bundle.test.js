@@ -15,7 +15,10 @@ const LIMIT = 80 * 1024;
 // added 164 bytes for the red delete row, red-framed delete button and 我的紀錄 管理 layout
 // (29,081 -> 29,245), so the budget moves to that exact size. Dropping the reading progress
 // line (the owner, 2026-12-02) took it to 29,169, so the budget is cut to exactly that.
-const CSS_BUDGET = 29_169;
+// Spec #829 (#831, #832, group headings at var(--text-section-title)) swapped the red-framed
+// button and 管理 mode's layout for the 管理紀錄 page's cards, 刪除這筆 strip and centred confirm
+// titles, 52 bytes more (29,169 -> 29,221).
+const CSS_BUDGET = 29_221;
 // Until #181 every page also loaded Google Fonts' Noto Sans TC stylesheet, 20,405 bytes measured
 // the same way; its @font-face rules now ship inside site.css (ADR 0014).
 const FONT_CSS_LIMIT = 20_405;

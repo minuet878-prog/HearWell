@@ -8,8 +8,8 @@ from django.views.decorators.http import require_http_methods
 from screening.care_journey import next_step
 from screening.main_flow import get_user_state
 from screening.models import RetestReminder, Submission, shared_days
-from screening.views.common import JUST_SAVED, health_data_page
-from screening.views.my_hearing import shows_wearing_comparison, wearing_pair
+from screening.views.common import JUST_SAVED, delete_origin, from_blocked, health_data_page
+from screening.views.my_hearing import manage_group, shows_wearing_comparison, wearing_pair
 
 
 @login_required
@@ -61,17 +61,19 @@ def submission_delete(request, submission_id):
         when = f"{moment:%Y/%m/%d %H:%M}"
     else:
         when = f"{moment:%Y/%m/%d}"
-    # From 我的紀錄's 管理 (the owner's 2026-12-02 pick): 取消 and deleting go back to it.
-    tab = f"{reverse('my_hearing')}?questionnaire={questionnaire.code}"
-    from_records = request.GET.get("from") == "records"
-    cancel = f"{tab}&manage=1" if from_records else reverse("result", args=[submission.id])
+    # Spec #829: from the 管理紀錄 page, 取消 and deleting go back to its group there; otherwise
+    # 取消 goes back to the result page.
+    group = manage_group(questionnaire)
+    cancel = delete_origin(request, group) or reverse("result", args=[submission.id])
     if request.method == "POST" and submission.delete_record():
         name = f"{questionnaire.definition.topic}（{questionnaire.questionnaire_name}）"
         messages.success(request, f"已刪除 {when} 的「{name}」紀錄。")
-        # Back to this questionnaire's tab; with none of it left, 我的紀錄 as it opens by itself.
+        # Back to this questionnaire's tab (or group); with none of it left, 我的紀錄 as it opens
+        # by itself (or the 管理紀錄 page's top, which goes on to 我的紀錄 when nothing is left).
         if same_questionnaire.exists():
-            return redirect(f"{tab}&manage=1" if from_records else tab)
-        return redirect("my_hearing")
+            tab = f"{reverse('my_hearing')}?questionnaire={questionnaire.code}"
+            return redirect(delete_origin(request, group) or tab)
+        return redirect(delete_origin(request, None) or "my_hearing")
     # A GET, or a POST that deleted nothing: the page as the record stands now (#799).
     deletion = submission.deletion()
     blocked_days = shared_days(record.created_at for record in deletion.blocked_by)
@@ -89,5 +91,6 @@ def submission_delete(request, submission_id):
             "deletion": deletion,
             "blocked_same_day": blocked_same_day,
             "cancel": cancel,
+            "from_blocked": from_blocked(request, submission),
         },
     )
