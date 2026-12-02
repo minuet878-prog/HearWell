@@ -64,7 +64,7 @@ const MARKED = "[data-play-in-view]:not([data-in-view]), [data-count-up]:not([da
 const PARTS = ".link-card, .entry-card, .report-fold, .family-part, .audiogram-ear-block";
 const OWN_ENTRANCE = "[data-play-in-view], [class*='play-once-']";
 
-export function entranceParts(doc) {
+function entranceParts(doc) {
   return [...doc.querySelectorAll(PARTS)].filter(
     (part) =>
       !part.matches(OWN_ENTRANCE) &&

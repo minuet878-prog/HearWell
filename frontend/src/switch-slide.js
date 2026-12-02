@@ -6,7 +6,8 @@
 const SWITCHES = ".records-switch, .ear-switch, .site-nav";
 // #822 (spec #812 D5): pressing another tab, the whole page takes part too and fades out, then the
 // next one in (site.css). The page left marks itself; this note tells the next page, whose head
-// (layout.html) marks it before its first paint.
+// (layout.html) marks it before its first paint. layout.html spells the key out itself: change
+// both together.
 export const TAB_FADE_KEY = "hearwell:tab-fade";
 
 export function setUpSwitchSlide(win) {

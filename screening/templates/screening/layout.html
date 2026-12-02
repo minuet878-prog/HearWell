@@ -41,7 +41,7 @@
         }, 3000);
     </script>
     {# The owner's 2026-11-28 pick (G1, ADR 0087): the glow is first drawn where the page before left it, so page-glow.js slides it from there to this page's tab. #}
-    {# #822 (spec #812 D5): arriving from a tab pressed on the page before (switch-slide.js), this page takes part in the fade too, marked before its first paint. #}
+    {# #822 (spec #812 D5): arriving from a tab pressed on the page before (switch-slide.js), this page takes part in the fade too, marked before its first paint. "hearwell:tab-fade" is switch-slide.js's TAB_FADE_KEY: change both together. #}
     <script nonce="{{ request.csp_nonce }}">
         try {
             document.documentElement.style.setProperty("--glow-x", sessionStorage.getItem("hearwell:glow-x") || "50%");

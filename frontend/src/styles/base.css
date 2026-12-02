@@ -263,6 +263,7 @@
     border: 2px solid var(--btn-border-color);
     border-radius: var(--radius-button);
     background-color: var(--btn-bg);
+    /* results-and-charts.css's .btn.is-copied times these by position: change both together. */
     transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out,
       border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out, scale 0.1s;
   }

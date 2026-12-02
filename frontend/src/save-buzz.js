@@ -3,7 +3,7 @@
 // and then nothing happens. Not motion on the screen, so it buzzes with reduced motion too.
 import { savesSomething } from "./page-loading.js";
 
-export const BUZZ_FOR = 20;
+const BUZZ_FOR = 20;
 // Copy buttons (copy-link.js's own selectors) and the questionnaire's 送出 (data-buzz).
 const BUZZ_BUTTONS = "#copy-link, [data-copy], [data-buzz]";
 
