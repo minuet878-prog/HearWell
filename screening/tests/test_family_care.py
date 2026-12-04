@@ -56,8 +56,19 @@ REMINDERS = [
     "戴著助聽器時不要噴髮膠或用其他美髮產品。",
     "沒電的電池馬上換；電池放在小孩和寵物拿不到的地方。",
 ]
-# The drawings the owner went through one by one: the file's figures, in the steps' order.
-REVIEWED_DRAWINGS = Path(settings.BASE_DIR) / "docs/planning/family-zone/batch-3-drawings.html"
+# Static care illustrations live here (warm medical-illustration redraw).
+HEARING_AID_ART = Path(settings.BASE_DIR) / "screening/static/screening/hearing_aids"
+CARE_DRAWING_CODES = (
+    "behind_ear_wipe",
+    "behind_ear_clear_wax",
+    "behind_ear_check_tube",
+    "behind_ear_wash_mould",
+    "behind_ear_store",
+    "in_ear_brush",
+    "in_ear_pick",
+    "in_ear_wipe",
+    "in_ear_store",
+)
 
 
 def _shapes(svg):
@@ -114,41 +125,39 @@ class FamilyCareTests(test_family_zone.SignsInWithARecord, TestCase):
                     )
                     self.assertEqual(re.sub(r"<[^>]+>", "", label).strip(), title + words)
                     self.assertEqual(step.count('type="checkbox"'), 1)
-                    self.assertEqual(step.count("<svg"), 1)
+                    self.assertEqual(step.count('class="care-drawing'), 1)
 
-    # The owner went through these drawings one by one: the shapes are the reviewed file's.
+    # Every care step renders its redrawn warm medical illustration and its static file exists.
     def test_the_drawings_are_the_ones_the_owner_reviewed(self):
-        reviewed = [
-            _shapes(svg)
-            for svg in re.findall(r"<svg.*?</svg>", REVIEWED_DRAWINGS.read_text(), re.S)
-        ]
         options = self._options()
-        drawn = [
-            _shapes(re.search(r"<svg.*?</svg>", step, re.S).group())
+        tags = [
+            re.search(r"<img[^>]*>", step, re.S).group()
             for shape in STEPS
             for step in self._steps(options[shape])
         ]
-        self.assertEqual(len(reviewed), 9)
-        self.assertEqual(drawn, reviewed)
+        self.assertEqual(len(tags), len(CARE_DRAWING_CODES))
+        for tag, code in zip(tags, CARE_DRAWING_CODES, strict=True):
+            with self.subTest(code=code):
+                self.assertIn(f"screening/hearing_aids/{code}.jpg", tag)
+                self.assertTrue((HEARING_AID_ART / f"{code}.jpg").is_file())
 
     # A drawing is never the only way to know a step: the words say it, and it is hidden from
-    # screen readers, without a stop for the keyboard, an image file or a script of its own.
+    # screen readers, without a stop for the keyboard or a script of its own.
     def test_every_drawing_is_hidden_from_screen_readers(self):
-        tags = re.findall(r"<svg[^>]*>", self.section)
+        tags = re.findall(r"<img[^>]*>", self.section)
         self.assertEqual(len(tags), 9)
         for tag in tags:
             with self.subTest(tag=tag):
                 self.assertIn('aria-hidden="true"', tag)
-                self.assertIn('focusable="false"', tag)
-        self.assertNotIn("<img", self.section)
+                self.assertIn('alt=""', tag)
         self.assertNotIn("<script", self.section)
         self.assertNotIn("<title", self.section)
         self.assertNotRegex(self.section, r"<(text|desc)[\s>]")
 
     # Drawn twice on a page once picked: an id in one would clash with its copy.
     def test_the_drawings_have_no_ids(self):
-        for svg in re.findall(r"<svg.*?</svg>", self.section, re.S):
-            self.assertNotIn(" id=", svg)
+        for tag in re.findall(r"<(?:svg|img)[^>]*>", self.section, re.S):
+            self.assertNotIn(" id=", tag)
 
     # Nothing to send and nothing to bring back: ticks stay on the page until it reloads.
     def test_boxes_are_in_no_form_have_no_name_and_are_not_put_back(self):

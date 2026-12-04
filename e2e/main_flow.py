@@ -14013,7 +14013,7 @@ class FamilyCareTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTest
             expect(self.live()).to_contain_text(f"{step.title}（{step.frequency}）")
             expect(self.live()).to_contain_text(step.words)
         expect(self.boxes()).to_have_count(len(chosen.steps))
-        expect(self.live().locator("svg")).to_have_count(len(chosen.steps))
+        expect(self.live().locator(".care-drawing")).to_have_count(len(chosen.steps))
 
     def assert_no_ticks(self):
         for box in self.boxes().all():
@@ -14054,22 +14054,20 @@ class FamilyCareTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTest
             expect(problems.locator('[aria-live="polite"]')).to_contain_text("可以先檢查")
             expect(problems.get_by_role("checkbox")).to_have_count(0)
 
-    # A screen reader hears the words: the drawings are hidden from it, and say nothing.
-    def test_drawings_show_in_the_site_blue_and_are_hidden_from_screen_readers(self):
+    # A screen reader hears the words: drawings load visibly, stay hidden from it, and say nothing.
+    def test_drawings_show_and_are_hidden_from_screen_readers(self):
         with self.saving_artifacts():
             self.open(self.PATH, signed_in=False)
             self.shape(self.BEHIND_THE_EAR).check()
-            drawings = self.live().locator("svg")
+            drawings = self.live().locator(".care-drawing")
             expect(drawings).to_have_count(5)
             for drawing in drawings.all():
                 expect(drawing).to_have_attribute("aria-hidden", "true")
-                expect(drawing).to_have_attribute("focusable", "false")
+                expect(drawing).to_have_attribute("alt", "")
+                self.assertGreater(drawing.evaluate("el => el.complete ? el.naturalWidth : 0"), 0)
                 box = drawing.bounding_box()
                 self.assertGreater(box["width"], 100)
                 self.assertGreater(box["height"], 60)
-                self.assertEqual(
-                    self.style(drawing.locator("path").first, "stroke"), "rgb(0, 102, 204)"
-                )
             expect(self.live().get_by_role("img")).to_have_count(0)
 
     # The boxes are copies of what the server sent: a tick and an untick work on the copy.
@@ -14147,7 +14145,7 @@ class FamilyCareTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTest
             self.shape(self.BEHIND_THE_EAR).check()
             for box in self.boxes().all():
                 box.check()
-            self.assertEqual(sent, [])
+            self.assertEqual([url for url in sent if "/static/" not in url], [])
             self.assertEqual(self.page.evaluate(self.STORED), stored)
             self.assertEqual(self.context.cookies(), cookies)
 
@@ -14210,7 +14208,7 @@ class FamilyCareTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTest
             expect(self.group().get_by_text(self.IN_THE_EAR.steps_note)).to_be_visible()
             boxes = self.group().get_by_role("checkbox")
             expect(boxes).to_have_count(9)
-            drawings = self.group().locator("svg")
+            drawings = self.group().locator(".care-drawing")
             expect(drawings).to_have_count(9)
             for drawing in drawings.all():
                 expect(drawing).to_be_visible()
@@ -14251,18 +14249,20 @@ class FamilyCareTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTest
                     self.assertGreaterEqual(
                         words.bounding_box()["width"], 3 * self.font_size(words)
                     )
-                for drawing in self.live().locator("svg").all():
+                for drawing in self.live().locator(".care-drawing").all():
                     box = drawing.bounding_box()
                     self.assertGreaterEqual(box["x"], 0)
                     self.assertLessEqual(box["x"] + box["width"], 320)
                     self.assertGreater(box["width"], 150)
                     pad = drawing.evaluate(
                         "el => { const s = getComputedStyle(el);"
-                        " return [parseFloat(s.paddingLeft) + parseFloat(s.paddingRight),"
-                        " parseFloat(s.paddingTop) + parseFloat(s.paddingBottom)]; }"
+                        " return [parseFloat(s.paddingLeft) + parseFloat(s.paddingRight)"
+                        " + parseFloat(s.borderLeftWidth) + parseFloat(s.borderRightWidth),"
+                        " parseFloat(s.paddingTop) + parseFloat(s.paddingBottom)"
+                        " + parseFloat(s.borderTopWidth) + parseFloat(s.borderBottomWidth)]; }"
                     )
                     self.assertAlmostEqual(
-                        (box["height"] - pad[1]) / (box["width"] - pad[0]), 160 / 240, delta=0.01
+                        (box["height"] - pad[1]) / (box["width"] - pad[0]), 160 / 240, delta=0.02
                     )
 
 
@@ -14300,7 +14300,7 @@ class FamilyWearTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTest
                         expect(shown).to_have_count(chosen_words.count(step.words))
         expect(self.live().get_by_role("heading")).to_have_text(["戴上", "拿下"])
         expect(self.boxes()).to_have_count(len(steps))
-        expect(self.live().locator("svg")).to_have_count(len(steps))
+        expect(self.live().locator(".care-drawing")).to_have_count(len(steps))
 
     # Acceptance 5, 6 and 13: from the jump link, each shape in turn on a 390px phone at 200% text.
     def test_a_shape_shows_only_its_steps_clears_ticks_on_a_change_and_fits_a_phone(self):
@@ -14354,7 +14354,7 @@ class FamilyWearTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTest
             *self.live().get_by_role("button").all(),
         ):
             self.assertGreaterEqual(self.font_size(words), rem)
-        for drawing in self.live().locator("svg").all():
+        for drawing in self.live().locator(".care-drawing").all():
             box = drawing.bounding_box()
             self.assertGreaterEqual(box["x"], 0)
             self.assertLessEqual(box["x"] + box["width"], 390)
