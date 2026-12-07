@@ -612,8 +612,8 @@
   .band-chapter-page .step-list-body .icon-list { margin: 0.75rem 0 0; }
   .band-chapter-page .step-list-body > span.block { border: 1px solid var(--color-brand-soft-deep); border-radius: var(--radius-small); background-color: var(--color-brand-soft); margin-top: 0.6rem; padding: 0.65rem 0.9rem; }
   .band-chapter-page .guide-chapter > .tip-box { width: min(56rem, calc(100% - 2rem)); margin: 0 auto 2.5rem; }
-  .band-chapter-page .aid-type-art { display: grid; place-items: center; height: 5.5rem; margin-bottom: 0.75rem; border-radius: var(--radius-medium); background-color: var(--color-surface); color: var(--color-primary); }
-  .band-chapter-page .aid-type-art svg { width: 4.25rem; height: 4.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .band-chapter-page .aid-type-art { display: flex; align-items: center; justify-content: center; height: 7.5rem; padding: 0.5rem; margin-bottom: 0.75rem; border: 1px solid var(--color-line); border-radius: var(--radius-medium); background-color: #fff; overflow: hidden; }
+  .band-chapter-page .aid-type-art img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; }
 
   .band-chapter-page details { overflow: hidden; }
   .band-chapter-page details > summary { padding: 0.875rem 1.25rem; min-height: 3.1111rem; background-color: var(--color-pearl); color: var(--color-primary); font-weight: 700; }

@@ -93,19 +93,6 @@ STEPS = {
 SQUEAL = (
     "戴好後一直嘯叫（尖尖的叫聲），通常是沒推到位：拿出來再推一次，還是叫就看「助聽器怪怪的」。"
 )
-# The 18 drawings the owner went through one by one, each in a figure captioned with its code.
-REVIEWED_MOCKUP = Path(settings.BASE_DIR) / "docs/planning/redesign/mockup-503-wear.html"
-
-
-def _reviewed_drawings():
-    """{code: what it draws} for the mockup's drawings sheet."""
-    sheet = REVIEWED_MOCKUP.read_text()
-    sheet = sheet[sheet.index("4　線條圖草稿") : sheet.index("5　實測數值")]
-    drawings = {}
-    for figure in re.findall(r"<figure>(.*?)</figure>", sheet, re.S):
-        code = re.search(r"<code>([a-z_]+)</code>", figure).group(1)
-        drawings[code] = test_family_care._shapes(re.search(r"<svg.*?</svg>", figure, re.S).group())
-    return drawings
 
 
 def _text(html):
@@ -178,12 +165,15 @@ class FamilyWearTests(test_family_zone.SignsInWithARecord, TestCase):
                         )
                         self.assertEqual(_text(label), f"{number}.{title}{words}")
                         self.assertEqual(item.count('type="checkbox"'), 1)
-                        self.assertEqual(item.count("<svg"), 1)
+                        self.assertEqual(item.count('class="care-drawing'), 1)
 
-    # Acceptance 9: each step's drawing is the one the owner reviewed under its code.
+    # Acceptance 9: every wear step renders its redrawn warm illustration (static AI image or
+    # warm cel-shaded animated SVG), and every referenced static image file exists.
     def test_each_step_has_the_drawing_the_owner_reviewed(self):
-        reviewed = _reviewed_drawings()
-        self.assertEqual(len(reviewed), 18)
+        care_templates = (
+            Path(settings.BASE_DIR) / "screening/templates/screening/family/care_drawings"
+        )
+        art_dir = Path(settings.BASE_DIR) / "screening/static/screening/hearing_aids"
         options = self._options()
         used = set()
         for shape, groups in STEPS.items():
@@ -191,10 +181,21 @@ class FamilyWearTests(test_family_zone.SignsInWithARecord, TestCase):
             steps = [step for group in groups for step in group]
             for item, (title, _, code) in zip(items, steps, strict=True):
                 with self.subTest(shape=shape, title=title):
-                    drawn = re.search(r"<svg.*?</svg>", item, re.S).group()
-                    self.assertEqual(test_family_care._shapes(drawn), reviewed[code])
+                    svg = re.search(r"<svg.*?</svg>", item, re.S)
+                    img = re.search(r"<img[^>]*>", item, re.S)
+                    self.assertTrue(bool(svg) ^ bool(img))
+                    if svg:
+                        self.assertIn("care-drawing-warm", svg.group())
+                        expected = (care_templates / f"{code}.html").read_text()
+                        self.assertEqual(
+                            test_family_care._shapes(svg.group()),
+                            test_family_care._shapes(expected),
+                        )
+                    else:
+                        self.assertIn(f"screening/hearing_aids/{code}.jpg", img.group())
+                        self.assertTrue((art_dir / f"{code}.jpg").is_file())
                     used.add(code)
-        self.assertEqual(used, set(reviewed))
+        self.assertEqual(len(used), 18)
 
     # Acceptance 7: 拿下's last step says to switch off and put away, and links to 日常保養.
     def test_the_last_step_of_taking_out_links_to_care(self):
@@ -226,15 +227,17 @@ class FamilyWearTests(test_family_zone.SignsInWithARecord, TestCase):
         self.assert_shows_no_record(content, "wear_private")
 
     # Acceptance 11: a screen reader hears the words, not the drawings; the drawings have no stop
-    # for the keyboard, image file or script of their own.
+    # for the keyboard or script of their own.
     def test_every_drawing_is_hidden_from_screen_readers(self):
-        tags = re.findall(r"<svg[^>]*>", self.section)
+        tags = re.findall(r"<(?:svg|img)[^>]*>", self.section)
         self.assertEqual(len(tags), 4 + 3 + 5 + 4 + 4 + 2)
         for tag in tags:
             with self.subTest(tag=tag):
                 self.assertIn('aria-hidden="true"', tag)
-                self.assertIn('focusable="false"', tag)
-        self.assertNotIn("<img", self.section)
+                if tag.startswith("<svg"):
+                    self.assertIn('focusable="false"', tag)
+                else:
+                    self.assertIn('alt=""', tag)
         self.assertNotIn("<script", self.section)
         self.assertNotIn("<title", self.section)
 

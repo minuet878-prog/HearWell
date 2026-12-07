@@ -105,7 +105,7 @@ class WearMotionMarkerTests(test_family_zone.SignsInWithARecord, TestCase):
             steps = [step for group in groups for step in group]
             items = re.findall(r"<li>(.*?)</li>", chunk, re.S)
             for item, (_, _, code) in zip(items, steps, strict=True):
-                self.drawings[code] = re.search(r"<svg[^>]*>", item).group()
+                self.drawings[code] = re.search(r"<(?:svg|img)[^>]*>", item).group()
 
     def test_the_review_has_the_twelve_steps_of_the_spec(self):
         self.assertEqual(

@@ -1,5 +1,7 @@
 import re
+from pathlib import Path
 
+from django.conf import settings
 from django.test import TestCase
 from django.urls import reverse
 
@@ -110,3 +112,13 @@ class TypesAndPricesChapterTests(TestCase):
         body = content[content.index("<body") :]
         outside = set(re.findall(r'href="(https?://[^"]+)"', body))
         self.assertEqual(outside, {FDA_SEARCH} | {url for _, url in SOURCES})
+
+    def test_each_aid_type_renders_its_decorative_illustration(self):
+        content = self.client.get(self.url).content.decode()
+        art_dir = Path(settings.BASE_DIR) / "screening/static/screening/hearing_aids"
+        for code in ("type_bte", "type_ric", "type_ite"):
+            with self.subTest(code=code):
+                match = re.search(rf"<img[^>]*screening/hearing_aids/{code}\.jpg[^>]*>", content)
+                self.assertIsNotNone(match)
+                self.assertIn('alt=""', match.group())
+                self.assertTrue((art_dir / f"{code}.jpg").is_file())
