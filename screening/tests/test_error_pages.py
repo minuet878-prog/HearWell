@@ -7,7 +7,9 @@ from django.views.defaults import server_error
 from screening.models import User
 
 NOT_FOUND_TITLE = "找不到這一頁"
-NOT_FOUND_TEXT = "網址可能打錯了，或這一頁已經搬家。請回首頁再找一次。"
+NOT_FOUND_TEXT = (
+    "很抱歉，查詢的網址可能已經移除、改名或暫時無法使用，請檢查輸入的網址，或按回上一頁。"
+)
 NOT_FOUND_MAIL = "一直找不到的話，請寫信到"
 ERROR_TITLE = "網站出了一點問題"
 ERROR_TEXT = (
@@ -27,7 +29,7 @@ class NotFoundPageTests(TestCase):
         self.assertTemplateUsed(response, "404.html")
         self.assertContains(response, NOT_FOUND_TITLE, status_code=404)
         self.assertContains(response, NOT_FOUND_TEXT, status_code=404)
-        self.assertContains(response, NOT_FOUND_MAIL, status_code=404)
+        self.assertNotContains(response, NOT_FOUND_MAIL, status_code=404)
         self.assertContains(response, HOME_BUTTON, html=True, status_code=404)
         self.assertNotContains(response, "Not Found", status_code=404)
 
