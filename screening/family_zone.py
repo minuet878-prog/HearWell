@@ -435,12 +435,12 @@ HUH_PAGE = FamilyQuestionPage(
 # every page that has it (grill Q9); the address of the wizard's age step follows it. The heading
 # and the lead above the message box, as on page one, the owner also chose for the reluctant page.
 SEND_MESSAGE = (
-    "分享你一個聽力自我篩檢，回答幾個問題大約 3 分鐘，不用註冊。"
+    "分享你一個聽力自我篩檢，回答幾個問題大約 3 分鐘，免註冊。"
     "做完會看到結果和建議，有空可以做做看。"
 )
 SEND_HEADING = "先在家做個簡單的篩檢"
 SEND_LEAD = (
-    "篩檢是回答幾個生活中聽的問題，大約 3 分鐘、不用註冊。"
+    "篩檢是回答幾個生活中聽的問題，大約 3 分鐘、免註冊。"
     "它不能取代聽力檢查，但可以幫他看看聽力對生活的影響，結果也會建議下一步。"
 )
 
