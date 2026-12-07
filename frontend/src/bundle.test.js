@@ -18,7 +18,9 @@ const LIMIT = 80 * 1024;
 // Spec #829 (#831, #832, group headings at var(--text-section-title)) swapped the red-framed
 // button and 管理 mode's layout for the 管理紀錄 page's cards, 刪除這筆 strip and centred confirm
 // titles, 52 bytes more (29,169 -> 29,221).
-const CSS_BUDGET = 29_221;
+// A grey last band joining the footer with a line and the bird in a coin (the owner, 2026-12-07,
+// mockup-footer-gap.html B), less the result actions' wide grid, 70 bytes more (29,221 -> 29,291).
+const CSS_BUDGET = 29_291;
 // Until #181 every page also loaded Google Fonts' Noto Sans TC stylesheet, 20,405 bytes measured
 // the same way; its @font-face rules now ship inside site.css (ADR 0014).
 const FONT_CSS_LIMIT = 20_405;
