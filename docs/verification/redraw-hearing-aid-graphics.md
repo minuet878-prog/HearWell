@@ -6,14 +6,13 @@
 
 ## 改了什麼
 
-- **17 張靜態 AI 衛教插畫**（壓縮最佳化為 21–64 KB JPEG，存於 `screening/static/screening/hearing_aids/`，含 `loading="lazy"` 與 `alt="" aria-hidden="true"`）：
+- **18 張靜態 AI 衛教插畫**（壓縮最佳化為 21–69 KB JPEG，存於 `screening/static/screening/hearing_aids/`，含 `loading="lazy"` 與 `alt="" aria-hidden="true"`）：
   - `/guide/types-and-prices`：3 張外型圖（`type_bte`、`type_ric`、`type_ite`，耳內型依實物照繪製）。
-  - `/family/hearing-aids#care-title`：9 張日常保養圖（掛在耳後 5 張、戴在耳內 4 張）。
-  - `/family/hearing-aids#wear-title`：5 張靜態配戴步驟圖（`wear_left_right`、`behind_ear_switch_on`、`behind_ear_put_away`、`in_ear_switch_on`、`in_ear_line_up`）。
+  - `/family/hearing-aids#care-title`：9 張日常保養圖（掛在耳後 5 張、戴在耳內 4 張，全數統一新版耳內型外殼）。
+  - `/family/hearing-aids#wear-title`：6 張靜態配戴步驟圖（`wear_left_right`、`behind_ear_switch_on`、`behind_ear_put_away`、`in_ear_switch_on`、`in_ear_line_up`、`in_ear_put_away`）。
 - **12 張「▶ 看動作」互動動畫精修暖色賽璐璐 SVG**：
   - 保留原有 `data-motion` JSON 與各層零件索引不變，重繪暖色耳廓立體陰影、香檳米機身光澤、霧白耳模／耳塞、貼合實物照的耳內型外殼、自然手指與藍箭頭／紅叉。
   - 顏色與描邊直接內嵌為 SVG 呈現屬性，並清掉不再使用的舊 `.care-drawing`／`.aid-type-art svg` 樣式，使 `site.css` brotli 體積維持在原本預算內。
-- **1 張暖色 SVG 暫代圖**（`in_ear_put_away`）：因第 18 張生圖達 5 小時配額上限，先以同畫風暖色雙格 SVG 補齊，維持全頁一致。
 
 ## 驗收對照
 
