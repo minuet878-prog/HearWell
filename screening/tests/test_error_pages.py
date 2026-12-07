@@ -18,6 +18,8 @@ ERROR_TEXT = (
 )
 ERROR_MAIL = "一直出現這個畫面的話，請寫信到"
 HOME_BUTTON = '<a class="btn btn-primary btn-lg w-full" href="/">回首頁</a>'
+# Wording review 2026-12-07: 回上一頁, which goes home when there is no page before (back-link.js).
+BACK_BUTTON = '<a class="btn btn-primary btn-lg w-full" href="/" data-back-link>回上一頁</a>'
 
 
 @override_settings(DEBUG=False)
@@ -30,7 +32,7 @@ class NotFoundPageTests(TestCase):
         self.assertContains(response, NOT_FOUND_TITLE, status_code=404)
         self.assertContains(response, NOT_FOUND_TEXT, status_code=404)
         self.assertNotContains(response, NOT_FOUND_MAIL, status_code=404)
-        self.assertContains(response, HOME_BUTTON, html=True, status_code=404)
+        self.assertContains(response, BACK_BUTTON, html=True, status_code=404)
         self.assertNotContains(response, "Not Found", status_code=404)
 
     def test_a_page_that_raises_not_found_shows_it_too(self):
