@@ -115,7 +115,7 @@ class LayoutTests(TestCase):
                 # Footer redesign: "加到手機主畫面" left the footer; the home page card and the
                 # account page keep it.
                 self.assertNotIn(f'href="{reverse("add_to_home")}"', footer)
-                self.assertIn("結果僅供參考，不能取代聽力檢查與醫師診斷。", footer)
+                self.assertIn("結果僅供參考，無法取代聽力檢查與醫師診斷。", footer)
                 self.assertIn('href="mailto:hearwellweb@gmail.com"', footer)
                 self.assertIn("hearwellweb@gmail.com", _text(footer))
 
