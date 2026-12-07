@@ -60,8 +60,9 @@ class ServerErrorPageTests(TestCase):
         self.assertEqual(response.status_code, 500)
         self.assertTemplateUsed(response, "500.html")
         content = response.content.decode()
-        for text in (ERROR_TITLE, ERROR_TEXT, ERROR_MAIL):
+        for text in (ERROR_TITLE, ERROR_TEXT):
             self.assertIn(text, content)
+        self.assertNotIn(ERROR_MAIL, content)
         self.assertInHTML(HOME_BUTTON, content)
         self.assertNotIn("Server Error", content)
 
