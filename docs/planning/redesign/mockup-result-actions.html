@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>還可以做的事比較頁</title>
+<style>
+  :root { --primary:#0066cc; --body:#1d1d1f; --muted:#4a5460; --line:#d2d2d7; --surface:#f5f5f7; --severe:#8f2a12; --severe-bg:#feece7; }
+  * { box-sizing:border-box; }
+  html { font-size:18px; }
+  body { margin:0; padding:16px; font-family:"Noto Sans TC",-apple-system,"PingFang TC",sans-serif; line-height:1.5; color:var(--body); background:#e8ebf0; }
+  h1 { font-size:1.5rem; margin:0 0 .25rem; }
+  .intro { max-width:1100px; margin:0 auto 16px; }
+  .intro p { margin:.25rem 0; }
+  .opt { max-width:1100px; margin:0 auto 28px; }
+  .opt h2 { font-size:1.1rem; margin:0 0 .25rem; }
+  .opt > p { margin:0 0 .8rem; font-size:.9rem; }
+  .pick { display:inline-block; background:var(--primary); color:#fff; border-radius:6px; padding:0 .45rem; font-weight:700; margin-right:.3rem; }
+  .now { background:#8a94a3; }
+  .rec { color:#14573c; font-weight:700; }
+
+  .page { background:#fff; border:1px solid var(--line); border-radius:20px; padding:1.4rem 1.6rem 1.2rem; font-size:.8rem; }
+  .title { font-size:1.4rem; font-weight:700; margin:0 0 1rem; text-align:center; }
+  .grid3 { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:.8rem; }
+  .card { display:flex; align-items:center; gap:.6rem; border:1px solid var(--line); border-radius:14px; padding:.8rem; background:#fff; }
+  .ic { flex:none; width:2rem; height:2rem; border-radius:50%; background:var(--surface); }
+  .card b { flex:1; }
+  .card small { display:block; font-weight:400; color:var(--muted); }
+  .card .ar { color:var(--primary); font-weight:700; }
+  .del b, .del .ar { color:var(--severe); }
+  .del .ic { background:var(--severe-bg); }
+  .note { margin:.9rem 0 .6rem; }
+  .rem { border:1px solid var(--line); border-radius:14px; padding:.8rem; }
+  .rem b { display:block; margin-bottom:.5rem; }
+  .btn { background:var(--primary); color:#fff; border-radius:999px; text-align:center; padding:.5rem; font-weight:700; }
+  .src { color:var(--muted); margin:.9rem 0 0; }
+  .mt { margin-top:.8rem; }
+  .w40 { max-width:40rem; }
+  .narrow { max-width:26rem; margin-inline:auto; display:grid; gap:.8rem; }
+  .narrow .note { margin:.1rem 0; }
+  .span2 { grid-column:span 2; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>結果頁「還可以做的事」在電腦上的排法</h1>
+  <p>HHIE-S／HHIA-S 結果頁，電腦寬螢幕，縮小比例畫的。手機版不變（一欄往下排）。</p>
+</div>
+
+<section class="opt">
+  <h2><span class="pick now">現況</span>寬度各自不同</h2>
+  <p>三張卡片一列，選填問卷卡只有一欄寬，提醒和刪除又是另一種寬度（40rem），右邊都空著、對不齊。</p>
+  <div class="page">
+    <p class="title">還可以做的事</p>
+    <div class="grid3">
+      <div class="card"><span class="ic"></span><b>印聽力報告</b><span class="ar">›</span></div>
+      <div class="card"><span class="ic"></span><b>分享給家人</b><span class="ar">›</span></div>
+      <div class="card"><span class="ic"></span><b>看紀錄與趨勢</b><span class="ar">›</span></div>
+    </div>
+    <p class="note">日常聆聽能力問卷是選填的，不做也可以。</p>
+    <div class="grid3"><div class="card"><span class="ic"></span><b>了解日常聆聽能力（SSQ12-TW）<small>選填，12 題</small></b><span class="ar">›</span></div></div>
+    <div class="rem mt w40"><b>半年後再做一次</b><div class="btn">到期時寄 email 提醒我</div></div>
+    <div class="card del mt w40"><span class="ic"></span><b>刪除這筆紀錄</b><span class="ar">›</span></div>
+    <p class="src">這份問卷反映您感受到的生活影響，不能判定聽損程度，也不能單憑分數決定是否需要助聽器。</p>
+  </div>
+</section>
+
+<section class="opt">
+  <h2><span class="pick">A</span>全部對齊三欄</h2>
+  <p>12 月 2 日你選過、做好但還沒合併的版本（分支 <code>fix/result-actions-grid</code>）：提醒佔兩欄、刪除佔第三欄，跟上面三張卡片對齊。選填問卷卡維持一欄。代價：選填問卷卡那一列右邊還是空兩欄。</p>
+  <div class="page">
+    <p class="title">還可以做的事</p>
+    <div class="grid3">
+      <div class="card"><span class="ic"></span><b>印聽力報告</b><span class="ar">›</span></div>
+      <div class="card"><span class="ic"></span><b>分享給家人</b><span class="ar">›</span></div>
+      <div class="card"><span class="ic"></span><b>看紀錄與趨勢</b><span class="ar">›</span></div>
+    </div>
+    <p class="note">日常聆聽能力問卷是選填的，不做也可以。</p>
+    <div class="grid3"><div class="card"><span class="ic"></span><b>了解日常聆聽能力（SSQ12-TW）<small>選填，12 題</small></b><span class="ar">›</span></div></div>
+    <div class="grid3 mt" style="align-items:start">
+      <div class="rem span2"><b>半年後再做一次</b><div class="btn">到期時寄 email 提醒我</div></div>
+      <div class="card del"><span class="ic"></span><b>刪除這筆紀錄</b><span class="ar">›</span></div>
+    </div>
+    <p class="src">這份問卷反映您感受到的生活影響，不能判定聽損程度，也不能單憑分數決定是否需要助聽器。</p>
+  </div>
+</section>
+
+<section class="opt">
+  <h2><span class="pick">B</span>置中一欄，跟標題對齊</h2>
+  <p><span class="rec">建議。</span>標題已經改成置中，整區也收成置中的一欄（約 26rem），跟手機版同一個順序。每張卡片同寬，不會有空欄。代價：電腦上要往下捲比較多；三張主要卡片不再並排。</p>
+  <div class="page">
+    <p class="title">還可以做的事</p>
+    <div class="narrow">
+      <div class="card"><span class="ic"></span><b>印聽力報告</b><span class="ar">›</span></div>
+      <div class="card"><span class="ic"></span><b>分享給家人</b><span class="ar">›</span></div>
+      <div class="card"><span class="ic"></span><b>看紀錄與趨勢</b><span class="ar">›</span></div>
+      <p class="note">日常聆聽能力問卷是選填的，不做也可以。</p>
+      <div class="card"><span class="ic"></span><b>了解日常聆聽能力（SSQ12-TW）<small>選填，12 題</small></b><span class="ar">›</span></div>
+      <div class="rem"><b>半年後再做一次</b><div class="btn">到期時寄 email 提醒我</div></div>
+      <div class="card del"><span class="ic"></span><b>刪除這筆紀錄</b><span class="ar">›</span></div>
+      <p class="src" style="margin:0">這份問卷反映您感受到的生活影響，不能判定聽損程度，也不能單憑分數決定是否需要助聽器。</p>
+    </div>
+  </div>
+</section>
+</body>
+</html>

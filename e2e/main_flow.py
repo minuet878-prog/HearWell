@@ -8311,6 +8311,49 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
                     self.assertEqual(self.style(link, "textDecorationLine"), "underline")
                     self.assertGreaterEqual(link.bounding_box()["height"], 44)
 
+    # The owner's 2026-12-07 pick (mockup-footer-gap.html B): a page ending on a grey band runs
+    # straight into the footer, a line between them and the bird in a white coin on it; a page
+    # ending on white keeps the arch above a white gap.
+    def test_a_grey_last_band_meets_the_footer_at_a_line(self):
+        with self.saving_artifacts():
+            for path, grey in (("/learn", True), (lambda test: test.returning_home(), False)):
+                with self.subTest(grey=grey):
+                    self.visit(True, path)
+                    footer = self.page.locator(".site-footer")
+                    gap = footer.bounding_box()["y"] - self.page.evaluate(
+                        "document.querySelector('main').getBoundingClientRect().bottom"
+                    )
+                    coin = footer.evaluate("el => getComputedStyle(el, '::before').borderRadius")
+                    if grey:
+                        self.assertAlmostEqual(gap, 0, delta=1)
+                        self.assertEqual(self.style(footer, "borderTopWidth"), "1px")
+                        self.assertEqual(coin, "50%")
+                    else:
+                        self.assertGreater(gap, 0)
+                        self.assertEqual(self.style(footer, "borderTopWidth"), "0px")
+                        self.assertNotEqual(coin, "50%")
+
+    # The owner's 2026-12-07 picks: on a desktop a result page's section titles are centred and
+    # 還可以做的事 is one centred column (mockup-result-actions.html B).
+    def test_result_actions_are_one_centred_column_on_a_desktop(self):
+        with self.saving_artifacts():
+            self.visit(True, lambda test: test.result("hhie-s", 2))
+            for title in self.main().locator(".band-section-title").all():
+                self.assertEqual(self.style(title, "textAlign"), "center")
+            cards = [
+                c.bounding_box() for c in self.main().locator(".result-list a.link-card").all()
+            ]
+            self.assertGreater(len(cards), 1)
+            parts = [
+                self.main().locator(p).bounding_box()
+                for p in (".result-reminder", ".result-delete")
+            ]
+            width = self.page.evaluate("document.documentElement.clientWidth")
+            for box in cards + parts:
+                self.assertAlmostEqual(box["x"], cards[0]["x"], delta=1)
+                self.assertAlmostEqual(box["width"], cards[0]["width"], delta=1)
+            self.assertAlmostEqual(cards[0]["x"] + cards[0]["width"] / 2, width / 2, delta=2)
+
     # The owner's 2026-11-28 pick (G1, ADR 0087): the glow ends under the current tab, in the
     # middle on a page with none.
     def test_the_glow_sits_under_the_current_tab(self):

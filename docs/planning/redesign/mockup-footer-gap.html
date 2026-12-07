@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>頁尾白色空隙比較頁</title>
+<style>
+  :root { --primary:#0066cc; --body:#1d1d1f; --muted:#4a5460; --line:#d2d2d7; --surface:#f5f5f7; --footer:#333333;
+    --bird: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cmask id='bird'%3E%3Cpath fill='white' fill-rule='evenodd' d='M12 50c1-3 3-6 5-9 0-14 9-24 21-24a11 11 0 0 1 11 9l7 4-7 3c-2 11-10 17-21 17zM40 25a2.8 2.8 0 1 0 .01 0z'/%3E%3Cpath fill='none' stroke='black' stroke-width='3.9' stroke-linecap='round' stroke-linejoin='round' transform='translate(28 33.5) scale(.9) translate(-28.5 -35)' d='M22 33a6.5 6.5 0 0 1 13 0c0 4-4 5-4 8.5a3.3 3.3 0 0 1-6 2'/%3E%3C/mask%3E%3Crect width='64' height='64' mask='url%28%23bird%29'/%3E%3C/svg%3E"); }
+  * { box-sizing:border-box; }
+  html { font-size:18px; }
+  body { margin:0; padding:16px; font-family:"Noto Sans TC",-apple-system,"PingFang TC",sans-serif; line-height:1.5; color:var(--body); background:#e8ebf0; }
+  h1 { font-size:1.5rem; margin:0 0 .25rem; }
+  .intro { max-width:1600px; margin:0 auto 16px; }
+  .intro p { margin:.25rem 0; }
+  .row { max-width:1600px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:20px; align-items:start; }
+  .opt h2 { font-size:1.1rem; margin:0 0 .25rem; }
+  .opt > p { margin:0 0 .8rem; font-size:.9rem; min-height:7.5em; }
+  .pick { display:inline-block; background:var(--primary); color:#fff; border-radius:6px; padding:0 .45rem; font-weight:700; margin-right:.3rem; }
+  .now { background:#8a94a3; }
+  .rec { color:#14573c; font-weight:700; }
+
+  .page { background:#fff; border:1px solid var(--line); border-radius:20px; overflow:hidden; font-size:.85rem; }
+  .band { padding:1.4rem 1rem; text-align:center; }
+  .white { background:#fff; }
+  .gray { background:var(--surface); }
+  .doors { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; }
+  .door { border:1px solid var(--line); border-radius:12px; padding:.8rem .4rem; font-weight:700; background:#fff; }
+  .link { color:var(--primary); font-weight:700; text-decoration:underline; text-underline-offset:3px; }
+  .credit { margin:.5rem 0 0; color:#333; }
+  .credit::before { content:"✓ "; color:var(--primary); font-weight:700; }
+  .divider { height:1px; background:var(--line); margin:0 1rem; }
+
+  .gap { height:3.3rem; position:relative; }
+  .gap .hint { position:absolute; inset:0; display:flex; align-items:center; justify-content:flex-start; padding-left:.6rem; color:#b42318; font-size:.75rem; font-weight:700; }
+  .footer { position:relative; background:var(--surface); color:var(--footer); padding:1.2rem 1rem 1.4rem; text-align:center; }
+  .footer .arch { position:absolute; top:-2.4rem; left:50%; width:4.8rem; height:2.45rem; transform:translateX(-50%); border-radius:2.4rem 2.4rem 0 0; background:var(--surface); }
+  .birdmark { display:block; width:1.9rem; height:1.9rem; background:var(--primary); -webkit-mask:var(--bird) center/contain no-repeat; mask:var(--bird) center/contain no-repeat; }
+  .footer .arch .birdmark { position:absolute; left:50%; top:.45rem; transform:translateX(-50%); }
+  .flinks { display:flex; flex-wrap:wrap; justify-content:center; gap:.4rem 1rem; margin-bottom:.6rem; }
+  .flinks span { color:var(--primary); }
+  .footer p { margin:.3rem 0; }
+
+  /* B: gray band runs straight into the footer; a thin line with the bird in a white coin. */
+  .seam { position:relative; height:1px; background:var(--line); margin:0 1rem; }
+  .seam .coin { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:3.2rem; height:3.2rem; border-radius:50%; background:#fff; border:1px solid var(--line); display:flex; align-items:center; justify-content:center; }
+  .footer.after-seam { padding-top:2.4rem; }
+
+  .pages { max-width:1600px; margin:24px auto 0; background:#fff; border-radius:14px; padding:14px 18px; }
+  .pages h2 { font-size:1.1rem; margin:0 0 .4rem; }
+  .pages ul { margin:0; padding-left:1.2rem; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>頁尾上方的白色空隙</h1>
+  <p>這條白色是小鳥拱門上方預留的空間（5.5rem）。最後一條帶子是灰色時，就變成「灰－白－灰」三明治，看起來像漏塗。</p>
+  <p>下面是首頁未登入時的頁面底部，縮小比例畫的。</p>
+</div>
+
+<div class="row">
+  <section class="opt">
+    <h2><span class="pick now">現況</span>灰－白－灰</h2>
+    <p>灰色「加到手機主畫面」帶子、白色空隙、灰色頁尾。中間的白色和上下都接不起來。</p>
+    <div class="page">
+      <div class="band white"><div class="doors"><div class="door">我自己</div><div class="door">幫家人</div></div></div>
+      <div class="band gray"><span class="link">加到手機主畫面</span><p class="credit">內容由台灣執業聽力師設計與審定。</p></div>
+      <div class="gap white"><span class="hint">← 這塊</span></div>
+      <div class="footer"><div class="arch"><span class="birdmark"></span></div>
+        <div class="flinks"><span>家人專區</span><span>關於聽伴</span><span>意見回饋</span><span>隱私權說明</span></div>
+        <p>結果僅供參考，不能取代聽力檢查與醫師診斷。</p><p>聯絡我們：<span class="link">hearwellweb@gmail.com</span></p></div>
+    </div>
+  </section>
+
+  <section class="opt">
+    <h2><span class="pick">A</span>最後一條帶子改白底</h2>
+    <p><span class="rec">建議。</span>白底一路接到頁尾，灰色頁尾和小鳥拱門從底下升起，跟其他頁面收尾一樣。和上面的白色區用一條細線分開。代價：受影響的每一頁都要把最後一條帶子改成白色，頁面上灰白交錯的節奏會變。</p>
+    <div class="page">
+      <div class="band white"><div class="doors"><div class="door">我自己</div><div class="door">幫家人</div></div></div>
+      <div class="divider"></div>
+      <div class="band white"><span class="link">加到手機主畫面</span><p class="credit">內容由台灣執業聽力師設計與審定。</p></div>
+      <div class="gap white"></div>
+      <div class="footer"><div class="arch"><span class="birdmark"></span></div>
+        <div class="flinks"><span>家人專區</span><span>關於聽伴</span><span>意見回饋</span><span>隱私權說明</span></div>
+        <p>結果僅供參考，不能取代聽力檢查與醫師診斷。</p><p>聯絡我們：<span class="link">hearwellweb@gmail.com</span></p></div>
+    </div>
+  </section>
+
+  <section class="opt">
+    <h2><span class="pick">B</span>灰帶直接接頁尾，小鳥放在分隔線上</h2>
+    <p>拿掉白色空隙，灰帶和頁尾連成一片；中間一條細線，小鳥放在線上的白色圓章裡。代價：頁尾的樣子會變（拱門換成圓章），而且只在「最後一條是灰色」的頁面這樣顯示，其他頁面維持拱門，兩種頁尾並存。</p>
+    <div class="page">
+      <div class="band white"><div class="doors"><div class="door">我自己</div><div class="door">幫家人</div></div></div>
+      <div class="band gray"><span class="link">加到手機主畫面</span><p class="credit">內容由台灣執業聽力師設計與審定。</p></div>
+      <div class="gray" style="padding:1.2rem 0"><div class="seam"><span class="coin"><span class="birdmark"></span></span></div></div>
+      <div class="footer after-seam" style="padding-top:1.4rem">
+        <div class="flinks"><span>家人專區</span><span>關於聽伴</span><span>意見回饋</span><span>隱私權說明</span></div>
+        <p>結果僅供參考，不能取代聽力檢查與醫師診斷。</p><p>聯絡我們：<span class="link">hearwellweb@gmail.com</span></p></div>
+    </div>
+  </section>
+</div>
+
+<div class="pages">
+  <h2>同樣以灰色帶子收尾的頁面（一起改）</h2>
+  <ul>
+    <li>首頁（登入、未登入兩種）</li>
+    <li>了解頁（learn）</li>
+    <li>聽損模擬（simulator）</li>
+    <li>聽力圖詳細頁（audiogram_detail）、言語香蕉圖（audiogram_speech_banana）</li>
+    <li>問答小助手首頁（qa/home）</li>
+  </ul>
+</div>
+</body>
+</html>
