@@ -77,6 +77,7 @@ PARTS = {
 }
 # Recharts and the audiogram draw with JavaScript after load; wait out their animations.
 SETTLE_MS = 1600
+CHARTS = "#trend-chart, #audiogram-chart, #audiogram-app"
 
 
 class Shot:
@@ -323,6 +324,20 @@ class Screenshots(StaticLiveServerTestCase):
         page = context.new_page()
         page.clock.set_fixed_time(NOW)
         page.emulate_media(media=shot.media)
+        # The header's 登入 and 離開 blur what is behind them (backdrop-filter), and Chromium drew
+        # their edges a few pixels apart from one browser launch to the next. The site's own
+        # reduced-transparency look (white, no blur) draws the same every time. Playwright has no
+        # option for it, so set it through Chromium, keeping the media type and reduced motion.
+        context.new_cdp_session(page).send(
+            "Emulation.setEmulatedMedia",
+            {
+                "media": shot.media,
+                "features": [
+                    {"name": "prefers-reduced-transparency", "value": "reduce"},
+                    {"name": "prefers-reduced-motion", "value": "reduce"},
+                ],
+            },
+        )
         page.goto(f"{self.live_server_url}{shot.url}")
         # Wait for what React draws, not networkidle (Playwright discourages it; it once never
         # came in CI): the trend chart's API answer, the answer page's questions, the audiograms.
@@ -334,7 +349,7 @@ class Screenshots(StaticLiveServerTestCase):
                 if page.locator(mount).count():
                     expect(page.locator(f"{mount} {drawn}").first).to_be_attached()
         page.evaluate("document.fonts.ready")
-        if page.locator("#trend-chart, #audiogram-chart, #audiogram-app").count():
+        if page.locator(CHARTS).count():
             page.wait_for_timeout(SETTLE_MS)
         return context, page
 
@@ -349,6 +364,17 @@ class Screenshots(StaticLiveServerTestCase):
     def capture(self, page, path, locator=None):
         options = {"path": self.out / path, "animations": "disabled", "caret": "hide"}
         if locator is None:
+            # A full-page screenshot stretches the viewport to the page's height, which redraws
+            # the charts; caught mid-redraw, the trend chart's band names were sometimes missing.
+            # Stretch it first (twice at most: a page may grow with a taller viewport) and let the
+            # charts settle.
+            for _ in range(2):
+                height = page.evaluate("document.documentElement.scrollHeight")
+                if height == page.viewport_size["height"]:
+                    break
+                page.set_viewport_size({"width": page.viewport_size["width"], "height": height})
+            if page.locator(CHARTS).count():
+                page.wait_for_timeout(SETTLE_MS)
             page.screenshot(full_page=True, **options)
         else:
             locator.screenshot(**options)
