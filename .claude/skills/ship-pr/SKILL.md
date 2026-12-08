@@ -30,6 +30,7 @@ disable-model-invocation: true
 - `python manage.py test --settings=config.test_settings --parallel`
 - 改到 `frontend/`：`npm test --prefix frontend`
 - 改到模板、`frontend/` 或樣式：先 `npm run build --prefix frontend`，再跑整套 e2e（一次只跑一組，見 `AGENTS.md` 已知陷阱）
+- 改到模板、`frontend/` 或樣式：再跑 `py313/bin/python scripts/visual_diff.py`（跟 e2e 錯開，不要同時跑），自己看過對照頁 `e2e-artifacts/visual-diff/branch-diff/gallery.html`；範圍外的畫面變了（特別是導覽列、頁尾）先查清楚
 
 有失敗就照 `AGENTS.md`「遇到 bug」處理，修好重跑。
 
@@ -55,7 +56,7 @@ disable-model-invocation: true
 不用另外問本人，照 `AGENTS.md` Git 規則判斷能不能合：
 
 - 只改 `docs/`、`*.md`、`scripts/`、`.claude/`、`e2e/`、`screening/tests/`：CI 綠就合併。
-- 其他分支要等本人說「驗收通過」（`AGENTS.md` 第 5 步）；還沒說就停在這裡，回報「等驗收」和要看的網址、位置。
+- 其他分支要等本人說「驗收通過」（`AGENTS.md` 第 5 步）；還沒說就停在這裡，回報「等驗收」、要看的網址和位置，以及截圖對照頁的路徑。
 - 合併前再 `git fetch origin`：CI 跑完之後 `main` 又進了別的 PR，就先併進最新 `main`、推送、回第 5 步。兩個各自綠燈的 PR 合在一起可能變紅（#839、#840）。
 - `gh pr merge <編號> --merge --repo ...`（repo 不允許 GitHub auto-merge）。CSS 大小由 hook 在合併前自動檢查。
 
