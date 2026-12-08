@@ -28,13 +28,14 @@ Claude Code 與 Codex 共用這份指引（Claude Code 經 `CLAUDE.md` 匯入）
 | 4 實作 | `/mattpocock-skills:implement` ★（一張或少數幾張）或 `/mattpocock-skills:implement-spec` ★（整份規格、平行） | TDD；全部完成後跑 `/code-review` 自審 |
 | 4b 交叉審查 | `/code-review`（實作的代理在背景叫另外兩個代理跑） | 碰到計分、門檻、動資料的 migration、權限時必做，見下方 |
 | 5 驗收 | — | 貼出測試結果、逐條對驗收條件打勾，等我實際操作確認；驗收結果寫進 `docs/verification/`，跟程式放在同一個 PR |
-| 6 PR | `/pr` | 寫 PR 說明（摘要、證據、合併風險）；我驗收通過才合併，不在合併後另開 PR 補記驗收 |
+| 6 PR | `/pr`、`/ship-pr` | 寫 PR 說明（摘要、證據、合併風險）；`/ship-pr` 從推送一路走到部署，合併前照樣問我；我驗收通過才合併，不在合併後另開 PR 補記驗收 |
 | 7 收尾 | — | 更新 `docs/roadmap.md` 和 `docs/interview/`（見下方） |
 | 8 復盤 | `/mattpocock-skills:retro` ★ | 每個母規格結案後跑一次；其他時候我輸入才做 |
 
 - ★：只能由我在輸入框打完整指令才會啟動，代理叫不動；做到那一步就請我輸入。
 - 小改動（改字、改樣式）可以跳過 1–3 和 4b，直接說清楚要改什麼，再走 4–7。
 - 涉及畫面或計算的需求，先用一兩句話複述你理解的內容；畫面有多種做法時，先做比較頁讓我選。
+- 請我驗收畫面前，先從改動所在的資料夾開 8001 預覽（在 worktree 改就在 worktree 開，先重建前端），自己截桌機和手機寬度的圖、對照 `DESIGN.md`，確認看得到改動才請我看。請我看時給確切網址，並說改動在頁面哪一段（例如「結果頁捲到最下面、頁尾上方」）。曾多次因為預覽開在別的資料夾或埠，我看不到改動。
 - 我說「交棒」或收到「[額度提醒]」時，照 `docs/agents/handoff.md` 寫交接檔、開 Gemini 新對話接手。
 
 ### 交叉審查（合併前）
@@ -86,7 +87,7 @@ Claude Code 與 Codex 共用這份指引（Claude Code 經 `CLAUDE.md` 匯入）
 2. **不擅自動我的資料**：不刪除、不覆寫、不批次修改真實資料（資料庫、資料檔、匯出檔）。需要時先說明影響，等我同意。
 3. **不碰我的服務**：不自己啟動、重啟或停掉我電腦上的伺服器和資料庫。例外：Claude Desktop 預覽用的開發伺服器（`.claude/launch.json`，埠 8001）可以自己啟動和停止；資料庫還是由我來開。
 4. **試驗要先講**：探索用的修改先說「這是試驗」，結束後主動還原。
-5. **垃圾不進版控**：虛擬環境、`node_modules`、`.env`、`.claude`（`settings.json`、`hooks/`、`launch.json` 除外，要進版控）、log、暫存檔一律不加。
+5. **垃圾不進版控**：虛擬環境、`node_modules`、`.env`、`.claude`（`settings.json`、`hooks/`、`skills/`、`launch.json` 除外，要進版控）、log、暫存檔一律不加。
 6. 程式碼規範見 `CODING_STANDARDS.md`，實作和審查都要遵守。
 
 ## 專案概要
@@ -145,6 +146,7 @@ Claude Code 與 Codex 共用這份指引（Claude Code 經 `CLAUDE.md` 匯入）
 - 同一台電腦一次只跑一組完整 e2e：平行實作時，子代理只跑自己改到的 e2e 測試類別，整套由協調者在推送前跑一次。#741 多個代理同時跑整套，因此逾時、卡在刪測試資料庫的提示；e2e 跑的時候也不要重建前端。
 - `Sum` 沒有 `default=0` 時，沒資料會回 `None` 而不是 0（踩過三次）。
 - worktree 裡沒有 `py313/` 和 `frontend/node_modules`：Ruff hook 會自動改用主資料夾的；自己跑測試或 Ruff 時，用主資料夾的 `py313/bin/python`；要建置前端就用捷徑連到主資料夾的 `node_modules`（`.gitignore` 已忽略）。測試資料庫會自動改名成 `test_<資料庫>_<worktree 名稱>`，可以跟主資料夾同時跑。
+- Mac 沒有 `timeout` 指令：要限時就用工具本身的逾時設定（Bash 工具的 timeout、Python `subprocess.run(timeout=...)`）。
 - Shell 是 zsh：批次操作（一次建好幾張 issue、設依賴、改多個檔）寫成 Python（`subprocess`）。zsh 陣列從 1 開始編號、`status` 是唯讀保留變數；#120 拆票時因此 7 張的標題全部錯一位、第 1 張沒建成。批次建完後逐張核對標題、內文與「被擋住」關係。
 - `views`、`models` 拆成 package 後，mock 要指到實際用到它的小檔（例如 `screening.views.home.render`、`screening.models.accounts.CONSENT_VERSION`），不是 `screening.views` 或 `screening.models`：指錯會找不到名字，或換掉了沒人讀的那份、測試照舊跑原值。同一個值有兩處在讀時兩邊都要換：`CONSENT_VERSION` 由 User 讀 `models.accounts` 那份、由 view 讀 `screening.models` 那份。
 - 要看指令成功與否時，輸出先寫進檔案、再用 `rc=$?` 取結束碼：`指令 | tail` 拿到的是 `tail` 的結束碼，失敗會被蓋掉（#131 的截圖基準因此看似成功、其實中途停了）。
