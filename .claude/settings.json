@@ -75,7 +75,7 @@
           },
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/push-css-check.py",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/css-size-check.py",
             "timeout": 180
           }
         ]

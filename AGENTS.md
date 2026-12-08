@@ -75,7 +75,7 @@ Claude Code 與 Codex 共用這份指引（Claude Code 經 `CLAUDE.md` 匯入）
 1. **Git**
    - 不直接改 `main`，一律在分支上工作。
    - 開工先 `git fetch`，確認要做的事還沒合併進 `origin/main`；新工作從最新的 `origin/main` 開分支，不接著改已合併或落後的分支（常有好幾個 session 平行，曾在已合併的 worktree 上改完才發現要重做）。Claude Code 開 session 時 hook 會列出分支落後幾個 commit。
-   - 分支改到 `frontend/`、`.html` 或 `.css` 時，推送前跑 `npm test --prefix frontend -- src/bundle.test.js -t "site's CSS"`，確認 CSS 沒超過上限（Tailwind 依模板的 class 產生 CSS，改模板也會變大）。Claude Code 的 hook 會自動跑，超過就擋下推送。
+   - 分支改到 `frontend/`、`.html` 或 `.css` 時，推送和合併 PR 前，先把分支併進最新的 `origin/main`，再跑 `npm test --prefix frontend -- src/bundle.test.js -t "site's CSS"`，確認 CSS 沒超過上限（Tailwind 依模板的 class 產生 CSS，改模板也會變大；#839、#840 各自沒超過，合起來才超過）。Claude Code 的 hook 會自動跑，超過就擋下。
    - 功能分支（和 `/implement-spec` 的子分支）上可以自己 commit、合併子分支，Conventional Commits 格式。
    - **push、開 PR、合併回 `main` 都要先問我。** `/implement-spec` 要開 draft PR 時也一樣。
    - 例外：分支只改 `docs/`、`GLOSSARY.md` 時，commit 完跑 `python3 scripts/ship_docs.py "<PR 標題>" <PR 內文檔>`，問我一次就好（Claude Code 是權限視窗按允許，Codex 在對話裡問）。腳本會確認沒動到別的檔，再 push、開 PR、等 CI 全綠後合併；CI 要跑幾分鐘，放背景跑。合併後照樣看 `main` 的 CI。
@@ -153,7 +153,7 @@ Claude Code 與 Codex 共用這份指引（Claude Code 經 `CLAUDE.md` 匯入）
 - `GLOSSARY.md` — 專案用語（由 `/grill-with-docs` 維護）。
 - `CODING_STANDARDS.md` — 程式碼規範，`/code-review` 依此審查；能自動抓的規則在 `screening/tests/test_standards.py`。
 - `docs/adr/` — 2026-10-18 之後的決策紀錄（ADR，一個決策一個檔）。
-- `.claude/settings.json` — Claude Code 的權限清單（push／開 PR 要問、force push 與啟動伺服器禁止）和 hooks（開 session 時列出分支落後 `origin/main` 幾個 commit、改完 `.py` 自動跑 Ruff、在 `main` 上 commit 要確認、推送前檢查 CSS 大小、等回覆時跳通知）。
+- `.claude/settings.json` — Claude Code 的權限清單（push／開 PR 要問、force push 與啟動伺服器禁止）和 hooks（開 session 時列出分支落後 `origin/main` 幾個 commit、改完 `.py` 自動跑 Ruff、在 `main` 上 commit 要確認、推送和合併 PR 前檢查 CSS 大小、等回覆時跳通知）。
 - `.codex/hooks.json` — Codex 的 hook（改完 `.py` 自動跑 Ruff，和 Claude Code 共用同一支腳本）。
 - `docs/agents/` — Matt skills 的設定（issue tracker、標籤、文件位置）。
 - `docs/roadmap.md` — 各 Phase 的待辦與目前進度。
