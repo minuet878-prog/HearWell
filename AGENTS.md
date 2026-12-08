@@ -14,6 +14,7 @@ Claude Code 與 Codex 共用這份指引（Claude Code 經 `CLAUDE.md` 匯入）
 - 遇到技術名詞，先用一句話解釋再繼續。
 - 派出去的 subagent 也要用繁體中文回報（規則不會自動傳給它們，要寫進交辦指示）。
 - 需要我做決定時，列出選項、代價和你的建議。
+- 回報進度講清楚停在哪一步：已 commit、已推送、已開 PR、CI 綠、已合併、已部署。
 - 超過一個畫面的內容寫成檔案（或 GitHub issue），對話裡只放三到五行摘要和路徑。
 
 ## 工作流程（Matt Pocock skills）
@@ -60,6 +61,7 @@ Claude Code 與 Codex 共用這份指引（Claude Code 經 `CLAUDE.md` 匯入）
 
 ### 遇到 bug
 不准猜、不准「改改看」。先找出根本原因並告訴我，確認後才修，修在源頭，同一個原因造成的其他地方一併檢查。
+測試失敗時，先在分支的起點（`git merge-base HEAD origin/main`）跑同一組，確認是不是本來就壞，再判斷是不是這次改壞的。
 
 ## 寫程式原則
 
@@ -140,6 +142,7 @@ Claude Code 與 Codex 共用這份指引（Claude Code 經 `CLAUDE.md` 匯入）
 - `scripts/deploy.sh` 每次部署都會 `loaddata`（HHIE-S、IOI-HA），直接照 fixture 寫進資料庫：fixture 裡已上線的題目不能改，要改就新增一個問卷定義（新 code）。
 - 門檻（問卷定義的 `thresholds`）第一次要改之前，先做規則版本號，不要直接改數字，否則歷史分級會被回溯改寫。
 - Django shell 是 autocommit，沒有 rollback。
+- 同一台電腦一次只跑一組完整 e2e：平行實作時，子代理只跑自己改到的 e2e 測試類別，整套由協調者在推送前跑一次。#741 多個代理同時跑整套，因此逾時、卡在刪測試資料庫的提示；e2e 跑的時候也不要重建前端。
 - `Sum` 沒有 `default=0` 時，沒資料會回 `None` 而不是 0（踩過三次）。
 - worktree 裡沒有 `py313/` 和 `frontend/node_modules`：Ruff hook 會自動改用主資料夾的；自己跑測試或 Ruff 時，用主資料夾的 `py313/bin/python`；要建置前端就用捷徑連到主資料夾的 `node_modules`（`.gitignore` 已忽略）。測試資料庫會自動改名成 `test_<資料庫>_<worktree 名稱>`，可以跟主資料夾同時跑。
 - Shell 是 zsh：批次操作（一次建好幾張 issue、設依賴、改多個檔）寫成 Python（`subprocess`）。zsh 陣列從 1 開始編號、`status` 是唯讀保留變數；#120 拆票時因此 7 張的標題全部錯一位、第 1 張沒建成。批次建完後逐張核對標題、內文與「被擋住」關係。
