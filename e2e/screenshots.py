@@ -68,7 +68,11 @@ PARTS = {
     ),
     "my-hearing-ioi-ha": (("ioi-ha-chart", ".ioi-columns"),),
     "audiograms": (("degree-badge", ".level-badge"),),
-    "audiogram-detail": (("audiogram", ".audiogram-plot svg"), ("degree-badge", ".level-badge")),
+    # #465 drew each ear's degree as a coloured block in place of a badge.
+    "audiogram-detail": (
+        ("audiogram", ".audiogram-plot svg"),
+        ("ear-block", ".audiogram-ear-block"),
+    ),
     "audiogram-compare": (("audiogram", ".audiogram-plot svg"),),
 }
 # Recharts and the audiogram draw with JavaScript after load; wait out their animations.
@@ -380,7 +384,9 @@ class Screenshots(StaticLiveServerTestCase):
                                 taken += 1
                     if parts and shot.media == "screen":
                         for part, selector in PARTS.get(shot.name, ()):
-                            found = page.locator(selector)
+                            # Only what shows: 我的紀錄 folds older records (and their badges)
+                            # under 看以前的 N 筆, so they cannot be cropped.
+                            found = page.locator(selector).visible
                             # Seen first, so a renamed part cannot drop out of both captures.
                             expect(found.first).to_be_visible()
                             for index in range(found.count()):
