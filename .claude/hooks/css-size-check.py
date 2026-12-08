@@ -32,11 +32,22 @@ PUSH_VALUE_FLAGS = {"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
 
 
 def args_after(match):
+    """指令的參數，不含導向（2>&1、> 檔案）和背景執行的 &：它們不是 git 或 gh 的參數。"""
     rest = re.split(r"&&|\|\||[;|\n]", command[match.end() :])[0]
     try:
-        return shlex.split(rest)
+        tokens = shlex.split(rest)
     except ValueError:
-        return rest.split()
+        tokens = rest.split()
+    args, target = [], False
+    for token in tokens:
+        if target:
+            target = False
+        elif re.match(r"\d*[<>]", token):
+            # 只有符號（> 檔案、2> 檔案）時，下一個字是導向的目標
+            target = re.fullmatch(r"\d*(>>?|<)", token) is not None
+        elif token != "&":
+            args.append(token)
+    return args
 
 
 cwd = data.get("cwd", ".")

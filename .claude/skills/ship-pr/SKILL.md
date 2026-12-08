@@ -11,6 +11,11 @@ disable-model-invocation: true
 
 `gh` 指令一律帶 `--repo minuet878-prog/HearWell`（cwd 可能是之後會刪掉的 worktree）。
 
+等 CI 依環境分兩種（第 5、7 步）：
+
+- **終端機的 Claude Code（CLI）**：指令放背景跑到結束，等完成通知。
+- **Claude 桌面 app**（有 `mcp__ccd_pr__*` 工具）：app 不讓代理自己反覆查 CI，背景等也不行。只查一次；還沒跑完就停下，回報停在哪一步、請本人 CI 跑完時說一聲，本人說了再查一次。
+
 ## 1. 起點
 
 - 目前在功能分支，不是 `main`；`git status` 乾淨、`git diff --cached` 是空的（本人可能自己 `git add` 過）。
@@ -47,7 +52,9 @@ disable-model-invocation: true
 
 ## 5. 等 CI
 
-`gh pr checks <編號> --watch --repo ...` 放背景跑，等通知，不輪詢。紅燈就找出根本原因、修好、推送，再等一輪。
+- CLI：`gh pr checks <編號> --watch --repo ...` 放背景跑。
+- 桌面 app：`mcp__ccd_pr__get_status` 讀 PR 的 CI；用 `mcp__ccd_pr__set_monitor` 開 Auto-fix，CI 失敗、衝突、審查留言時 app 會叫醒你，綠燈不會。
+- 紅燈就找出根本原因、修好、推送，再等一輪。
 
 完成條件：PR 上所有 check 都是綠的。
 
@@ -64,7 +71,7 @@ disable-model-invocation: true
 
 ## 7. 合併後
 
-- 看 `main` 上這個合併 commit 的 CI（`gh run list --branch main --repo ...`），放背景等到結束；PR 綠不代表 `main` 綠。
+- 看 `main` 上這個合併 commit 的 CI（`gh run list --commit <合併 commit> --repo ...`）；PR 綠不代表 `main` 綠。CLI 放背景等到結束，桌面 app 只查一次（見開頭）。
 - CI 綠後看 deploy workflow 也成功，再 `curl -sI https://tingpal.tw` 確認回 200。
 - `Closes` 的每張票逐張確認是 CLOSED。
 
