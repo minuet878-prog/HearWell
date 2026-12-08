@@ -26,7 +26,8 @@ if not push and not merge:
 # gh pr merge 帶值的旗標：跳過旗標和它的值，剩下的第一個才是 PR（編號、網址或分支）
 GH_VALUE_FLAGS = {"-t", "--subject", "-b", "--body", "-F", "--body-file", "-R", "--repo"}
 GH_VALUE_FLAGS |= {"-A", "--author-email", "--match-head-commit"}
-# git push 帶值的旗標；--repo 寫了遠端，剩下的位置參數就全是 refspec
+# git push 帶值的旗標。第一個位置參數一律是遠端
+# （--repo 和位置參數同時出現時，以位置參數為準，見 git help push）
 PUSH_VALUE_FLAGS = {"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
 
 
@@ -68,7 +69,7 @@ def deny(reason):
 
 def pushed_heads(args):
     """git push 的 refspec 來源；沒寫 refspec 就是 HEAD，「:分支」是刪除，不用檢查。"""
-    positional, skip, remote_in_flag = [], False, False
+    positional, skip = [], False
     for arg in args:
         if skip:
             skip = False
@@ -76,12 +77,9 @@ def pushed_heads(args):
             return []
         elif arg in PUSH_VALUE_FLAGS:
             skip = True
-            remote_in_flag |= arg == "--repo"
-        elif arg.startswith("--repo="):
-            remote_in_flag = True
         elif not arg.startswith("-"):
             positional.append(arg)
-    refspecs = positional if remote_in_flag else positional[1:]
+    refspecs = positional[1:]
     if not refspecs:
         return ["HEAD"]
     return [r.lstrip("+").split(":")[0] or "HEAD" for r in refspecs if not r.startswith(":")]
