@@ -1,6 +1,6 @@
 ---
 name: ship-pr
-description: 把做完的分支送上線：檢查、推送、開 PR、等 CI、問過本人才合併、看 main 的 CI 和部署、收尾。
+description: 把做完的分支送上線：檢查、推送、開 PR、等 CI、自動合併（要驗收的等本人說通過）、看 main 的 CI 和部署、收尾。
 disable-model-invocation: true
 ---
 
@@ -52,9 +52,12 @@ disable-model-invocation: true
 
 ## 6. 合併
 
-- 問本人：「#N 驗收通過了嗎？可以合併嗎？」等明確的「可以」才合併；不開 auto-merge。
+不用另外問本人，照 `AGENTS.md` Git 規則判斷能不能合：
+
+- 只改 `docs/`、`*.md`、`scripts/`、`.claude/`、`e2e/`、`screening/tests/`：CI 綠就合併。
+- 其他分支要等本人說「驗收通過」（`AGENTS.md` 第 5 步）；還沒說就停在這裡，回報「等驗收」和要看的網址、位置。
 - 合併前再 `git fetch origin`：CI 跑完之後 `main` 又進了別的 PR，就先併進最新 `main`、推送、回第 5 步。兩個各自綠燈的 PR 合在一起可能變紅（#839、#840）。
-- `gh pr merge <編號> --merge --repo ...`。CSS 大小由 hook 在合併前自動檢查。
+- `gh pr merge <編號> --merge --repo ...`（repo 不允許 GitHub auto-merge）。CSS 大小由 hook 在合併前自動檢查。
 
 完成條件：PR 狀態是 MERGED。
 
