@@ -8,7 +8,7 @@
 - Codex 會把標準輸入接在交辦後面，標準輸入沒關就一直等，所以接 /dev/null。
 - agy 在背景模式不能跳出權限詢問，不在允許清單的讀檔和指令一律被拒，
   所以每次產生一份只准讀檔、只准唯讀指令的設定檔（只在這次有效）。
-  清單比對的是整行指令，交辦後面會加一句「一次只跑一個指令」。
+  清單比對的是整行指令，交辦後面會列出可用的指令、要求一次只跑一個。
 """
 
 import json
@@ -46,13 +46,17 @@ READ_ONLY_COMMANDS = [
     "grep",
     "rg",
 ]
-ONE_COMMAND = "\nRun one shell command per tool call; do not chain commands with && or ;.\n"
+# 交辦後面加上可用的指令：agy 跑到清單外的指令會被拒，而且常常整次沒有輸出
+SHELL_RULES = (
+    "\nShell commands available: " + ", ".join(READ_ONLY_COMMANDS) + ". Read files with your file"
+    " tools. Run one shell command per tool call, without && or ;.\n"
+)
 
 if len(sys.argv) not in (4, 5):
     sys.exit(__doc__)
 folder, brief_file, out = (pathlib.Path(arg).resolve() for arg in sys.argv[1:4])
 tag = sys.argv[4] if len(sys.argv) == 5 else "review"
-brief = brief_file.read_text() + ONE_COMMAND
+brief = brief_file.read_text() + SHELL_RULES
 out.mkdir(parents=True, exist_ok=True)
 
 settings = out / f"{tag}-agy-settings.json"
@@ -104,12 +108,16 @@ with ThreadPoolExecutor() as pool:
     codes = dict(zip(reviewers, pool.map(review, reviewers), strict=True))
 changed = snapshot() != before
 
+failed = False
 for name, code in codes.items():
     report = out / f"{tag}-{name}.md"
     size = report.stat().st_size if report.exists() else 0
     print(f"{name}: 結束碼 {code}，結果檔 {report}（{size} bytes）")
+    if code or not size:
+        failed = True
+        print(f"  {name} 沒有產出結果，原因看 {out / f'{tag}-{name}.log'}")
 if changed:
     print(
         "注意：審查前後工作區或分支不同，審查代理可能改了東西（同時有人在這個資料夾工作也會這樣）。"
     )
-sys.exit(1 if changed or any(codes.values()) else 0)
+sys.exit(1 if changed or failed else 0)

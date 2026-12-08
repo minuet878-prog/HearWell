@@ -21,7 +21,7 @@ python3 scripts/cross_review.py <資料夾> <暫存資料夾>/brief.txt <暫存�
 - 結果在 `<暫存資料夾>/review-codex.md`、`review-gemini.md`（複核時前綴改成 `recheck`，避免蓋掉第一輪）。腳本最後會印出兩邊的結束碼與結果檔大小；審查前後 `git status` 不同時會提醒。
 - 腳本處理掉兩個背景模式會卡住的地方（2026-12-02 #794 踩過）：
   - Codex 會把標準輸入接在交辦後面，標準輸入沒關就一直等：腳本接 `/dev/null`。
-  - agy 不能在背景跳出權限詢問，不在允許清單的讀檔和指令一律拒絕：腳本每次產生一份只准讀資料夾、技能目錄、只准唯讀指令（`git diff`、`git log`、`cat`……）的設定檔，用 `--settings` 只在這次生效，並在交辦後面加「一次只跑一個指令、不用 `&&` 串接」，因為允許清單比對的是整行指令。
+  - agy 不能在背景跳出權限詢問，不在允許清單的讀檔和指令一律拒絕：腳本每次產生一份只准讀資料夾、技能目錄、只准唯讀指令（`git diff`、`git log`、`cat`……）的設定檔，用 `--settings` 只在這次生效，並在交辦後面列出可用的指令、要求一次只跑一個（允許清單比對整行指令；agy 跑到清單外的指令常常整次沒有輸出）。結果檔是空的也算失敗。
 - 腳本先找 PATH 上的 `codex`，找不到才用 ChatGPT.app 裡附的那支；`-s read-only` 是唯讀沙箱；agy 用 `--mode plan`，只規劃、不改檔。
 - Claude Code 當審查者（還沒試過）：`cd <資料夾> && claude -p --permission-mode plan "<交辦>" < /dev/null > <暫存資料夾>/review-claude.md`。
 
