@@ -14,26 +14,28 @@ Claude Code 與 Codex 共用這份指引（Claude Code 經 `CLAUDE.md` 匯入）
 - 遇到技術名詞，先用一句話解釋再繼續。
 - 派出去的 subagent 也要用繁體中文回報（規則不會自動傳給它們，要寫進交辦指示）。
 - 需要我做決定時，列出選項、代價和你的建議。
+- 回報進度講清楚停在哪一步：已 commit、已推送、已開 PR、CI 綠、已合併、已部署。
 - 超過一個畫面的內容寫成檔案（或 GitHub issue），對話裡只放三到五行摘要和路徑。
 
 ## 工作流程（Matt Pocock skills）
 
 | 步驟 | 指令 | 說明 |
 |---|---|---|
-| 0 開工 | — | 讀 `docs/roadmap.md` 和 `gh issue list`，三行以內報告：做到哪、還欠什麼、這次打算做什麼 |
+| 0 開工 | — | 讀 `docs/roadmap.md` 和 `gh issue list`，三行以內報告：做到哪、還欠什麼、這次打算做什麼；動手前照下方 Git 規則確認分支是新的 |
 | 1 拷問需求 | `/mattpocock-skills:grill-with-docs` ★ | 一次問一題直到沒有模糊處，給我全部的選擇/建議/代價並順手更新 `GLOSSARY.md` 和 `docs/adr/` |
 | 2 寫規格 | `/mattpocock-skills:to-spec` ★ | 寫成 GitHub issue，驗收條件用 Given / When / Then |
 | 3 拆票 | `/mattpocock-skills:to-tickets` ★ | 拆成 tracer-bullet tickets，標明誰擋住誰 |
 | 4 實作 | `/mattpocock-skills:implement` ★（一張或少數幾張）或 `/mattpocock-skills:implement-spec` ★（整份規格、平行） | TDD；全部完成後跑 `/code-review` 自審 |
 | 4b 交叉審查 | `/code-review`（實作的代理在背景叫另外兩個代理跑） | 碰到計分、門檻、動資料的 migration、權限時必做，見下方 |
 | 5 驗收 | — | 貼出測試結果、逐條對驗收條件打勾，等我實際操作確認；驗收結果寫進 `docs/verification/`，跟程式放在同一個 PR |
-| 6 PR | `/pr` | 寫 PR 說明（摘要、證據、合併風險）；我驗收通過才合併，不在合併後另開 PR 補記驗收 |
+| 6 PR | `/pr`、`/ship-pr` | 寫 PR 說明（摘要、證據、合併風險）；`/ship-pr` 從推送一路走到部署，合併照下方 Git 規則；要驗收的分支等我驗收通過才合併，不在合併後另開 PR 補記驗收 |
 | 7 收尾 | — | 更新 `docs/roadmap.md` 和 `docs/interview/`（見下方） |
 | 8 復盤 | `/mattpocock-skills:retro` ★ | 每個母規格結案後跑一次；其他時候我輸入才做 |
 
 - ★：只能由我在輸入框打完整指令才會啟動，代理叫不動；做到那一步就請我輸入。
 - 小改動（改字、改樣式）可以跳過 1–3 和 4b，直接說清楚要改什麼，再走 4–7。
 - 涉及畫面或計算的需求，先用一兩句話複述你理解的內容；畫面有多種做法時，先做比較頁讓我選。
+- 請我驗收畫面前，先從改動所在的資料夾開 8001 預覽（在 worktree 改就在 worktree 開，先重建前端），自己截桌機和手機寬度的圖、對照 `DESIGN.md`，確認看得到改動才請我看。還要跑 `py313/bin/python scripts/visual_diff.py` 比對 main 和分支的全站截圖，自己看過對照頁；範圍外的畫面變了（特別是導覽列、頁尾）先查清楚再交。請我看時給確切網址和對照頁路徑，並說改動在頁面哪一段（例如「結果頁捲到最下面、頁尾上方」）。曾多次因為預覽開在別的資料夾或埠，我看不到改動。
 - 我說「交棒」或收到「[額度提醒]」時，照 `docs/agents/handoff.md` 寫交接檔、開 Gemini 新對話接手。
 
 ### 交叉審查（合併前）
@@ -60,6 +62,7 @@ Claude Code 與 Codex 共用這份指引（Claude Code 經 `CLAUDE.md` 匯入）
 
 ### 遇到 bug
 不准猜、不准「改改看」。先找出根本原因並告訴我，確認後才修，修在源頭，同一個原因造成的其他地方一併檢查。
+測試失敗時，先在分支的起點（`git merge-base HEAD origin/main`）跑同一組，確認是不是本來就壞，再判斷是不是這次改壞的。
 
 ## 寫程式原則
 
@@ -74,15 +77,18 @@ Claude Code 與 Codex 共用這份指引（Claude Code 經 `CLAUDE.md` 匯入）
 
 1. **Git**
    - 不直接改 `main`，一律在分支上工作。
+   - 開工先 `git fetch`，確認要做的事還沒合併進 `origin/main`；新工作從最新的 `origin/main` 開分支，不接著改已合併或落後的分支（常有好幾個 session 平行，曾在已合併的 worktree 上改完才發現要重做）。Claude Code 開 session 時 hook 會列出分支落後幾個 commit。
+   - 分支改到 `frontend/`、`.html` 或 `.css` 時，推送和合併 PR 前，先把分支併進最新的 `origin/main`，再跑 `npm test --prefix frontend -- src/bundle.test.js -t "site's CSS"`，確認 CSS 沒超過上限（Tailwind 依模板的 class 產生 CSS，改模板也會變大；#839、#840 各自沒超過，合起來才超過）。Claude Code 的 hook 會自動跑，超過就擋下。
    - 功能分支（和 `/implement-spec` 的子分支）上可以自己 commit、合併子分支，Conventional Commits 格式。
-   - **push、開 PR、合併回 `main` 都要先問我。** `/implement-spec` 要開 draft PR 時也一樣。
+   - **push、開 PR 都要先問我。** `/implement-spec` 要開 draft PR 時也一樣。
+   - 合併回 `main` 不用再問（2026-12-08 決定），CI 全綠才合併、用 `gh pr merge --merge`：只改 `docs/`、`*.md`、`scripts/`、`.claude/`、`e2e/`、`screening/tests/` 的分支 CI 綠就合併；其他分支（畫面、計分、資料、權限、`.github/` 部署設定……）等我說「驗收通過」，CI 綠就合併。repo 不允許 GitHub 的 auto-merge，由 `/ship-pr` 在背景等 CI 後自己合併。
    - 例外：分支只改 `docs/`、`GLOSSARY.md` 時，commit 完跑 `python3 scripts/ship_docs.py "<PR 標題>" <PR 內文檔>`，問我一次就好（Claude Code 是權限視窗按允許，Codex 在對話裡問）。腳本會確認沒動到別的檔，再 push、開 PR、等 CI 全綠後合併；CI 要跑幾分鐘，放背景跑。合併後照樣看 `main` 的 CI。
    - commit 作者用我的 git 設定；沒有設定時先問我。
    - 同時有別的 session 在主資料夾工作時，實作開 worktree（`.claude/worktrees/`），不在主資料夾切分支。
 2. **不擅自動我的資料**：不刪除、不覆寫、不批次修改真實資料（資料庫、資料檔、匯出檔）。需要時先說明影響，等我同意。
 3. **不碰我的服務**：不自己啟動、重啟或停掉我電腦上的伺服器和資料庫。例外：Claude Desktop 預覽用的開發伺服器（`.claude/launch.json`，埠 8001）可以自己啟動和停止；資料庫還是由我來開。
 4. **試驗要先講**：探索用的修改先說「這是試驗」，結束後主動還原。
-5. **垃圾不進版控**：虛擬環境、`node_modules`、`.env`、`.claude`（`settings.json`、`hooks/`、`launch.json` 除外，要進版控）、log、暫存檔一律不加。
+5. **垃圾不進版控**：虛擬環境、`node_modules`、`.env`、`.claude`（`settings.json`、`hooks/`、`skills/`、`launch.json` 除外，要進版控）、log、暫存檔一律不加。
 6. 程式碼規範見 `CODING_STANDARDS.md`，實作和審查都要遵守。
 
 ## 專案概要
@@ -138,8 +144,10 @@ Claude Code 與 Codex 共用這份指引（Claude Code 經 `CLAUDE.md` 匯入）
 - `scripts/deploy.sh` 每次部署都會 `loaddata`（HHIE-S、IOI-HA），直接照 fixture 寫進資料庫：fixture 裡已上線的題目不能改，要改就新增一個問卷定義（新 code）。
 - 門檻（問卷定義的 `thresholds`）第一次要改之前，先做規則版本號，不要直接改數字，否則歷史分級會被回溯改寫。
 - Django shell 是 autocommit，沒有 rollback。
+- 同一台電腦一次只跑一組完整 e2e：平行實作時，子代理只跑自己改到的 e2e 測試類別，整套由協調者在推送前跑一次。#741 多個代理同時跑整套，因此逾時、卡在刪測試資料庫的提示；e2e 跑的時候也不要重建前端。
 - `Sum` 沒有 `default=0` 時，沒資料會回 `None` 而不是 0（踩過三次）。
 - worktree 裡沒有 `py313/` 和 `frontend/node_modules`：Ruff hook 會自動改用主資料夾的；自己跑測試或 Ruff 時，用主資料夾的 `py313/bin/python`；要建置前端就用捷徑連到主資料夾的 `node_modules`（`.gitignore` 已忽略）。測試資料庫會自動改名成 `test_<資料庫>_<worktree 名稱>`，可以跟主資料夾同時跑。
+- Mac 沒有 `timeout` 指令：要限時就用工具本身的逾時設定（Bash 工具的 timeout、Python `subprocess.run(timeout=...)`）。
 - Shell 是 zsh：批次操作（一次建好幾張 issue、設依賴、改多個檔）寫成 Python（`subprocess`）。zsh 陣列從 1 開始編號、`status` 是唯讀保留變數；#120 拆票時因此 7 張的標題全部錯一位、第 1 張沒建成。批次建完後逐張核對標題、內文與「被擋住」關係。
 - `views`、`models` 拆成 package 後，mock 要指到實際用到它的小檔（例如 `screening.views.home.render`、`screening.models.accounts.CONSENT_VERSION`），不是 `screening.views` 或 `screening.models`：指錯會找不到名字，或換掉了沒人讀的那份、測試照舊跑原值。同一個值有兩處在讀時兩邊都要換：`CONSENT_VERSION` 由 User 讀 `models.accounts` 那份、由 view 讀 `screening.models` 那份。
 - 要看指令成功與否時，輸出先寫進檔案、再用 `rc=$?` 取結束碼：`指令 | tail` 拿到的是 `tail` 的結束碼，失敗會被蓋掉（#131 的截圖基準因此看似成功、其實中途停了）。
@@ -151,7 +159,7 @@ Claude Code 與 Codex 共用這份指引（Claude Code 經 `CLAUDE.md` 匯入）
 - `GLOSSARY.md` — 專案用語（由 `/grill-with-docs` 維護）。
 - `CODING_STANDARDS.md` — 程式碼規範，`/code-review` 依此審查；能自動抓的規則在 `screening/tests/test_standards.py`。
 - `docs/adr/` — 2026-10-18 之後的決策紀錄（ADR，一個決策一個檔）。
-- `.claude/settings.json` — Claude Code 的權限清單（push／開 PR 要問、force push 與啟動伺服器禁止）和 hooks（改完 `.py` 自動跑 Ruff、在 `main` 上 commit 要確認、等回覆時跳通知）。
+- `.claude/settings.json` — Claude Code 的權限清單（push／開 PR 要問、force push 與啟動伺服器禁止）和 hooks（開 session 時列出分支落後 `origin/main` 幾個 commit、改完 `.py` 自動跑 Ruff、在 `main` 上 commit 要確認、推送和合併 PR 前檢查 CSS 大小、等回覆時跳通知）。
 - `.codex/hooks.json` — Codex 的 hook（改完 `.py` 自動跑 Ruff，和 Claude Code 共用同一支腳本）。
 - `docs/agents/` — Matt skills 的設定（issue tracker、標籤、文件位置）。
 - `docs/roadmap.md` — 各 Phase 的待辦與目前進度。

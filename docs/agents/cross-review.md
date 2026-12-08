@@ -12,16 +12,18 @@
 
 ## 指令
 
-兩個審查代理放背景同時跑，各寫一個結果檔。
+交辦寫成檔案，再用一支腳本放背景同時叫 Codex 和 Gemini，各寫一個結果檔：
 
-| 代理 | 指令 |
-|---|---|
-| Codex | `/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex exec -s read-only -C <資料夾> -o <暫存資料夾>/review-codex.md "<交辦>"` |
-| Gemini | `cd <資料夾> && agy --mode plan --print-timeout 1800s -p="<交辦>" > <暫存資料夾>/review-gemini.md` |
-| Claude Code | `cd <資料夾> && claude -p --permission-mode plan "<交辦>" > <暫存資料夾>/review-claude.md`（還沒試過） |
+```
+python3 scripts/cross_review.py <資料夾> <暫存資料夾>/brief.txt <暫存資料夾> [檔名前綴]
+```
 
-- Codex 不在 PATH 上，用 ChatGPT.app 裡附的那支。`-s read-only` 是唯讀沙箱。
-- agy 的提示要寫成 `-p="..."`，`--mode` 放在它前面，否則會報錯結束。`--mode plan` 只規劃、不改檔。
+- 結果在 `<暫存資料夾>/review-codex.md`、`review-gemini.md`（複核時前綴改成 `recheck`，避免蓋掉第一輪）。腳本最後會印出兩邊的結束碼與結果檔大小；審查前後 `git status` 不同時會提醒。
+- 腳本處理掉兩個背景模式會卡住的地方（2026-12-02 #794 踩過）：
+  - Codex 會把標準輸入接在交辦後面，標準輸入沒關就一直等：腳本接 `/dev/null`。
+  - agy 不能在背景跳出權限詢問，不在允許清單的讀檔和指令一律拒絕：腳本每次產生一份只准讀資料夾、技能目錄、只准唯讀指令（`git diff`、`git log`、`cat`……）的設定檔，用 `--settings` 只在這次生效，並在交辦後面列出可用的指令、要求一次只跑一個（允許清單比對整行指令；agy 跑到清單外的指令常常整次沒有輸出）。結果檔是空的也算失敗。
+- 腳本先找 PATH 上的 `codex`，找不到才用 ChatGPT.app 裡附的那支；`-s read-only` 是唯讀沙箱；agy 用 `--mode plan`，只規劃、不改檔。
+- Claude Code 當審查者（還沒試過）：`cd <資料夾> && claude -p --permission-mode plan "<交辦>" < /dev/null > <暫存資料夾>/review-claude.md`。
 
 ## 交辦範本
 
@@ -49,4 +51,4 @@ For each item answer 已修好 or 仍要修, with file:line. Write in Traditiona
 ## 已知狀況
 
 - 2026-11-24 試跑：Codex 和 agy 都在背景模式讀得到 `AGENTS.md` 和 code-review 技能，跑完沒有改到檔案。
-- 完整審查還沒跑過：第一次正式用時確認 code-review 技能裡的平行子代理能不能在背景模式跑。
+- 2026-12-02 #794 完整跑過兩輪：Codex 卡在等標準輸入、agy 被權限擋，照上面的做法重跑後兩邊都產出報告；這兩個做法收進 `scripts/cross_review.py`。
