@@ -217,7 +217,7 @@ class SpeechBananaRuleTests(SimpleTestCase):
 class SpeechBananaPageTests(TestCase):
     """Spec #436 進入與權限 and what the page hands the browser; the drawing is tested in e2e."""
 
-    CARD = ("看語言香蕉區", "看哪些說話聲可能不容易聽到")
+    CARD = ("語言香蕉區", "看哪些說話聲可能不容易聽到")
 
     @classmethod
     def setUpTestData(cls):
@@ -263,7 +263,7 @@ class SpeechBananaPageTests(TestCase):
         response = self.client.get(reverse("audiogram_detail", args=[audiogram.id]))
         return re.findall(
             r'<a class="[^"]*" href="([^"]+)">\s*(?:<span[^>]*>.*?</span>\s*)?'
-            r"(?:<span[^>]*>\s*<span[^>]*>)?看語言香蕉區<",
+            r"(?:<span[^>]*>\s*<span[^>]*>)?看?語言香蕉區<",
             self._main(response),
             re.S,
         )

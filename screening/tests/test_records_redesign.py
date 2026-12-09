@@ -39,6 +39,9 @@ def fold_titled(main, title):
     return None
 
 
+BANANA_CARD = '<span class="link-card-title">語言香蕉區</span>'
+
+
 class Records(TestCase):
     fixtures = ("questions_fixture.json",)
 
@@ -201,7 +204,7 @@ class AudiogramListTests(Records):
         banana = reverse("audiogram_speech_banana", args=[newest.pk])
         main = self.main(reverse("audiogram_list"))
         card = re.search(rf'<a class="link-card action-card" href="{banana}">(.*?)</a>', main, re.S)
-        self.assertIn("看語言香蕉區 看哪些說話聲可能不容易聽到", text(card[1]))
+        self.assertIn("語言香蕉區 看哪些說話聲可能不容易聽到", text(card[1]))
 
     def test_import_banana_and_compare_are_cards_under_the_add_button(self):
         # The owner's pick B (docs/planning/redesign/mockup-audiogram-actions.html).
@@ -209,7 +212,7 @@ class AudiogramListTests(Records):
         self.make(date(2026, 10, 3))
         main = self.main(reverse("audiogram_list"))
         titles = re.findall(r'<span class="link-card-title">(.*?)</span>', main)
-        self.assertEqual(titles[:3], ["從 iPhone 匯入", "看語言香蕉區", "比較聽力圖"])
+        self.assertEqual(titles[:3], ["從 iPhone 匯入", "語言香蕉區", "比較聽力圖"])
         self.assertLess(main.index("記錄聽力圖"), main.index("從 iPhone 匯入"))
 
     def test_no_speech_banana_button_without_the_newest_s_air_marks(self):
@@ -220,10 +223,10 @@ class AudiogramListTests(Records):
             AudiogramPoint(audiogram=bone_only, **p)
             for p in test_audiogram._four(test_audiogram._bone, "right", (30, 30, 30, 30))
         )
-        self.assertNotIn("看語言香蕉區", self.main(reverse("audiogram_list")))
+        self.assertNotIn(BANANA_CARD, self.main(reverse("audiogram_list")))
 
     def test_no_speech_banana_button_without_an_audiogram(self):
-        self.assertNotIn("看語言香蕉區", self.main(reverse("audiogram_list")))
+        self.assertNotIn(BANANA_CARD, self.main(reverse("audiogram_list")))
 
 
 class Audiograms(Records):
@@ -260,14 +263,14 @@ class AudiogramDetailTests(Audiograms):
     def test_the_guide_is_the_solid_button_when_an_ear_is_over_40(self):
         main = self.detail(self.make((40, 40, 45, 40), (30, 35, 35, 35)))
         self.assertEqual(solid_buttons(main), ["看助聽器選配與補助"])
-        self.assertIn('<span class="link-card-title">看語言香蕉區</span>', main)
+        self.assertIn(BANANA_CARD, main)
 
     def test_the_speech_banana_is_the_solid_button_without_the_guide(self):
         # Both ears within 25 dB: 建議評估選配 is 正常, no guide (ADR 0067).
         main = self.detail(self.make((20, 20, 20, 20), (15, 15, 15, 15)))
         self.assertEqual(solid_buttons(main), ["看語言香蕉區"])
         self.assertNotIn("看助聽器選配與補助", main)
-        self.assertNotIn('<span class="link-card-title">看語言香蕉區</span>', main)
+        self.assertNotIn(BANANA_CARD, main)
 
     def test_type_no_response_and_reading_the_chart_wait_in_the_full_explanation(self):
         audiogram = self.make((40, 40, 45, 40), (30, 35, 35, 35))

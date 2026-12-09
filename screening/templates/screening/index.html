@@ -109,7 +109,7 @@
                                     <span class="journey-audiogram-ears">{% for ear in result.ears %}<span class="journey-audiogram-ear"><span class="journey-audiogram-side is-{{ ear.side }}"><span aria-hidden="true">{% if ear.side == "right" %}○{% else %}×{% endif %} </span>{{ ear.label }}</span>{% include "screening/level_badge.html" with text=ear.degree|default:"資料不足" color=ear.degree|degree_level %}{% if ear.pta is not None %}<span class="journey-when">平均 {{ ear.pta|stringformat:"g" }} dB</span>{% endif %}</span>{% endfor %}</span>
                                     <span class="journey-audiogram-link">看聽力圖<span aria-hidden="true"> ›</span></span>
                                 </a>
-                                <ul class="journey-entries" role="list"><li>{% include "screening/entry_card.html" with icon="ear" text="看語言香蕉區" href=result.speech_banana_href note="看哪些說話聲可能不容易聽到" %}</li></ul>
+                                <ul class="journey-entries" role="list"><li>{% include "screening/entry_card.html" with icon="ear" text="語言香蕉區" href=result.speech_banana_href note="看哪些說話聲可能不容易聽到" %}</li></ul>
                                 {% endwith %}{% endif %}
                                 {% else %}
                                 {% if step.countdown %}{% include "screening/countdown_card.html" with countdown=step.countdown %}{% else %}<p>{{ step.about }}</p>{% endif %}
