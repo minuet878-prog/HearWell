@@ -217,7 +217,7 @@ class SpeechBananaRuleTests(SimpleTestCase):
 class SpeechBananaPageTests(TestCase):
     """Spec #436 進入與權限 and what the page hands the browser; the drawing is tested in e2e."""
 
-    CARD = ("語言香蕉區", "看哪些說話聲可能不容易聽到")
+    CARD = ("語言香蕉區", "了解哪些聲音容易聽不清楚")
 
     @classmethod
     def setUpTestData(cls):

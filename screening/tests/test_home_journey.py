@@ -463,7 +463,7 @@ class JourneyHomeTests(HomeJourneyTestCase):
         self.assertEqual(body.count('class="entry-card"'), 1)
         card = self.part(body, "entry-card")
         self.assertIn(f'href="{banana}"', card)
-        self.assertEqual(self.text(card), "語言香蕉區 看哪些說話聲可能不容易聽到")
+        self.assertEqual(self.text(card), "語言香蕉區 了解哪些聲音容易聽不清楚")
         self.assertLess(body.index('class="journey-audiogram"'), body.index(banana))
 
     def test_eligible_step_4_points_to_my_guide_and_opening_it_finishes_it(self):

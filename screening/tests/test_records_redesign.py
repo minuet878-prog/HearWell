@@ -204,7 +204,7 @@ class AudiogramListTests(Records):
         banana = reverse("audiogram_speech_banana", args=[newest.pk])
         main = self.main(reverse("audiogram_list"))
         card = re.search(rf'<a class="link-card action-card" href="{banana}">(.*?)</a>', main, re.S)
-        self.assertIn("語言香蕉區 看哪些說話聲可能不容易聽到", text(card[1]))
+        self.assertIn("語言香蕉區 了解哪些聲音容易聽不清楚", text(card[1]))
 
     def test_import_banana_and_compare_are_cards_under_the_add_button(self):
         # The owner's pick B (docs/planning/redesign/mockup-audiogram-actions.html).
