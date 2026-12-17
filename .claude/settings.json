@@ -79,6 +79,16 @@
             "timeout": 180
           }
         ]
+      },
+      {
+        "matcher": "AskUserQuestion|ExitPlanMode",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v dev-prompt >/dev/null || exit 0; exec dev-prompt hook",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -92,7 +102,60 @@
         ]
       }
     ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v dev-prompt >/dev/null || exit 0; exec dev-prompt hook",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v dev-prompt >/dev/null || exit 0; exec dev-prompt hook",
+            "asyncRewake": true,
+            "timeout": 86400
+          }
+        ]
+      }
+    ],
+    "Interrupt": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v dev-prompt >/dev/null || exit 0; exec dev-prompt hook"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v dev-prompt >/dev/null || exit 0; exec dev-prompt hook"
+          }
+        ]
+      }
+    ],
     "Notification": [
+      {
+        "matcher": "permission_prompt",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v dev-prompt >/dev/null || exit 0; exec dev-prompt hook",
+            "timeout": 5
+          }
+        ]
+      },
       {
         "hooks": [
           {
