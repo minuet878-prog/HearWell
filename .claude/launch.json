@@ -5,8 +5,8 @@
   "configurations": [
     {
       "name": "hearwell",
-      "runtimeExecutable": "py313/bin/python",
-      "runtimeArgs": ["manage.py", "runserver", "8001"],
+      "runtimeExecutable": "scripts/preview.sh",
+      "runtimeArgs": [],
       "port": 8001,
       "autoPort": false
     }

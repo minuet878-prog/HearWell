@@ -159,7 +159,7 @@ Claude Code 與 Codex 共用這份指引（Claude Code 經 `CLAUDE.md` 匯入）
 - `GLOSSARY.md` — 專案用語（由 `/grill-with-docs` 維護）。
 - `CODING_STANDARDS.md` — 程式碼規範，`/code-review` 依此審查；能自動抓的規則在 `screening/tests/test_standards.py`。
 - `docs/adr/` — 2026-10-18 之後的決策紀錄（ADR，一個決策一個檔）。
-- `.claude/settings.json` — Claude Code 的權限清單（push／開 PR 要問、force push 與啟動伺服器禁止）和 hooks（開 session 時列出分支落後 `origin/main` 幾個 commit、改完 `.py` 自動跑 Ruff、在 `main` 上 commit 要確認、推送和合併 PR 前檢查 CSS 大小、等回覆時跳通知）。
+- `.claude/settings.json` — Claude Code 的權限清單（push／開 PR 要問、force push 與啟動伺服器禁止）和 hooks（開 session 時列出分支落後 `origin/main` 幾個 commit、改完 `.py` 自動跑 Ruff、在 `main` 上 commit 要確認、推送和合併 PR 前檢查 CSS 大小、等回覆時跳通知、有裝 dev-prompt 時讓預覽送出的標註叫醒對話）。
 - `.codex/hooks.json` — Codex 的 hook（改完 `.py` 自動跑 Ruff，和 Claude Code 共用同一支腳本）。
 - `docs/agents/` — Matt skills 的設定（issue tracker、標籤、文件位置）。
 - `docs/roadmap.md` — 各 Phase 的待辦與目前進度。
