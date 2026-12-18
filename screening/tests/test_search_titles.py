@@ -61,7 +61,8 @@ class ConfirmedWordingTests(TestCase):
             if key.startswith("D") and status == "可"
         }
         self.assertEqual(len(descriptions), len(content.FAQS))
-        for faq in content.FAQS:
+        # One kept out of search shows no description (spec #846).
+        for faq in (faq for faq in content.FAQS if faq.indexed):
             with self.subTest(code=faq.code):
                 shown = head_of(self.client.get(reverse("qa_answer", args=[faq.code])))
                 title = f"{faq.question}｜聽伴"  # noqa: RUF001

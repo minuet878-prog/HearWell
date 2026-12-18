@@ -415,6 +415,17 @@ class SubsidyCheckPageTests(test_family_zone.SignsInWithARecord, TestCase):
     def _result(self, main):
         return main[main.index('id="result-title"') : main.index("<form")]
 
+    # Spec #846 acceptance 10: the 九號表 chapter, the one page for 助聽器補助, is a tap away above
+    # the questions, before any answer and with the result.
+    def test_the_way_to_apply_is_above_the_questions_and_the_result(self):
+        link = '<a class="tap-link" href="/guide/form-9">助聽器補助怎麼申請</a>'
+        unanswered = self._main(self.client.get(self.url))
+        answered = self._main(self._post(**_answers()))
+        self.assertIn(link, unanswered)
+        self.assertLess(unanswered.index(link), unanswered.index('id="questions-title"'))
+        self.assertIn(link, answered)
+        self.assertLess(answered.index(link), answered.index('id="result-title"'))
+
     def test_address_is_under_the_visits_page(self):
         self.assertEqual(self.url, "/family/visits/subsidy")
 

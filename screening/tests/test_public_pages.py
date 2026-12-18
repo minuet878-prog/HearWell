@@ -6,6 +6,7 @@ from django.urls import reverse
 
 from screening import public_pages
 from screening.qa_assistant import content
+from screening.tests.helpers import consented_user
 from screening.views import guide
 
 
@@ -37,6 +38,21 @@ class NotIndexedByDefaultTests(TestCase):
         results = self.client.get(reverse("qa_results"))
         self.assertEqual(results.status_code, 200)
         self.assertIn("noindex", results["X-Robots-Tag"])
+
+    def test_the_subsidy_answer_opens_but_is_kept_out_of_search(self):
+        # Spec #846 acceptance 1: the 九號表 chapter is the one page for 助聽器補助 in search; the
+        # answer still serves 問答小助手, with its related questions.
+        response = self.client.get(reverse("qa_answer", args=["hearing-aid-subsidy"]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "助聽器補助要怎麼申請？")
+        self.assertContains(response, "相關問題")
+        self.assertIn("noindex", response["X-Robots-Tag"])
+        self.assertNotContains(response, 'name="description"')
+        self.assertNotContains(response, 'rel="canonical"')
+        self.client.force_login(consented_user(username="subsidy"))
+        signed_in = self.client.get(reverse("qa_answer", args=["hearing-aid-subsidy"]))
+        self.assertEqual(signed_in.status_code, 200)
+        self.assertIn("noindex", signed_in["X-Robots-Tag"])
 
     def test_a_page_that_sends_to_log_in_is_kept_out_of_search(self):
         response = self.client.get(reverse("my_hearing"))
@@ -98,7 +114,8 @@ class PublicPageTests(TestCase):
             for slug, _name in content.TOPICS
             if self.client.get(f"/qa/topic/{slug}").context["faqs"]
         }
-        answers = {f"/qa/{faq.code}" for faq in content.FAQS}
+        # Every answer but the subsidy one (spec #846).
+        answers = {f"/qa/{faq.code}" for faq in content.FAQS} - {"/qa/hearing-aid-subsidy"}
         self.assertEqual(len(chapters), 6)
         self.assertEqual(set(public_pages.public_urls()), fixed | chapters | topics | answers)
 

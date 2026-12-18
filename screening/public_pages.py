@@ -109,11 +109,12 @@ SINGLE_PAGES = {
         "去找聽力師之前要準備什麼、身障鑑定怎麼做、補助怎麼申請、助聽器的種類與價格，"
         "六個章節照順序看，不用登入。",
     ),
-    # #775 (spec #774 acceptance 19): confirmed by the owner on 2026-11-30 (row C8).
+    # #775 (spec #774 acceptance 19), row C8; #846: 「申請」 left to the 九號表 chapter, the
+    # owner confirmed on 2026-12-18.
     "guide_subsidy": (
-        "助聽器補助申請與試算：最多可以拿多少？｜聽伴",  # noqa: RUF001
+        "助聽器補助試算：回答幾題，算出您最多可以拿多少｜聽伴",  # noqa: RUF001
         "回答有沒有身障證明、辦到哪一步、助聽器等級和福利身分，"
-        "算算看補助最多有多少，以及現在要做什麼。不用登入，回答不會留下來。",
+        "算出補助最多有多少，以及現在要做什麼。不用登入，回答不會留下來。",
     ),
     "qa_home": (
         "聽力、助聽器、補助的常見問題｜聽伴",  # noqa: RUF001
@@ -336,7 +337,8 @@ def pages():
             for slug, name in content.TOPICS
             if topic_faqs(slug)
         ),
-        # Every answer, a referral answer too; one taken out (ADR 0033) is no longer in FAQS.
+        # Every indexed answer, a referral answer too; one taken out (ADR 0033) is no longer in
+        # FAQS.
         *(
             PublicPage(
                 faq_path := reverse("qa_answer", args=[faq.code]),
@@ -351,6 +353,7 @@ def pages():
                 faq=faq,
             )
             for faq in content.FAQS
+            if faq.indexed
         ),
     ]
     return {page.path: page for page in pages}

@@ -136,7 +136,7 @@ class ChapterRedesignTests(TestCase):
             ("issuer-title", "九號表去哪裡開？"),
             ("amount-title", "可以補助多少錢？"),
             ("reapply", "用了幾年可以換新的？"),
-            ("without-certificate", "沒有身障證明怎麼辦？"),
+            ("without-certificate", "沒有身障證明，長輩還有什麼補助？"),
         ):
             with self.subTest(anchor=anchor):
                 self.assertRegex(page, rf'<h2 id="{anchor}" class="h4">{question}</h2>')

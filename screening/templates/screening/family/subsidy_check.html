@@ -12,6 +12,8 @@
 <article class="family-guide family-visits wrap-anywhere">
 {% include "screening/bird_dialogue.html" with lead="family_subsidy_check"|page_lead title="補助檢核" %}
 <p>{{ intro }}</p>
+{# #846: the 九號表 chapter is the one page for 助聽器補助 in search, a tap away before and after. #}
+<p><a class="tap-link" href="{% url 'guide_chapter' 'form-9' %}">助聽器補助怎麼申請</a></p>
 
 {% if form.errors %}
 {# The answer page's summary: focus lands here on load with no script, and screen readers announce it. #}

@@ -26,6 +26,9 @@ class Faq:
     related: tuple = ()
     # A referral answer: says where to ask instead of answering (ADR 0032).
     referral: bool = False
+    # Whether it is a 公開頁面 (ADR 0062). False only where a guide chapter is the one page for
+    # the same search (spec #846): the answer still serves 問答小助手, kept out of search.
+    indexed: bool = True
 
 
 # The four topics in display order (spec #396): (slug, name).
@@ -179,6 +182,7 @@ FAQS = (
         description="有聽覺機能身心障礙證明的人，先做評估拿到九號表，再到戶籍所在地的公所申請。要先拿到核定通知再買。",
         other_phrasings=("助聽器有補助嗎", "怎麼申請補助", "補助可以拿多少"),
         related=("sound-amplifier-vs-hearing-aid", "brands-and-shops"),
+        indexed=False,
     ),
     Faq(
         code="sound-amplifier-vs-hearing-aid",

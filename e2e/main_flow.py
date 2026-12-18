@@ -4236,7 +4236,7 @@ class HearingAidGuideTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestC
         with self.saving_artifacts():
             for anchor, heading in (
                 ("reapply", "用了幾年可以換新的？"),
-                ("without-certificate", "沒有身障證明怎麼辦？"),
+                ("without-certificate", "沒有身障證明，長輩還有什麼補助？"),
             ):
                 with self.subTest(anchor=anchor):
                     self.page.goto(f"{self.live_server_url}/guide/form-9#{anchor}")

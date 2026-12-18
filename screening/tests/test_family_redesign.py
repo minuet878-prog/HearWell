@@ -420,7 +420,8 @@ class GuideLinkWordsTests(TestCase):
     # (where the link is, the link's address)
     LINKS = (
         ("補助檢核", "/guide/assessment#apply-title"),
-        ("補助檢核", "/guide/form-9#without-certificate"),
+        # Spec #846 renamed the heading at /guide/form-9#without-certificate and kept this link's
+        # words 「沒有身障證明怎麼辦？」 on purpose (its acceptance 11), so it is left out here.
         ("補助檢核", "/guide/form-9#issuer-title"),
         ("問答小助手", "/guide/assessment#hospitals-title"),
         ("問答小助手", "/guide/types-and-prices#sound-amplifier-title"),
