@@ -647,16 +647,30 @@ class SubsidyEstimatePageTests(TestCase):
         sent = {"shown": "certificate", "certificate": rules.HAS, "csrfmiddlewaretoken": token}
         self.assertIn("補助申請辦到哪一步了？", client.post(self.url, sent).content.decode())
 
-    # Spec #774 acceptance 19.
+    # Spec #846 acceptance 9: the 九號表 chapter, the one page for 助聽器補助, is a tap away above
+    # the questions, before any answer, between them and with the result.
+    def test_the_way_to_apply_is_above_the_questions_on_every_step(self):
+        link = '<a class="tap-link" href="/guide/form-9">助聽器補助怎麼申請</a>'
+        first = self._main(self.client.get(self.url))
+        second = self._main(self._post("certificate", certificate=rules.HAS))
+        result = self._result()
+        for step, main in (("first", first), ("second", second), ("result", result)):
+            with self.subTest(step=step):
+                self.assertIn(link, main)
+                self.assertLess(main.index(link), main.index("<form"))
+        self.assertIn('id="question-title"', second)
+        self.assertIn('id="result-title"', result)
+
+    # Spec #774 acceptance 19; the words since spec #846.
     def test_it_is_a_public_page_in_the_sitemap_with_its_own_title(self):
         response = self.client.get(self.url)
         content = response.content.decode()
         self.assertNotIn("X-Robots-Tag", response)
-        title = "助聽器補助申請與試算：最多可以拿多少？｜聽伴"  # noqa: RUF001
+        title = "助聽器補助試算：回答幾題，算出您最多可以拿多少｜聽伴"  # noqa: RUF001
         self.assertRegex(content, rf"<title>\s*{title}\s*</title>")
         description = (
             "回答有沒有身障證明、辦到哪一步、助聽器等級和福利身分，"
-            "算算看補助最多有多少，以及現在要做什麼。不用登入，回答不會留下來。"
+            "算出補助最多有多少，以及現在要做什麼。不用登入，回答不會留下來。"
         )
         self.assertIn(f'<meta name="description" content="{description}">', content)
         sitemap = self.client.get("/sitemap.xml").content.decode()

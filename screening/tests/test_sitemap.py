@@ -53,6 +53,19 @@ class SitemapTests(TestCase):
         self.assertNotIn(f"https://testserver/qa/{taken_out.code}", locations)
         self.assertIn(f"https://testserver/qa/{kept[0].code}", locations)
 
+    def test_the_subsidy_answer_is_left_out_and_the_subsidy_pages_stay(self):
+        # Spec #846 acceptance 2.
+        locations = {entry["loc"] for entry in sitemap_entries(self.client.get("/sitemap.xml"))}
+        self.assertNotIn("https://testserver/qa/hearing-aid-subsidy", locations)
+        for path in (
+            "/qa/sound-amplifier-vs-hearing-aid",
+            "/guide/form-9",
+            "/guide/subsidy",
+            "/family/visits/subsidy",
+        ):
+            with self.subTest(path=path):
+                self.assertIn(f"https://testserver{path}", locations)
+
     def test_a_topic_listing_no_question_is_left_out(self):
         # Spec #583 acceptance 6: 網站怎麼用 has no question yet (2026-11-16).
         locations = [entry["loc"] for entry in sitemap_entries(self.client.get("/sitemap.xml"))]

@@ -586,15 +586,22 @@ class ReviewedPagesTests(SimpleTestCase):
     2026-11-16; and by #578, which made the county centres' numbers dial links and moved their
     rows out of form 9's template into device_centres.py, in the wording the owner accepted in
     mockup-577-content-contact.html on 2026-11-16: test_guide_form_9's CentrePhoneLinksTests
-    holds those rows now). Failing here means reviewed words changed: have the owner review them
-    before updating the digest."""
+    holds those rows now; and by spec #846, which renamed the heading 沒有身障證明怎麼辦？ to
+    沒有身障證明，長輩還有什麼補助？ in the words the owner picked on 2026-12-18). Failing here
+    means reviewed words changed: have the owner review them before updating the digest."""
 
     # (page, the lines the batch may add or change, the digest without them)
     PAGES = (
         (
             "guide/form_9.html",
-            ("{# #431 (spec #426): a line to 補助檢核", "<p>想知道還缺什麼？"),
-            "c9fc2ee68415fa6a68a4c1720ae57f006754f70cc53b62d31ab502e152e56d16",
+            (
+                "{# #431 (spec #426): a line to 補助檢核",
+                "<p>想知道還缺什麼？",
+                # Spec #846's line to 補助試算.
+                "{# #846: this chapter is the one page",
+                "<p>想先算算可以拿多少？",
+            ),
+            "b7ee8a8328263e6192c702e022ff40b588bc2253b1a212968f7b8dafb8f2b9df",
         ),
         (
             "guide/form_25.html",

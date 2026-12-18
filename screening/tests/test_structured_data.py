@@ -63,7 +63,8 @@ class StructuredDataTests(TestCase):
                 self.assertEqual(items[-1]["item"], f"https://testserver{path}")
 
     def test_each_qa_answer_page_carries_faq_page_and_review_date(self):
-        for faq in content.FAQS:
+        # Every indexed one: an answer kept out of search is not a 公開頁面 (spec #846).
+        for faq in (faq for faq in content.FAQS if faq.indexed):
             with self.subTest(code=faq.code):
                 data = structured_data_of(self.client.get(reverse("qa_answer", args=[faq.code])))
                 nodes = graph_by_type(data)

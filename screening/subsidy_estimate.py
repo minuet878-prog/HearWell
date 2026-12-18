@@ -149,7 +149,7 @@ _WHO_ISSUES_FORM_9 = Link("九號表去哪裡開？", "/guide/form-9#issuer-titl
 _FORM_25 = Link("看二十五號表", "/guide/form-25")
 _WITHOUT_CERTIFICATE = Link("看沒有身障證明時", "/guide/form-9#without-certificate")
 
-# Without a certificate (#776, the form 9 chapter's 沒有身障證明怎麼辦？).
+# Without a certificate (#776, the form 9 chapter's 沒有身障證明，長輩還有什麼補助？).
 _ELDER_APPLY = Step(
     "先向縣市政府申請",
     "聽力損失在 45 到 110 分貝之間可以申請。帶 6 個月內的診斷證明書和聽力圖正本，"

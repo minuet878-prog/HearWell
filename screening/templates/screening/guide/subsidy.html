@@ -8,6 +8,8 @@
 <article class="guide-chapter wrap-anywhere">
 {% include "screening/bird_dialogue.html" with lead="guide_subsidy"|page_lead title="補助引導與試算" %}
 {% if not answers and not result %}<p>{{ intro }}</p>{% endif %}
+{# #846: the 九號表 chapter is the one page for 助聽器補助 in search, a tap away on every step. #}
+<p><a class="tap-link" href="{% url 'guide_chapter' 'form-9' %}">助聽器補助怎麼申請</a></p>
 
 <form method="post" action="{% url 'guide_subsidy' %}" autocomplete="off" class="mb-6">
     {% csrf_token %}

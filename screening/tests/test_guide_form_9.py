@@ -55,7 +55,7 @@ FORM_9 = (
     "滿 4 年 可以再申請（最低使用年限）",
     "每 2 年 12 歲以下可以申請一次",
     "再次申請簡易型，不需要重新評估。",
-    "沒有身障證明怎麼辦？",
+    "沒有身障證明，長輩還有什麼補助？",
     "不能申請上面的補助，但還有下面這些資源。",
     "低收入戶老人配戴助聽器補助",
     "5,500 元 每只最多，同一耳 4 年一次",
@@ -124,12 +124,22 @@ class Form9ChapterTests(TestCase):
         positions = [text.index(s) for s in FORM_9]
         self.assertEqual(positions, sorted(positions))
 
+    def test_the_lead_points_to_the_subsidy_estimate_after_the_subsidy_check(self):
+        # Spec #846 acceptance 8: the chapter is the one page for 助聽器補助; its two tools are a
+        # tap away, the new line in the same words as the one before it.
+        content = self.client.get(self.url).content.decode()
+        check = '<p>想知道還缺什麼？可以用<a class="tap-link" href="/family/visits/subsidy">'
+        estimate = '<p>想先算算可以拿多少？可以用<a class="tap-link" href="/guide/subsidy">'
+        self.assertIn(f"{check}補助檢核</a>。</p>", content)
+        self.assertIn(f"{estimate}補助試算</a>。</p>", content)
+        self.assertGreater(content.index(estimate), content.index(check))
+
     def test_reapply_and_without_certificate_anchors_land_on_their_headings(self):
         content = self.client.get(self.url).content.decode()
         # Each part's title is a section title (T1, ADR 0043), without a top margin.
         for anchor, title in (
             ("reapply", "用了幾年可以換新的？"),
-            ("without-certificate", "沒有身障證明怎麼辦？"),
+            ("without-certificate", "沒有身障證明，長輩還有什麼補助？"),
         ):
             with self.subTest(anchor=anchor):
                 heading = f'<h2 id="{anchor}" class="h4">{title}</h2>'
