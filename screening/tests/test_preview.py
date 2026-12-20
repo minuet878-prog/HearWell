@@ -158,6 +158,26 @@ class PreviewPortTests(SimpleTestCase):
                     self.assertNotIn("fatal", result.stderr)
                     self.assertNotIn("已經開著", result.stderr)
 
+    # AC4
+    def test_a_program_whose_folder_cannot_be_read_is_not_given_this_branch(self):
+        # The real lsof, except that it cannot tell which folder a program runs in.
+        write_command(
+            self.tmp / "bin" / "lsof",
+            "export PATH=/usr/bin:/bin:/usr/sbin:/sbin\n"
+            '[[ " $* " == *" cwd "* ]] && exit 1\n'
+            'exec lsof "$@"',
+        )
+        process, port = self.occupy(self.mine)
+
+        result = self.preview(self.mine, port)
+
+        self.assert_refused(result, process)
+        self.assertIn("資料夾 查不到", result.stderr)
+        self.assertIn("python", result.stderr.lower())
+        self.assertIn(str(process.pid), result.stderr)
+        self.assertNotIn("feat/mine", result.stderr)
+        self.assertNotIn("已經開著", result.stderr)
+
     def test_a_folder_on_no_branch_is_named_by_its_commit(self):
         other = self.add_worktree("other", "feat/other")
         run_git(other, "checkout", "-q", "--detach")
