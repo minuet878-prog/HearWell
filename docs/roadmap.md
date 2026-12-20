@@ -240,6 +240,7 @@ Phase 0–10 的舊規格見[規格索引](specs/README.md)。
 | 照顧旅程七步與全站頁面改版 | #741、#742–#760：七步照顧旅程與首頁問答卡、拿掉待辦（migration 0045）、小鳥對話與藍色大卡、只播一次的進場動畫、頁首返回鍵與頭像選單、分頁列膠囊滑動、結果頁與紀錄頁新版（ADR 0073–0079，[驗證紀錄](verification/issue-741.md)，交叉審查見 #741 留言） |
 | 刪除單筆問卷紀錄 | #794、#795–#799：結果頁底部紅色刪除列與我的紀錄無 JS「管理」模式、確認頁（`30rem`）與報告比較連帶移除、IOI-HA 常模依據擋下與同日時間、交易加鎖由下往上刪、隱私權說明更新（同意書不升版）（ADR 0086，PR #827，[驗證紀錄](verification/delete-record-794.md)，兩輪交叉審查見 #794 留言） |
 | 助聽器補助頁 SEO 合併 | #846：Search Console 顯示四頁搶「助聽器補助」，改讓九號表章節當主頁——問答 `/qa/hearing-aid-subsidy` 移出公開頁面（站內照用、不給收錄）、試算頁標題改接「補助試算」、九號表小標題改「沒有身障證明，長輩還有什麼補助？」、九號表與兩個工具頁互相連結；上線 8 週後看 Search Console 成效；本人 2026-12-18 驗收（[驗證紀錄](verification/846-subsidy-seo-merge.md)） |
+| 預覽撞埠說清楚是誰占用 | #848：`scripts/preview.sh` 啟動前先查 8001，被占用就不啟動並印出對方的資料夾、分支和 PID（[驗證紀錄](verification/issue-848.md)） |
 | 工程面 | 文件分類與索引（規格、審查、文件入口）、跨代理交叉審查、`AGENTS.md` 共用指引、規範自動檢查（`test_standards.py`）、e2e 失敗證據（子測試失敗也存截圖與 trace、每個失敗各一份，[驗證紀錄](verification/e2e-subtest-artifacts.md)）、截圖比對不再受頁首波浪動畫影響（[驗證紀錄](verification/e2e-screenshot-motion.md)）、e2e 滑塊與亮框測試不再受機器速度影響（[驗證紀錄](verification/e2e-timing-flakes.md)）、e2e 卡片滑過與語言香蕉圖滑動測試不再受機器速度影響（#491，[驗證紀錄](verification/icon-hover-flake.md)） |
 
 ---

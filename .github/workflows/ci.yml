@@ -82,6 +82,10 @@ jobs:
       - name: ruff format
         if: ${{ !cancelled() && steps.install.conclusion == 'success' }}
         run: ruff format --check .
+      # scripts/preview.sh finds who holds a port with lsof: macOS has it, the runner image may not.
+      - name: lsof
+        if: ${{ !cancelled() && steps.install.conclusion == 'success' }}
+        run: command -v lsof || (sudo apt-get update && sudo apt-get install -y lsof)
       # The runner's 4 cores share out the test classes, each process with its own test database.
       - name: Django tests
         if: ${{ !cancelled() && steps.install.conclusion == 'success' }}
