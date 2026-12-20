@@ -2,11 +2,54 @@
 
 [回文件首頁](../README.md)
 
-- 正式環境與常用操作：見專案 [README](../../README.md)。
+- 本機開發與常用指令：見專案 [README](../../README.md)。
 - 舊決策：[部署與環境](../decisions/deploy.md)。
 - 本機私有 VPS 筆記已歸檔至本目錄的 `vpsdeploy.md`，延續不進版控；其他環境若沒有此檔，屬正常情況。
 
 本目錄整理操作參考，不代表可以自行啟動、停止或修改服務；實際操作仍依專案工作指引及本人授權。
+
+## 正式環境與自動部署
+
+正式站 <https://tingpal.tw/> 在 Vultr 東京的 VPS 上，網站和 PostgreSQL 在同一台（[ADR 0041](../adr/0041-production-moved-to-own-vps.md)）。`main` 的 CI 通過後，`.github/workflows/deploy.yml` 用 SSH 連到 VPS 執行 `scripts/deploy.sh`，任何一步失敗就停止：
+
+1. `git pull --ff-only` 拉最新的 `main`
+2. `pip install -r requirements.txt`
+3. `check --deploy --fail-level WARNING`：安全設定有任何警告就停止
+4. 用 fnm 切到 `.node-version` 的 Node，`npm ci`、`npm run build`：建置前端
+5. `collectstatic`
+6. `migrate --plan` 印出要跑的 migration，再 `migrate`
+7. `createcachetable`：忘記密碼頁限制次數用的快取表，已經有就什麼都不做
+8. `loaddata questions_fixture.json`：載入 HHIE-S、IOI-HA 題目
+9. `seed_questionnaires`：依問卷定義載入 HHIA-S、SSQ12-TW、THI、SADL 題目（不指定 id，不會蓋掉舊題目）
+10. `sudo systemctl restart hearwell`，再連一次 `https://tingpal.tw/` 確認網站有回應
+
+因為每次部署都會重新載入題目，已經上線的題目不能直接修改，要改題目就新增一個問卷定義（新 code）。
+
+VPS 上的排程（systemd timer）：
+
+| 時間（台灣） | 做什麼 |
+|---|---|
+| 每天 02:30 | 清除 90 天前的提問紀錄與意見回饋 |
+| 每天 03:00 | 備份資料庫，VPS 留一份；Mac 每天拉回一份，刪除的資料在備份裡最多再留 10 天（[ADR 0042](../adr/0042-backups-keep-deleted-data-10-days.md)） |
+| 每天 09:00 | 寄當天到期的重測提醒信（`send_retest_reminders`，一天最多 60 封） |
+
+Render 上的舊站和 Neon 資料庫已在 2026-11-26 關閉（[ADR 0084](../adr/0084-shut-down-render-fallback.md)）。備份還原、排程設定、Search Console 的步驟見本頁下方各節。
+
+## 環境變數
+
+| 變數 | 必填 | 說明 |
+|---|---|---|
+| `DATABASE_URL` | 是 | 格式 `postgres://使用者:密碼@主機:埠/資料庫`，缺少時啟動即報錯 |
+| `DEBUG` | 否 | 本機開發設為 `True`；正式環境不設定或設為 `False` |
+| `SECRET_KEY` | 正式環境必填 | `DEBUG=False` 時缺少會報錯 |
+| `ALLOWED_HOSTS` | 正式環境必填 | 以逗號分隔；`DEBUG=False` 時缺少會報錯，本機沒設時用 `127.0.0.1,localhost`；設成空的一律報錯 |
+| `SECURE_HSTS_SECONDS` | 正式環境必填 | HSTS 秒數；`DEBUG=False` 時缺少會報錯，逐步拉長的時程見 `docs/roadmap.md`（ADR 0041） |
+| `SITE_URL` | 正式環境必填 | 網站的正式網址，結尾不加斜線，例如 `https://tingpal.tw`；重測提醒信、Google 與 LINE 的回呼網址、小卡 QR code 都用它。本機要測 Google、LINE 或列印小卡時才設 |
+| `RESEND_API_KEY` | 正式環境必填 | Resend 只能寄信的金鑰；本機不設，信印在終端機 |
+| `DEFAULT_FROM_EMAIL` | 正式環境必填 | 寄件地址，例如 `noreply@tingpal.tw`；寄件人名稱「聽伴」由程式加上 |
+| `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET` | 否 | 沒設就沒有 Google 登入按鈕，其他功能照常；設定方式見本頁下方 |
+| `LINE_CHANNEL_ID`、`LINE_CHANNEL_SECRET` | 否 | 沒設就沒有 LINE 登入按鈕；設了 `LINE_CHANNEL_ID` 卻沒設 `SITE_URL` 不會啟動 |
+| `SENTRY_DSN` | 否 | 錯誤監控；沒設就不啟用 |
 
 ## MCP
 
