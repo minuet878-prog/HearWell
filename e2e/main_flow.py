@@ -19633,6 +19633,21 @@ class GlowFadeTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTestCa
                 for key in top:
                     self.assertAlmostEqual(back[key], top[key], delta=0.5, msg=key)
 
+    # A scroll-linked animation of opacity or scale itself runs on Chromium's compositor, where
+    # on Linux about 1 wheel scroll in 100 got stuck until the next frame (TabBarHidesOnScroll-
+    # T457Test failed on CI now and then). Too rare to catch here, so this checks the cause.
+    def test_the_fade_stays_off_the_compositor(self):
+        glow = self.open_a_long_tab_page(self.PHONE)
+        animated = glow.evaluate(
+            "el => el.getAnimations().filter((a) => a.timeline instanceof ScrollTimeline)"
+            ".flatMap((a) => a.effect.getKeyframes().flatMap(Object.keys))"
+        )
+        self.assertIn("offset", animated)  # there is one (Chromium lists no custom property)
+        on_the_compositor = {
+            "opacity", "scale", "translate", "rotate", "transform", "filter", "backdropFilter"
+        }  # fmt: skip
+        self.assertEqual(on_the_compositor & set(animated), set())
+
     # Acceptance 2: with reduced motion the glow neither shrinks nor fades.
     def test_reduced_motion_keeps_the_glow_as_it_was(self):
         for size in (self.PHONE, self.DESKTOP):

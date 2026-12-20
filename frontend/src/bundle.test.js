@@ -21,7 +21,9 @@ const LIMIT = 80 * 1024;
 // A grey last band joining the footer with a line and the bird in a coin (the owner, 2026-12-07,
 // mockup-footer-gap.html B), less the result actions' wide grid, 70 bytes more (29,221 -> 29,291).
 // #839's hearing aid drawings, merged beside it, compress with it to 2 bytes more (29,293).
-const CSS_BUDGET = 29_293;
+// The glow's fade moved to --glow-fade, off the compositor, where it made scrolling stick on Linux
+// (the owner, 2026-12-20; ADR 0092), 24 bytes more (29,293 -> 29,317).
+const CSS_BUDGET = 29_317;
 // Until #181 every page also loaded Google Fonts' Noto Sans TC stylesheet, 20,405 bytes measured
 // the same way; its @font-face rules now ship inside site.css (ADR 0014).
 const FONT_CSS_LIMIT = 20_405;
