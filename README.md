@@ -1,55 +1,117 @@
 <div align="center">
 
-<img src="screening/static/screening/pwa/icon-192.png" alt="聽伴的標誌" width="96">
+<a href="https://tingpal.tw/"><img src="docs/images/banner.webp" alt="聽伴 tingpal：在家，就能照顧聽力。從第一次篩檢，到戴好助聽器，陪聽損者和家人走每一步。" width="100%"></a>
 
 # 聽伴 tingpal
 
 **給聽損者與家屬的聽力健康自我照護工具**
 
-在家就能了解聽力、看懂結果，知道下一步該做什麼。
+由台灣的執業聽力師設計與開發
+
+[![開始篩檢](https://img.shields.io/badge/開始篩檢-tingpal.tw-0066cc?style=for-the-badge)](https://tingpal.tw/)
 
 [![CI](https://github.com/minuet878-prog/HearWell/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/minuet878-prog/HearWell/actions/workflows/ci.yml)
 ![Python 3.13](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
 ![Django 5.2](https://img.shields.io/badge/Django-5.2-092E20?logo=django&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-20232A?logo=react)
+![PostgreSQL 18](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)
 
-**[開始使用 → tingpal.tw](https://tingpal.tw/)**
-
-免費，不用註冊就能先做篩檢
+[怎麼用](#三分鐘了解自己的聽力) · [功能](#可以做什麼) · [隱私](#隱私) · [技術架構](#技術架構) · [本機開發](#本機開發)
 
 </div>
 
-| 首頁 | 篩檢結果 | 我的紀錄 | 了解聽力 |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/images/home.png" alt="首頁：大約 3 分鐘、不用註冊就能開始篩檢" width="200"> | <img src="docs/images/result.png" alt="篩檢結果頁：分數、分級和白話說明" width="200"> | <img src="docs/images/records.png" alt="我的紀錄：最近一次分數與趨勢圖" width="200"> | <img src="docs/images/learn.png" alt="了解頁：聽損模擬、選配指引與家人專區" width="200"> |
-
-<sub>畫面中的分數與紀錄都是示範資料。</sub>
-
 ## 為什麼做聽伴
 
-台灣 65 歲以上長者約四成有失能性聽損[^1]，但從察覺聽力問題到尋求協助往往拖延多年，有研究指出可達 10 年[^2]。沒有處理的聽力損失與孤獨、社交孤立有關[^3]，也是可改變的失智風險因子之一[^4]。
+> **約四成**：台灣 65 歲以上長者有失能性聽損的比例[^1]
+>
+> **可達 10 年**：從察覺聽力問題，到真正尋求協助的時間[^2]
 
-聽伴由台灣的執業聽力師設計與開發，想縮短這段延遲：用標準化量表了解聽力對生活的影響，用白話說明結果，再陪著走完就醫、選配到配戴後的每一步。主要使用者是 65 歲以上的長輩，所以無障礙是基本要求，不是加分項。
+電視越開越大聲、聚餐時越來越安靜、常常說「蛤？」，聽力的變化很容易被當成「年紀大了」。但沒有處理的聽力損失與孤獨、社交孤立有關[^3]，也是可改變的失智風險因子之一[^4]。
+
+聽伴想縮短這段延遲：用標準化量表了解聽力對生活的影響，用白話說明結果，再陪著走完就醫、選配到配戴後的每一步。主要使用者是 65 歲以上的長輩，所以無障礙是基本要求，不是加分項。
+
+## 三分鐘了解自己的聽力
+
+<table>
+<tr>
+<td width="42%"><img src="docs/images/demo.gif" alt="操作示範：從首頁按開始、選年齡、一題一頁作答，最後看到分數與分級" width="100%"></td>
+<td>
+
+**1. 打開就能做**<br>
+不用註冊、不用下載。選好年齡，聽伴會挑適合的問卷。
+
+**2. 一次只回答一題**<br>
+字大、按鈕大，中途離開也可以接著答。
+
+**3. 馬上看懂結果**<br>
+除了分數，還會用白話說明代表什麼、接下來建議做什麼。
+
+**4. 想留下來再註冊**<br>
+結果會在這台裝置留 7 天。註冊或用 Google、LINE 登入後，就能保存並看長期變化。
+
+**[現在試試看 →](https://tingpal.tw/)**
+
+</td>
+</tr>
+</table>
 
 > [!IMPORTANT]
 > 聽伴的篩檢結果只是參考，不能取代醫師或聽力師的檢查和診斷。覺得聽力有問題，請找耳鼻喉科或聽力師。
 
+## 陪您走完每一步
+
+篩檢只是開始。聽伴把照顧聽力拆成七步，首頁會告訴您現在走到哪裡、下一步做什麼。
+
+<img src="docs/images/journey.png" alt="照顧旅程七步：填生活影響問卷、到醫院進行聽力檢查、記錄聽力圖、了解助聽器選配與補助、申請補助與配戴助聽器、戴滿 3 個月做效益問卷、半年後再篩檢" width="100%">
+
 ## 可以做什麼
 
-| 您的情況 | 聽伴能幫什麼 |
-|---|---|
-| **想了解自己的聽力** | 約 3 分鐘完成篩檢，馬上看到分級與建議；註冊後可以保存紀錄、看趨勢圖 |
-| **有耳鳴** | 評估耳鳴對生活造成的困擾 |
-| **打算配助聽器** | 六個章節的選配指引，從身障鑑定、補助申請到配戴後驗證 |
-| **已經戴助聽器** | 評估助聽器的幫助與滿意度，比較戴與不戴的差別 |
-| **擔心家人的聽力** | 不用註冊就能看溝通技巧、陪診清單與補助試算，並把篩檢傳給長輩 |
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/feature-screening.webp" alt="篩檢結果頁，以及戴與不戴助聽器的分數比較" width="100%">
 
-其他功能：
+### 篩檢與追蹤
 
-- **聽力圖**：在圖上點選輸入，或匯入 iPhone 聽力測試（AirPods Pro）的 PDF；自動算四頻平均與程度
-- **聽力報告**：可以列印或存成 PDF，也能產生 7 天有效的連結分享給家人
-- **聽損模擬**：聽聽看同一句話在不同聽損程度下的樣子
+六份量表，從生活影響、耳鳴到助聽器滿意度。用趨勢圖看變化，也能比較戴與不戴助聽器差多少。
+
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/feature-audiogram.webp" alt="聽力圖，以及對照語言香蕉區的畫面" width="100%">
+
+### 看懂聽力圖
+
+在圖上點一點就能記錄，也能匯入 iPhone 聽力測試（AirPods Pro）的 PDF。對照語言香蕉區，看看哪些說話聲聽得到。
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/feature-hearing-aid.webp" alt="助聽器選配與補助指引，以及補助檢核" width="100%">
+
+### 助聽器選配與補助
+
+六個章節，從身障鑑定、補助申請到配戴後驗證。回答幾題，就知道申請補助還缺什麼。
+
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/feature-family.webp" alt="怎麼跟聽損的家人說話，以及聽損模擬" width="100%">
+
+### 給家人
+
+怎麼跟他說話、長輩不肯檢查怎麼辦、陪診要帶什麼。還能用聽損模擬，親耳聽聽他聽到的聲音。全部不用註冊。
+
+</td>
+</tr>
+</table>
+
+<sub>畫面中的分數與紀錄都是示範資料。</sub>
+
+還有這些：
+
+- **聽力報告**：可以列印或存成 PDF 帶去看診，也能產生 7 天有效的連結分享給家人
 - **問答小助手**：答案由聽力師審定，用規則比對，不是 AI 生成
+- **傳給他**：用 LINE 把篩檢傳給長輩，點開就能開始
 - **重測提醒**：自己打開才寄信
 - **加到手機主畫面**：像 app 一樣開啟（PWA）
 
