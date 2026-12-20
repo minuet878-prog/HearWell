@@ -1,6 +1,6 @@
 ---
 name: ship-pr
-description: 把做完的分支送上線：檢查、推送、開 PR、等 CI、自動合併（要驗收的等本人說通過）、看 main 的 CI 和部署、收尾。
+description: 把做完、驗收過的分支送上線：檢查、推送、開 PR、設定 CI 通過後自動合併、看 main 的 CI 和部署、收尾。
 disable-model-invocation: true
 ---
 
@@ -11,10 +11,10 @@ disable-model-invocation: true
 
 `gh` 指令一律帶 `--repo minuet878-prog/HearWell`（cwd 可能是之後會刪掉的 worktree）。
 
-等 CI 依環境分兩種（第 5、7 步）：
+等 CI 依環境分兩種（第 6、7 步）：
 
 - **終端機的 Claude Code（CLI）**：指令放背景跑到結束，等完成通知。
-- **Claude 桌面 app**（有 `mcp__ccd_pr__*` 工具）：app 不讓代理自己反覆查 CI，背景等也不行。只查一次；還沒跑完就停下，回報停在哪一步、請本人 CI 跑完時說一聲，本人說了再查一次。
+- **Claude 桌面 app**（有 `mcp__ccd_pr__*` 工具）：app 不讓代理自己反覆查 CI，背景等也不行。只查一次；還沒跑完就停下，回報停在哪一步。合併由 GitHub 自己做，不用等本人回來；本人之後回到對話時，再查合併和第 7 步的結果。
 
 ## 1. 起點
 
@@ -43,29 +43,26 @@ disable-model-invocation: true
 
 ## 4. 推送、開 PR
 
+- 先確認可以放行（`AGENTS.md` Git 規則「正式 PR 等於已放行」）：需要驗收的分支，本人要說過「驗收通過」，而且 `docs/verification/` 有驗收紀錄。還沒說就停在這裡，回報「等驗收」、要看的網址和位置，以及截圖對照頁的路徑。
 - 分支已有 PR 時，先確認它是 OPEN（`gh pr view --json state`）；已關閉就停下問本人。
 - 推送：`git push -u origin <分支>:<分支>`（worktree 的分支預設追蹤 `origin/main`，不寫目的地會推錯）。保留輸出裡的 `remote:` 訊息。
 - 沒有 PR 就開：PR 說明照 `/mattpocock-skills:pr` 寫，繁體中文；關幾張票就寫幾行 `Closes #N`（一行只寫一張，寫在同一行只會關第一張）。
-- 改畫面、計分等需要驗收的分支，PR 裡要有 `docs/verification/` 的驗收紀錄；沒有就先寫好（`AGENTS.md` 第 5 步）。
+- 已有的 PR 是 draft 時，用 `gh pr ready <編號> --repo ...` 轉成正式 PR。
 
-完成條件：PR 是 OPEN，最新 commit 已在 PR 上。
+完成條件：PR 是 OPEN、不是 draft，最新 commit 已在 PR 上。
 
-## 5. 等 CI
+## 5. 設定自動合併
 
-- CLI：`gh pr checks <編號> --watch --repo ...` 放背景跑。
+- 先 `git fetch origin`：`main` 又進了別的 PR，就先併進最新 `main`、推送。兩個各自綠燈的 PR 合在一起可能變紅（#839、#840），GitHub 不會要求分支跟上最新的 `main`。
+- `gh pr merge <編號> --auto --merge --repo ...`。CSS 大小由 hook 在這時自動檢查。
+
+完成條件：`gh pr view <編號> --json state,autoMergeRequest --repo ...` 的 `autoMergeRequest` 不是 null，或 PR 已經是 MERGED。
+
+## 6. 等 CI 和合併
+
+- CLI：`gh pr checks <編號> --watch --repo ...` 放背景跑，結束後確認 PR 已合併。
 - 桌面 app：`mcp__ccd_pr__get_status` 讀 PR 的 CI；用 `mcp__ccd_pr__set_monitor` 開 Auto-fix，CI 失敗、衝突、審查留言時 app 會叫醒你，綠燈不會。
-- 紅燈就找出根本原因、修好、推送，再等一輪。
-
-完成條件：PR 上所有 check 都是綠的。
-
-## 6. 合併
-
-不用另外問本人，照 `AGENTS.md` Git 規則判斷能不能合：
-
-- 只改 `docs/`、`*.md`、`scripts/`、`.claude/`、`e2e/`、`screening/tests/`：CI 綠就合併。
-- 其他分支要等本人說「驗收通過」（`AGENTS.md` 第 5 步）；還沒說就停在這裡，回報「等驗收」、要看的網址和位置，以及截圖對照頁的路徑。
-- 合併前再 `git fetch origin`：CI 跑完之後 `main` 又進了別的 PR，就先併進最新 `main`、推送、回第 5 步。兩個各自綠燈的 PR 合在一起可能變紅（#839、#840）。
-- `gh pr merge <編號> --merge --repo ...`（repo 不允許 GitHub auto-merge）。CSS 大小由 hook 在合併前自動檢查。
+- 紅燈就找出根本原因、修好、推送，再等一輪。修正動到需要驗收的內容時，推送前先 `gh pr merge <編號> --disable-auto --repo ...`，等本人重新驗收，再回第 5 步。
 
 完成條件：PR 狀態是 MERGED。
 
