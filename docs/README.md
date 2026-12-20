@@ -10,8 +10,9 @@
 | 每張票的測試、審查與本人驗收紀錄 | [`verification/`](verification/) |
 | 母規格結案後的復盤（流程與工具改善） | [`retros/`](retros/) |
 | 無障礙量測、已修問題與後續待辦 | [無障礙](accessibility/README.md) |
-| API 格式 | [API 文件](api/README.md) |
-| 部署操作筆記 | [部署參考](deployment/README.md) |
+| 資料表與彼此的關係（ER 圖） | [資料模型](architecture/data-model.md) |
+| API 端點與格式 | [API 文件](api/README.md) |
+| 自動部署、環境變數與維運操作 | [部署參考](deployment/README.md) |
 | 代理的 issue tracker、標籤與領域文件設定 | [代理工作設定](agents/README.md) |
 | Phase 0–10 的歷史規格 | [規格索引](specs/README.md) |
 | Phase 0–10 的計畫審查、實作審查與 PR 說明 | [審查索引](reviews/README.md) |
