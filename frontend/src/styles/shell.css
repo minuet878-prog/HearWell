@@ -111,13 +111,16 @@
        and shrinks and fades about its middle over the first 320px (the mockup's numbers); back
        at the top it is as it was. Scroll-linked, so it never moves sideways off its tab. With
        reduced motion, or where the browser cannot link it to the scroll, it scrolls away as
-       before. */
+       before. The animation moves --glow-fade, not opacity and scale themselves: those would run
+       on Chromium's compositor, where on Linux a wheel scroll now and then got stuck. */
     @supports (animation-timeline: scroll()) {
       .page-glow {
         position: fixed;
       }
 
       .page-glow > div {
+        opacity: calc(1 - 0.75 * var(--glow-fade));
+        scale: calc(1 - 0.4 * var(--glow-fade));
         animation: page-glow-fade linear both;
         /* The page's own scroll: .page-glow's overflow:hidden would be the nearest scroller. */
         animation-timeline: scroll(root);
@@ -126,10 +129,15 @@
     }
   }
 
+  @property --glow-fade {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: 0;
+  }
+
   @keyframes page-glow-fade {
     to {
-      opacity: 0.25;
-      scale: 0.6;
+      --glow-fade: 1;
     }
   }
 
