@@ -135,6 +135,12 @@ class RouteQuestionTests(TestCase):
     def marks(self, slug):
         return marks(self.user, slug)
 
+    def test_no_certificate_short_of_the_threshold_is_below_the_standard(self):
+        # The owner, 2026-12-22: 我的進度's 未達補助標準但想嘗試助聽器, as an estimate keeps it.
+        test_guide_summary.GuideSummaryTests.make(self, (45,) * 4, (45,) * 4)
+        self.answer("no_subsidy")
+        self.assertEqual(AidAndSubsidy.for_user(self.user).certificate, "below")
+
     def answer(self, certificate):
         data = {"stop": "assessment", "certificate": certificate, "next": HOME_CARD}
         self.client.post(reverse("route_answer"), data)

@@ -367,6 +367,8 @@ def care_journey(user, today, done_now=None):
             route.audiogram is None,
             next_screening,
             _ioi_ha_href(questionnaires),
+            three_months,
+            today,
             checks,
         )
         for number, (title, about) in enumerate(
@@ -419,6 +421,8 @@ def _step(
     no_audiogram,
     next_screening,
     ioi_ha_href,
+    three_months,
+    today,
     checklist,
 ):
     entries, entries_title, ineligible = (), "", False
@@ -430,9 +434,13 @@ def _step(
     if number == 4:
         about, entries = _guide_words(eligibility)
         ineligible = eligibility is not None
-    if number == 6 and not not_needed:
-        # The owner, 2026-12-22: step 6 opens to its questionnaire.
-        entries = (Entry(IOI_HA_BUTTON, ioi_ha_href, "clipboard"),)
+    if number == 6 and not not_needed and three_months is not None:
+        # Step 6 opens to its questionnaire from 3 months worn, before that to the day: one done
+        # earlier does not count (the owner, 2026-12-23).
+        if today < three_months:
+            about = f"{three_months:%Y/%m/%d} {FITTING_AGAIN_FROM}。"
+        else:
+            entries = (Entry(IOI_HA_BUTTON, ioi_ha_href, "clipboard"),)
     if number == LAST_STEP:
         # What its card says (spec #741, the canvas's 5-a), without its button.
         if next_screening is None:
@@ -459,23 +467,25 @@ def _step(
 
 
 # 我的進度 opened from the home page comes back to it.
-BACK_HOME = "?next=/"
+BACK_HOME = "&next=/"
 
 
 def checklist(route, first_ioi_ha, questionnaires, back=""):
     """Step 5's list and my guide's cards after its first two (ADR 0093): the route's stops step
     5's done waits on, 配戴之後's date and first IOI-HA apart. Three ways through it by 身障證明:
-    有 or 正在申請 has the 補助站; an estimate short of the threshold puts 身障證明 last, a note
-    to come back to; anyone else is led to apply first. Someone wearing hearing aids starts from
-    配戴之後, as the route does, so theirs is all ticked exactly when step 5 is done; a fitting
-    date makes anyone one of them."""
+    有 or 正在申請 has the 補助站; 未達補助標準, or before any 我的進度 an estimate short of the
+    threshold, puts 身障證明 last, a note to come back to; anyone else is led to apply first.
+    Someone wearing hearing aids starts from 配戴之後, as the route does, so theirs is all ticked
+    exactly when step 5 is done; a fitting date makes anyone one of them."""
     aid = route.aid
 
     def chapter(slug):
         return reverse("guide_chapter", args=[slug])
 
-    # The notice's result and the fitting date are filled in there; back: the query it returns by.
-    my_progress = reverse("guide_progress") + back
+    def my_progress(step):
+        # What the step asks alone, coming back by `back`.
+        return f"{reverse('guide_progress')}?step={step}{back}"
+
     worn = route.progress == Progress.WEARING
     items = []
     if not worn:
@@ -486,15 +496,22 @@ def checklist(route, first_ioi_ha, questionnaires, back=""):
             items = [
                 certificate,
                 CheckItem("form-9", CHECK_FORM_9, chapter("form-9"), "form-9" in route.done),
-                CheckItem("notice", CHECK_NOTICE, my_progress, "notice" in route.done),
+                # 收到了 ticks it (the owner, 2026-12-22); the route's stop still asks its
+                # ears and level.
+                CheckItem(
+                    "notice",
+                    CHECK_NOTICE,
+                    my_progress(Progress.NOTICE),
+                    aid is not None and aid.notice_received is True,
+                ),
                 *items,
             ]
-        elif route.assessment is None or route.assessment["status"] != "not_reached":
+        elif not _short_of_the_standard(route):
             items = [certificate, *items]
     # As fitting_state's 配戴之後: the date, and without the notice the subsidy answered.
     fitted = route.fitted and bool(aid.notice_received or aid.subsidy)
     items += [
-        CheckItem("fitted", CHECK_FITTED, my_progress, fitted),
+        CheckItem("fitted", CHECK_FITTED, my_progress(Progress.WEARING), fitted),
         CheckItem("benefit", CHECK_FIRST_IOI_HA, _ioi_ha_href(questionnaires), first_ioi_ha),
     ]
     if route.form_25_on_route:
@@ -505,12 +522,20 @@ def checklist(route, first_ioi_ha, questionnaires, back=""):
     return tuple(items)
 
 
+def _short_of_the_standard(route):
+    """未達補助標準, or an estimate short of the threshold while 我的進度 is not filled in;
+    還沒開始辦 is someone about to apply, whatever the estimate (the owner, 2026-12-22)."""
+    if route.progress is not None:
+        return route.progress == Progress.BELOW
+    return route.assessment is not None and route.assessment["status"] == "not_reached"
+
+
 def _certificate_item(route, chapter):
     """身障證明, ticked by 有 alone: after 沒有 the person may qualify and not have applied yet
     (the owner, 2026-12-22), so it leads to how to apply, and an estimate is only told."""
     answer = route.aid.certificate if route.aid is not None else None
     notes = [CERTIFICATE_NOTES.get(answer)]
-    if answer in (None, "", Certificate.NO_SUBSIDY) and route.assessment is not None:
+    if answer not in (Certificate.YES, Certificate.APPLYING) and route.assessment is not None:
         notes.append(CERTIFICATE_ESTIMATES.get(route.assessment["status"]))
     return CheckItem(
         "certificate",
@@ -639,7 +664,11 @@ def _stop_card(route, questionnaires):
     if slug == "after-fitting":
         # Grill Q15, Q16, Q18: the date and the first IOI-HA, both needed, side by side.
         entries = (
-            Entry(RECORD_FITTING_DATE, reverse("guide_progress") + BACK_HOME, "calendar"),
+            Entry(
+                RECORD_FITTING_DATE,
+                f"{reverse('guide_progress')}?step={Progress.WEARING}{BACK_HOME}",
+                "calendar",
+            ),
             Entry(FIRST_IOI_HA, _ioi_ha_href(questionnaires), "clipboard", note=FIRST_IOI_HA_NOTE),
         )
         return JourneyCard(stop.title, AFTER_FITTING_WORDS, entries=entries)

@@ -794,13 +794,9 @@ class StepInteractionTests(HomeJourneyTestCase):
         )
         self.assertEqual(
             self.opened(main, 5),
-            ("戴滿 3 個月後，再做一次問卷和第一次比較，看看助聽器的幫助。 做效益問卷", []),
+            ("戴滿 3 個月後，再做一次問卷和第一次比較，看看助聽器的幫助。", []),
         )
-        benefit = Questionnaire.objects.get(code=ioi_ha.CODE)
-        self.assertEqual(
-            self.entries(self.body(main, 5)),
-            [(reverse("screening", args=[benefit.pk]), "做效益問卷")],
-        )
+        self.assertEqual(self.entries(self.body(main, 5)), [])
         # Step 7 says why; the tile above counts down (the owner, 2026-12-22).
         self.assertIn("半年後再做一次，看聽力有沒有變化。", self.opened(main, 6)[0])
         self.assertNotIn("countdown", self.body(main, 6))

@@ -51,14 +51,22 @@
     <div class="guide-card-controls">
     <ol id="guide-cards" class="guide-cards" role="list" data-play-in-view>
         {% for card in cards %}
-        <li class="guide-card play-once-slide-up" data-card="{{ card.slug }}">
+        <li class="guide-card play-once-slide-up" data-card="{{ card.slug }}"{% if card.current %} data-current{% endif %}>
             <span class="guide-card-step">第 {{ forloop.counter }} 張，共 {{ cards|length }} 張</span>
             <span class="guide-card-art">{% include "screening/guide/card_icon.html" with icon=card.icon stamped=card.done %}</span>
             {# Pressed right over the picture, faded under it so 已完成 stays readable (the owner, 2026-12-22). #}
             {% if card.done %}<span data-play-in-view>{% include "screening/done_stamp.html" with parent_plays_stamp=True %}</span>{% endif %}
             <h3 id="card-{{ card.slug }}-title" class="guide-card-title">{{ card.text }}</h3>
             {% if card.note %}<p class="journey-when">{{ card.note }}</p>{% endif %}
+            {% if card.slug == "notice" and not card.done %}
+            <form method="post" action="{% url 'notice_received' %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'guide' %}">
+                <button type="submit" class="btn btn-hero btn-lg guide-card-button">已收到</button>
+            </form>
+            {% else %}
             <a class="btn btn-hero btn-lg guide-card-button" href="{{ card.href }}">{{ card.button }}</a>
+            {% endif %}
         </li>
         {% endfor %}
     </ol>

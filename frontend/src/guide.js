@@ -29,7 +29,9 @@ export function openFoldsForJump(win = window) {
   });
 }
 
-export function setUpGuideSplit(row) {
+const STAMP_SHOWN_MS = 1500;
+
+export function setUpGuideSplit(row, win = window) {
   const controls = row.parentElement;
   const cards = [...row.querySelectorAll(":scope > .guide-card")];
   if (!controls || !cards.length) return;
@@ -95,8 +97,23 @@ export function setUpGuideSplit(row) {
     });
   }
 
-  const firstUndone = cards.findIndex((card) => !card.querySelector(".done-stamp"));
-  select(firstUndone >= 0 ? firstUndone : 0);
+  // The card the server says the user is at (by 我的進度).
+  const current = Math.max(0, cards.findIndex((card) => card.hasAttribute("data-current")));
+  // 已收到 pressed (?done=): that card first, stamped, then on to the current one. The address
+  // drops it, so a reload does not play it again.
+  const url = new URL(win.location.href);
+  const finished = cards.findIndex((card) => card.dataset.card === url.searchParams.get("done"));
+  if (finished >= 0) {
+    url.searchParams.delete("done");
+    win.history.replaceState(win.history.state, "", url);
+  }
+  if (finished >= 0 && finished !== current && !win.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    select(finished, true);
+    const goOn = win.setTimeout(() => select(current, true), STAMP_SHOWN_MS);
+    nav.addEventListener("click", () => win.clearTimeout(goOn), { once: true });
+  } else {
+    select(current);
+  }
   controls.insertBefore(nav, row);
   controls.setAttribute("data-guide-split", "");
 }

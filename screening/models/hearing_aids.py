@@ -28,6 +28,9 @@ class Certificate(models.TextChoices):
     YES = "yes", "有"
     APPLYING = "applying", "正在申請"
     NO_SUBSIDY = "no_subsidy", "沒有"
+    # The owner, 2026-12-22 (ADR 0093): none, being short of the subsidy's standard, yet going on
+    # to try hearing aids; chosen on 我的進度, the home page's card offers only the three above.
+    BELOW = "below", "沒有，未達補助標準"
 
 
 class ApprovedEars(models.TextChoices):

@@ -428,6 +428,7 @@ class GateTests(TestCase):
         self.client.force_login(self.user)
         sent = (
             (reverse("route_answer"), {"next": reverse("guide")}, reverse("guide")),
+            (reverse("notice_received"), {"next": reverse("guide")}, reverse("guide")),
             (reverse("report_share_create"), {}, reverse("index")),
             (reverse("report_share_cancel", args=[1]), {}, reverse("index")),
             (reverse("route_answer"), {"next": "https://evil.example.com"}, reverse("index")),

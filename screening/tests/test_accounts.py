@@ -93,6 +93,7 @@ class LoginRequiredTests(TestCase):
         # form that takes only POST would be opened with GET after logging in.
         sent = (
             (reverse("route_answer"), {"next": reverse("guide")}, reverse("guide")),
+            (reverse("notice_received"), {"next": reverse("guide")}, reverse("guide")),
             (reverse("report_share_create"), {}, reverse("index")),
             (reverse("report_share_cancel", args=[1]), {}, reverse("index")),
         )
@@ -109,6 +110,7 @@ class LoginRequiredTests(TestCase):
         self.client.force_login(consented_user(username="sender"))
         for url in (
             reverse("route_answer"),
+            reverse("notice_received"),
             reverse("report_share_create"),
             reverse("report_share_cancel", args=[1]),
         ):

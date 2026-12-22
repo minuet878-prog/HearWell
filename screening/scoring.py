@@ -142,7 +142,12 @@ CHECK_BEFORE_YOU_GO = "去找助聽器公司之前"
 CHECK_FITTED = "開始配戴助聽器"
 CHECK_FIRST_IOI_HA = "第一次助聽器效益問卷"
 CHECK_FORM_25 = "二十五號表"
-CERTIFICATE_NOTES = {"yes": "有", "applying": "正在申請", "no_subsidy": "目前沒有"}
+CERTIFICATE_NOTES = {
+    "yes": "有",
+    "applying": "正在申請",
+    "no_subsidy": "目前沒有",
+    "below": "目前沒有",
+}
 CERTIFICATE_ESTIMATES = {
     "reached": "估算達到門檻，可以申請鑑定",
     "not_reached": "估算未達門檻，實際以醫院鑑定為準",

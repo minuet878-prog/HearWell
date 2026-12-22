@@ -11,7 +11,7 @@ from django.urls import reverse
 from screening import subsidy_estimate as rules
 from screening.models import AidAndSubsidy, Certificate, Consent, GuideChapterView, User
 from screening.subsidy_estimate import Question, Result, estimate
-from screening.tests import test_family_zone, test_pages
+from screening.tests import test_family_zone, test_guide_summary, test_pages
 from screening.tests.helpers import consented_user
 from screening.views import guide
 
@@ -746,6 +746,31 @@ class SubsidyEstimateSignedInTests(TestCase):
         self._walk(certificate=rules.HAS, progress=rules.HAS_FORM)
         aid = AidAndSubsidy.for_user(self.user)
         self.assertEqual((aid.form_9_done, aid.notice_received), (True, True))
+
+    def test_someone_else_s_estimate_keeps_nothing(self):
+        # The owner, 2026-12-22: 幫別人試算 leaves the user's own 我的進度 as it was.
+        url = reverse("guide_subsidy")
+        self.assertContains(self.client.get(url), f'href="{url}?for=other">幫別人試算</a>')
+        page = self.client.get(url, {"for": "other"})
+        self.assertContains(page, "這次的結果不會改到您的進度。")
+        before = self._records()
+        given = {"for": "other"}
+        for name, value in _given(_answers(certificate=rules.HAS, progress=rules.NOTICE)).items():
+            self.assertContains(page, '<input type="hidden" name="for" value="other">')
+            given[name] = value
+            page = self.client.post(url, {"shown": name, **given})
+        self.assertContains(page, "預估最高補助")
+        self.assertContains(page, f'href="{url}?for=other">重新試算</a>')
+        self.assertEqual(self._records(), before)
+
+    def test_no_certificate_short_of_the_threshold_is_below_the_standard(self):
+        url = reverse("guide_subsidy")
+        answers = {"certificate": rules.NONE, "elder": "no"}
+        self.client.post(url, {"shown": "elder", **answers})
+        self.assertEqual(AidAndSubsidy.for_user(self.user).certificate, Certificate.NO_SUBSIDY)
+        test_guide_summary.GuideSummaryTests.make(self, (45,) * 4, (45,) * 4)
+        self.client.post(url, {"shown": "elder", **answers})
+        self.assertEqual(AidAndSubsidy.for_user(self.user).certificate, Certificate.BELOW)
 
     def test_a_user_who_has_not_agreed_yet_can_use_it(self):
         user = User.objects.create_user(username="estimate_old")

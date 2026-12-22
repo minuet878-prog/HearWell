@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { openFoldsForJump, setUpGuideSplit } from "./guide.js";
 
@@ -66,13 +66,13 @@ describe("setUpGuideSplit", () => {
       <div class="guide-card-controls">
         <ol id="guide-cards" class="guide-cards">
           <li class="guide-card" data-card="one"><span class="done-stamp">已完成</span><h3 class="guide-card-title">記錄聽力圖</h3></li>
-          <li class="guide-card" data-card="two"><h3 class="guide-card-title">看身障補助</h3></li>
+          <li class="guide-card" data-card="two" data-current><h3 class="guide-card-title">看身障補助</h3></li>
           <li class="guide-card" data-card="three"><h3 class="guide-card-title">預約試戴</h3></li>
         </ol>
       </div>`;
   });
 
-  it("opens the first undone step and hides the others", () => {
+  it("opens the card the server marks and hides the others", () => {
     const row = document.querySelector(".guide-cards");
     setUpGuideSplit(row);
     const cards = [...row.querySelectorAll(".guide-card")];
@@ -92,5 +92,27 @@ describe("setUpGuideSplit", () => {
     expect(cards.map((c) => c.hidden)).toEqual([true, true, false]);
     expect(buttons[1].hasAttribute("aria-current")).toBe(false);
     expect(buttons[2].getAttribute("aria-current")).toBe("step");
+  });
+
+  it("shows the card just finished stamped, then goes on, and drops it from the address", () => {
+    vi.useFakeTimers();
+    window.history.replaceState(null, "", "/guide?done=one#contents-title");
+    window.matchMedia = () => ({ matches: false });
+    const row = document.querySelector(".guide-cards");
+    setUpGuideSplit(row);
+    const hidden = () => [...row.querySelectorAll(".guide-card")].map((c) => c.hidden);
+    expect(hidden()).toEqual([false, true, true]);
+    expect(window.location.search).toBe("");
+    vi.advanceTimersByTime(1500);
+    expect(hidden()).toEqual([true, false, true]);
+    vi.useRealTimers();
+  });
+
+  it("goes straight to the current card under reduced motion", () => {
+    window.history.replaceState(null, "", "/guide?done=one");
+    window.matchMedia = () => ({ matches: true });
+    const row = document.querySelector(".guide-cards");
+    setUpGuideSplit(row);
+    expect([...row.querySelectorAll(".guide-card")].map((c) => c.hidden)).toEqual([true, false, true]);
   });
 });

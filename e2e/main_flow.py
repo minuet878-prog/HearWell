@@ -3824,6 +3824,23 @@ class HearingAidGuideTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestC
             ticked = self.main().locator(".guide-card:has(.done-stamp) .guide-card-title")
             expect(ticked).to_have_text(["記錄聽力圖", "開始配戴助聽器"])
 
+    # The owner, 2026-12-22: 已收到 stamps the notice's card, then the page goes on to the next.
+    def test_received_stamps_the_notice_and_goes_on(self):
+        user = User.objects.get(username="guide_e2e")
+        AidAndSubsidy.objects.create(user=user, certificate="yes", form_9_done=True)
+        self.open(320, 640)
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/guide")
+            title = self.main().locator(".guide-card:not([hidden]) .guide-card-title")
+            expect(title).to_have_text("收到核定公文")
+            self.main().get_by_role("button", name="已收到").click()
+            stamped = self.main().locator(".guide-card:not([hidden]):has(.done-stamp)")
+            expect(stamped).to_contain_text("收到核定公文")
+            expect(title).to_have_text("去找助聽器公司之前")
+            expect(self.main().locator('a[href="/guide/progress"]').first).to_contain_text(
+                "收到核定公文，還沒買"
+            )
+
     # The owner's spec, 2026-12-22: the ratio calculator answers as the last number goes in, by
     # typing and by the minus and plus beside each box, and fits 320px at 200% text.
     def test_the_ratio_calculator(self):
@@ -6412,7 +6429,7 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
             wide = self.page.evaluate("document.documentElement.scrollWidth")
             self.assertLessEqual(wide, 320)
             rows.nth(2).click()
-            expect(self.page).to_have_url(re.compile(r"/guide/progress\?next="))
+            expect(self.page).to_have_url(re.compile(r"/guide/progress\?step=notice&next="))
 
     def test_reduced_motion_keeps_the_header_still(self):
         self.open()  # reduced motion
@@ -15554,7 +15571,7 @@ class GuideRedesign467Test(SavesFailureArtifacts, OnAPhone, StaticLiveServerTest
         with self.saving_artifacts():
             self.page.goto(f"{self.live_server_url}/guide/progress")
             choices = self.main().locator('[data-asks="step"] label')
-            self.assertEqual(choices.count(), 6)
+            self.assertEqual(choices.count(), 7)
             for choice in choices.all():
                 colour = choice.evaluate("el => getComputedStyle(el).borderTopColor")
                 self.assertEqual(colour, "rgb(108, 117, 125)")

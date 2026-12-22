@@ -589,11 +589,12 @@ class HhiComparisonForm(NoLabelSuffix, forms.Form):
 
 
 class CertificateForm(NoLabelSuffix, forms.ModelForm):
-    # The certificate question (spec #291 Q2): one press of an answer sends it.
+    # The certificate question (spec #291 Q2): one press of an answer sends it. 未達補助標準 is
+    # 我的進度's to choose (ADR 0093).
     certificate = forms.ChoiceField(
         label="您有聽覺機能的身心障礙證明嗎？",
         help_text="第二類 b230、s260，或舊制 02",
-        choices=Certificate.choices,
+        choices=[choice for choice in Certificate.choices if choice[0] != Certificate.BELOW],
     )
 
     class Meta:
@@ -640,14 +641,13 @@ class ApprovedLevelForm(NoLabelSuffix, forms.ModelForm):
         fields = ("level",)
 
 
-def _radios(label, choices, **kwargs):
+def _radios(label, choices, css="choice-group"):
     # Not required for the browser: only the ones the chosen step asks count (clean).
     return forms.ChoiceField(
         label=label,
         choices=choices,
         required=False,
-        widget=forms.RadioSelect(attrs={"class": "choice-group"}),
-        **kwargs,
+        widget=forms.RadioSelect(attrs={"class": css}),
     )
 
 
@@ -673,10 +673,10 @@ class ProgressForm(NoLabelSuffix, forms.Form):
     )
     ear = _radios("戴哪一耳？", AidEar.choices)
     subsidy = _radios("有沒有用身障補助買？", Subsidy.choices)
-    level = _radios("補助的等級是？", AidLevel.choices)
+    level = _radios("補助的等級是？", AidLevel.choices, "choice-group choice-stack")
     form_25_done = _radios("二十五號表完成了嗎？", ((True, "完成了"), (False, "還沒")))
 
-    def __init__(self, *args, aid, wearing, **kwargs):
+    def __init__(self, *args, aid, wearing, step=None, **kwargs):
         self.aid = aid
         initial = {
             name: getattr(aid, name)
@@ -684,7 +684,9 @@ class ProgressForm(NoLabelSuffix, forms.Form):
         }
         if aid.notice_received and not aid.subsidy:
             initial["subsidy"] = Subsidy.DISABILITY  # what the notice says
-        super().__init__(*args, initial=initial | {"step": progress(aid, wearing)}, **kwargs)
+        super().__init__(
+            *args, initial=initial | {"step": step or progress(aid, wearing)}, **kwargs
+        )
         self.fields["fitted_on"].widget.attrs["max"] = timezone.localdate().isoformat()
 
     def clean_fitted_on(self):

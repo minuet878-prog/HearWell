@@ -767,8 +767,24 @@ class StepAboutTests(CareJourneyTestCase):
         )
         self.assertEqual(
             [step.entries for step in steps],
-            [(), (HOSPITAL,), SOURCES, (GUIDE,), (), (self.ioi_ha_entry(),), ()],
+            [(), (HOSPITAL,), SOURCES, (GUIDE,), (), (), ()],
         )
+
+    def test_step_6_opens_to_its_questionnaire_only_from_3_months_worn(self):
+        # The owner, 2026-12-23: two filled a week after the fitting date leave step 6 to do, so
+        # until 3 months on it says the day, with no button to fill one that does not count.
+        self.answer()
+        AidAndSubsidy.objects.create(
+            user=self.user, fitted_on=date(2026, 8, 12), subsidy=Subsidy.OTHER
+        )
+        for _ in range(2):
+            self.answer(code=ioi_ha.CODE, on=date(2026, 8, 19))
+        step = self.journey(date(2026, 11, 11)).steps[5]
+        self.assertEqual(
+            (step.state, step.about, step.entries), (C, "2026/11/12 起可以再做一次。", ())
+        )
+        step = self.journey(date(2026, 11, 12)).steps[5]
+        self.assertEqual((step.state, step.entries), (C, (self.ioi_ha_entry(),)))
 
     def test_step_7_opens_to_what_its_card_says_without_its_button(self):
         # Counting down, why it comes again, the tile above counting (the owner, 2026-12-22);
@@ -959,7 +975,7 @@ class StepFiveListTests(CareJourneyTestCase):
     """ADR 0093 (guide-completion-spec.md): step 5 opens to its list, each line ticked by the
     route's own rules."""
 
-    PROGRESS = "/guide/progress?next=/"
+    PROGRESS = "/guide/progress?step={}&next=/"
     BEFORE = ("去找助聽器公司之前", False, "")
     WEAR = (("開始配戴助聽器", False, ""), ("第一次助聽器效益問卷", False, ""))
 
@@ -989,9 +1005,9 @@ class StepFiveListTests(CareJourneyTestCase):
             [
                 "/guide/assessment",
                 "/guide/form-9",
-                self.PROGRESS,
+                self.PROGRESS.format("notice"),
                 "/guide/before-you-go",
-                self.PROGRESS,
+                self.PROGRESS.format("wearing"),
                 reverse("screening", args=[self.questionnaires[ioi_ha.CODE].pk]),
                 "/guide/form-25",
             ],
@@ -1016,8 +1032,11 @@ class StepFiveListTests(CareJourneyTestCase):
         self.make(PTA_45, PTA_45)
         note = "估算未達門檻，實際以醫院鑑定為準"
         self.assertEqual(self.lines(), (self.BEFORE, *self.WEAR, ("身障證明", False, note)))
-        self.aid(certificate=Certificate.NO_SUBSIDY)
+        self.aid(certificate=Certificate.BELOW)
         self.assertEqual(self.lines()[-1], ("身障證明", False, f"目前沒有，{note}"))
+        # 還沒開始辦 is about to apply, whatever the estimate (the owner, 2026-12-22).
+        self.aid(certificate=Certificate.NO_SUBSIDY)
+        self.assertEqual(self.lines()[0], ("身障證明", False, f"目前沒有，{note}"))
 
     def test_without_an_estimate_the_certificate_line_has_no_note(self):
         self.assertEqual(self.lines()[0], ("身障證明", False, ""))

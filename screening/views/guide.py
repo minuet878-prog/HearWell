@@ -1,5 +1,5 @@
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpRequest, HttpResponseBadRequest, HttpResponseRedirect
@@ -16,6 +16,7 @@ from screening.fitting_route import (
     AUDIOGRAM,
     GUIDE_PAGE,
     NO_RECORDS,
+    PROGRESS_ANSWERS,
     STOPS,
     SUBSIDY_ESTIMATE,
     TYPES_AND_PRICES,
@@ -25,6 +26,7 @@ from screening.fitting_route import (
     keep_estimate,
     keep_view,
     latest_submission,
+    no_certificate,
     stops_on_route,
     subsidy_declined,
     subsidy_stops_shown,
@@ -32,9 +34,10 @@ from screening.fitting_route import (
 )
 from screening.forms import STOP_QUESTIONS, ProgressForm, SubsidyEstimateForm
 from screening.main_flow import get_user_state
-from screening.models import Ear, Questionnaire
+from screening.models import Certificate, Ear, Questionnaire
 from screening.questionnaires.ssq12_tw import CODE as SSQ12
 from screening.scoring import (
+    CHECK_NOTICE,
     FITTING_ADVICE_BEFORE_YOU_GO,
     FITTING_ADVICE_MILD_IMPACT,
     FITTING_ADVICE_NORMAL,
@@ -43,6 +46,7 @@ from screening.scoring import (
     FITTING_ADVICE_TRACK,
     FITTING_TAGS,
     LIFE_IMPACT_BUTTON,
+    RECORD_FITTING_DATE,
     THRESHOLD_TAGS,
 )
 from screening.views.answering import list_order, wearing_follow_ups
@@ -202,7 +206,19 @@ class GuideCard:
     icon: str  # one of guide/card_icon.html's
     done: bool = False
     note: str = ""
+    current: bool = False  # the one guide.js opens at
 
+
+# The card my guide opens at by 我的進度 (the owner, 2026-12-22): the first not done from here on,
+# as the ones before are behind the user; 還沒開始辦 and nothing answered start from the first.
+START_AT = {
+    Progress.BELOW: "before-you-go",
+    Progress.APPLYING: "certificate",
+    Progress.CERTIFICATE: "form-9",
+    Progress.FORM_9: "notice",
+    Progress.NOTICE: "before-you-go",
+    Progress.WEARING: "fitted",
+}
 
 # The button and icon of each card that is also a line of step 5's list (ADR 0093), by its slug.
 CHECK_CARDS = {
@@ -253,6 +269,10 @@ def _guide_cards(state, user):
         cards.append(
             GuideCard(check.slug, check.text, button, check.href, icon, check.done, check.note)
         )
+    slugs = [card.slug for card in cards]
+    start = slugs.index(START_AT.get(state.progress, AUDIOGRAM))
+    at = next((n for n in (*range(start, len(cards)), *range(start)) if not cards[n].done), 0)
+    cards[at] = replace(cards[at], current=True)
     return cards
 
 
@@ -453,6 +473,10 @@ def _foot_notes(slug, user, aid):
     return ((f"期限是 {closes:%Y/%m/%d}", None),)
 
 
+# 我的進度's steps with questions of their own, and the page's title when it asks one alone.
+ONLY_STEPS = {Progress.NOTICE: CHECK_NOTICE, Progress.WEARING: RECORD_FITTING_DATE}
+
+
 @login_required
 @require_http_methods(["GET", "POST"])
 @health_data_page
@@ -462,12 +486,29 @@ def guide_progress(request):
     user = request.user
     aid = models.AidAndSubsidy.for_user(user) or models.AidAndSubsidy(user=user)
     wearing = wearing_hearing_aids(latest_submission(user), aid)
-    form = ProgressForm(request.POST or None, aid=aid, wearing=wearing)
+    # ?step=: opened from the step itself, whose own questions alone are asked.
+    only = request.GET.get("step")
+    title = ONLY_STEPS.get(only)
+    form = ProgressForm(
+        request.POST or None, aid=aid, wearing=wearing, step=only if title else None
+    )
     if request.method == "POST" and form.is_valid():
         form.save()
         return HttpResponseRedirect(safe_next(request) or reverse("guide"))
-    context = {"form": form, "next": safe_next(request)}
+    context = {"form": form, "next": safe_next(request), "only": title}
     return render(request, "screening/guide/progress.html", context)
+
+
+@form_address
+@health_data_page
+def notice_received(request):
+    """已收到 on my guide's 收到核定公文 card (the owner, 2026-12-22): 我的進度 moves to it, the
+    steps before it taken as done; its ears and level are asked by the home page's card and
+    我的進度. Back at the cards, where guide.js stamps this one and goes on to the next."""
+    aid = models.AidAndSubsidy.for_user(request.user) or models.AidAndSubsidy(user=request.user)
+    aid.certificate, aid.form_9_done, aid.notice_received = PROGRESS_ANSWERS[Progress.NOTICE]
+    aid.save()
+    return HttpResponseRedirect(f"{reverse('guide')}?done=notice#contents-title")
 
 
 @form_address
@@ -487,6 +528,8 @@ def route_answer(request):
         return HttpResponseBadRequest()  # each answer is a button, so a made-up one
     today = timezone.localdate()
     here = fitting_state(request.user, today).stop
+    if form.cleaned_data.get("certificate") == Certificate.NO_SUBSIDY:
+        form.instance.certificate = no_certificate(request.user)
     form.save()
     # #336: only the 您在這裡 stop turning 已完成, which a stop turning 不適用 is not.
     if here == stop and stop in fitting_state(request.user, today).done:
@@ -525,7 +568,9 @@ def guide_subsidy(request):
         asked = step.name in sent or sent.get("shown") == step.name
         form = SubsidyEstimateForm(step, sent if asked else None)
     is_result = isinstance(step, subsidy_estimate.Result)
-    if is_result:
+    # 幫別人試算 (the owner, 2026-12-22): someone else's answers, so nothing is kept.
+    for_other = (sent.get("for") or request.GET.get("for")) == "other"
+    if is_result and not for_other:
         keep_estimate(request.user, answers)
     return render(
         request,
@@ -536,6 +581,7 @@ def guide_subsidy(request):
             "result": step if is_result else None,
             "answers": answers,
             "number": len(answers) + 1,
+            "for_other": for_other,
             # After a press, focus goes to what is new: the question's title or the result's.
             "moved": request.method == "POST",
             "amount_label": subsidy_estimate.AMOUNT_LABEL,

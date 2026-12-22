@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from django.db import models
+from django.utils import timezone
 
 from screening import subsidy_estimate
 from screening.audiogram import (
@@ -59,7 +60,7 @@ HOME_SKIPPED_STOP = TYPES_AND_PRICES
 # The stops a 看過 makes 已完成 (spec #291 Q4); the other chapters are done by an answer.
 DONE_BY_VIEWING = frozenset({"before-you-go", "types-and-prices"})
 # The certificate answers that finish 身障鑑定與鑑定醫院 (spec #291 Q2); 還沒有 stays.
-CERTIFICATE_DONE = frozenset({Certificate.YES, Certificate.NO_SUBSIDY})
+CERTIFICATE_DONE = frozenset({Certificate.YES, Certificate.NO_SUBSIDY, Certificate.BELOW})
 # The 補助站 (GLOSSARY, ADR 0063): folded away until the person answers that they have a
 # certificate or are applying, or answers one of them; 沒有 keeps them folded.
 SUBSIDY_STOPS = frozenset({"form-9", "notice", "form-25", "payout"})
@@ -90,6 +91,7 @@ class Progress(models.TextChoices):
     has got, each step taking the ones before it as done."""
 
     NO_CERTIFICATE = "no-certificate", "還沒開始辦"
+    BELOW = "below", "未達補助標準但想嘗試助聽器"
     APPLYING = "applying", "正在申請身障證明"
     CERTIFICATE = "certificate", "有證明，還沒做好九號表"
     FORM_9 = "form-9", "九號表做好了，在等核定公文"
@@ -97,9 +99,11 @@ class Progress(models.TextChoices):
     WEARING = "wearing", "已經在戴助聽器"
 
 
-# What each step before 已經在戴 keeps: certificate, form_9_done, notice_received.
+# What each step before 已經在戴 keeps: certificate, form_9_done, notice_received. 還沒開始辦 keeps
+# form 9 as not done, by which progress tells it from 沒有 alone.
 PROGRESS_ANSWERS = {
-    Progress.NO_CERTIFICATE: (Certificate.NO_SUBSIDY, None, None),
+    Progress.NO_CERTIFICATE: (Certificate.NO_SUBSIDY, False, None),
+    Progress.BELOW: (Certificate.BELOW, None, None),
     Progress.APPLYING: (Certificate.APPLYING, None, None),
     Progress.CERTIFICATE: (Certificate.YES, False, None),
     Progress.FORM_9: (Certificate.YES, True, False),
@@ -110,11 +114,15 @@ PROGRESS_ANSWERS = {
 def progress(aid, wearing):
     """我的進度 read off 助聽器與補助資料 (aid, or None), None while nothing is answered; one place
     for my guide and the home page, so what either is told shows on both. Someone whose latest
-    questionnaire says they wear hearing aids is 已經在戴 until an answer says otherwise."""
+    questionnaire says they wear hearing aids is 已經在戴 until an answer says otherwise; 沒有 to
+    the certificate alone does not, 還沒開始辦 chosen here does."""
     if _fitted(aid):
         return Progress.WEARING
+    if aid is not None and aid.certificate == Certificate.BELOW:
+        return Progress.BELOW
     if subsidy_declined(aid):
-        return Progress.WEARING if wearing else Progress.NO_CERTIFICATE
+        only_no_certificate = aid.form_9_done is None
+        return Progress.WEARING if wearing and only_no_certificate else Progress.NO_CERTIFICATE
     if aid is not None and aid.notice_received:
         return Progress.NOTICE
     if aid is not None and aid.form_9_done:
@@ -244,6 +252,17 @@ def keep_view(user, chapter):
         GuideChapterView.objects.get_or_create(user=user, chapter=chapter)
 
 
+def no_certificate(user):
+    """What 沒有 to the certificate question keeps (the owner, 2026-12-22): 未達補助標準 for
+    someone not wearing hearing aids whose exam estimates short of the threshold, or who said so
+    before; else 沒有."""
+    state = fitting_state(user, timezone.localdate())
+    short = state.assessment is not None and state.assessment["status"] == "not_reached"
+    if state.progress == Progress.BELOW or (short and state.progress != Progress.WEARING):
+        return Certificate.BELOW
+    return Certificate.NO_SUBSIDY
+
+
 def keep_estimate(user, answers):
     """補助引導與試算 at its result (ADR 0093): that it was worked out, and in 助聽器與補助資料 the
     certificate it was answered with, the newest answer standing, and form 9 and the notice once
@@ -253,7 +272,10 @@ def keep_estimate(user, answers):
         return
     keep_view(user, SUBSIDY_ESTIMATE)
     aid, _ = AidAndSubsidy.objects.get_or_create(user=user)
-    aid.certificate = ESTIMATE_CERTIFICATES[answers["certificate"]]
+    certificate = ESTIMATE_CERTIFICATES[answers["certificate"]]
+    if certificate == Certificate.NO_SUBSIDY:
+        certificate = no_certificate(user)
+    aid.certificate = certificate
     if answers.get("progress") in ESTIMATE_FORM_9_DONE:
         aid.form_9_done = True
     if answers.get("progress") == subsidy_estimate.NOTICE:
@@ -367,9 +389,9 @@ def stops_on_route(subsidy_shown):
 
 
 def subsidy_declined(aid):
-    """沒有 to the certificate question (aid, or None): the 補助站 stay folded, whatever else
-    is answered, and their chapters do not ask their questions."""
-    return aid is not None and aid.certificate == Certificate.NO_SUBSIDY
+    """沒有 to the certificate question, 未達補助標準 among it (aid, or None): the 補助站 stay
+    folded, whatever else is answered, and their chapters do not ask their questions."""
+    return aid is not None and aid.certificate in (Certificate.NO_SUBSIDY, Certificate.BELOW)
 
 
 def subsidy_stops_shown(aid):

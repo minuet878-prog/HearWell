@@ -48,7 +48,8 @@ class ProgressAnswerTests(ProgressTestCase):
             ("applying", "applying", None, None),
             ("certificate", "yes", False, None),
             ("form-9", "yes", True, False),
-            ("no-certificate", "no_subsidy", None, None),
+            ("no-certificate", "no_subsidy", False, None),
+            ("below", "below", None, None),
         ):
             with self.subTest(step=step):
                 response = self.client.post(URL, {"step": step})
@@ -126,6 +127,46 @@ class ProgressAnswerTests(ProgressTestCase):
         state = fitting_state(self.user, timezone.localdate())
         self.assertTrue(state.wearing)  # by the questionnaire, yet from the route's first stop
         self.assertEqual((state.progress, state.stop), (Progress.CERTIFICATE, "audiogram"))
+
+    def test_a_questionnaire_s_wearer_can_say_not_started_or_short_of_the_standard(self):
+        # The owner, 2026-12-22: what is chosen here shows, not 已經在戴 from the questionnaire.
+        took_ioi_ha(self.user, DAY)
+        self.assertEqual(self.progress(), Progress.WEARING)
+        for step in ("no-certificate", "below"):
+            with self.subTest(step=step):
+                self.client.post(URL, {"step": step})
+                self.assertEqual(self.progress(), step)
+        # 沒有 to the certificate question alone says nothing about it.
+        AidAndSubsidy.objects.update(certificate="no_subsidy", form_9_done=None)
+        self.assertEqual(self.progress(), Progress.WEARING)
+
+
+class OneStepTests(ProgressTestCase):
+    """The owner, 2026-12-22: opened from a step, the page asks that step's questions alone."""
+
+    STEP = re.compile(r'<fieldset[^>]* data-asks="step"( hidden)?')
+
+    def test_the_fitting_date_is_asked_without_the_choice_of_steps(self):
+        for step, title in (("wearing", "記下開始配戴的日期"), ("notice", "收到核定公文")):
+            with self.subTest(step=step):
+                page = self.client.get(URL, {"step": step, "next": "/"}).content.decode()
+                self.assertIn(f"<title>{title}", page)
+                self.assertEqual(self.STEP.findall(page), [" hidden"])
+                self.assertRegex(page, rf'name="step" value="{step}"[^>]* checked')
+        sent = WORN | {"subsidy": "other", "next": "/"}
+        response = self.client.post(f"{URL}?step=wearing&next=/", sent)
+        self.assertRedirects(response, "/", fetch_redirect_response=False)
+        self.assertEqual(self.kept("fitted_on"), (DAY,))
+
+    def test_an_error_keeps_the_page_to_that_step(self):
+        response = self.client.post(f"{URL}?step=wearing", {"step": "wearing"})
+        self.assertContains(response, "請選擇開始戴的日期")
+        self.assertEqual(self.STEP.findall(response.content.decode()), [" hidden"])
+
+    def test_any_other_step_shows_the_whole_page(self):
+        for step in ("applying", "x", ""):
+            page = self.client.get(URL, {"step": step}).content.decode()
+            self.assertEqual(self.STEP.findall(page), [""])
 
 
 class ProgressSyncTests(ProgressTestCase):

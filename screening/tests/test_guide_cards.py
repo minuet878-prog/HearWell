@@ -141,8 +141,7 @@ class GuideCardStampTests(TestCase):
         self.assertEqual(self.stamped(), [])
         given[last] = answers[last]
         self.assertContains(self.client.post(url, {"shown": last, **given}), "預估最高補助")
-        # The notice's card waits for its ears and level, asked on 我的進度.
-        self.assertEqual(self.stamped(), ["subsidy", "certificate", "form-9"])
+        self.assertEqual(self.stamped(), ["subsidy", "certificate", "form-9", "notice"])
 
     def test_the_application_s_answers_stamp_its_cards_and_not_the_estimate_s(self):
         self.aid(
@@ -202,3 +201,68 @@ class GuideCardStampTests(TestCase):
         self.assertEqual(bar(), "還沒填")
         self.aid(certificate="yes", form_9_done=True)
         self.assertEqual(bar(), "九號表做好了，在等核定公文")
+
+    def current(self):
+        """The card guide.js opens the page at."""
+        content = self.client.get(reverse("guide")).content.decode()
+        return re.findall(r'data-card="([a-z0-9-]+)" data-current', content)
+
+    def told(self, step, **more):
+        """我的進度 saved at the step."""
+        self.client.post(reverse("guide_progress"), {"step": step, **more})
+
+    def test_not_started_goes_to_the_audiogram_then_the_estimate_then_the_certificate(self):
+        # The owner, 2026-12-22, with an estimate short of the threshold too and every chapter
+        # read: never at 開始配戴助聽器.
+        for chapter in ("before-you-go", "types-and-prices"):
+            self.client.get(reverse("guide_chapter", args=[chapter]))
+        self.told("no-certificate")
+        self.assertEqual(self.current(), ["audiogram"])
+        self.make(PTA_45, PTA_45)
+        self.assertEqual(self.current(), ["subsidy"])
+        self.user.guide_views.create(chapter="subsidy-estimate")
+        self.assertEqual(self.current(), ["certificate"])
+        self.assertEqual(self.slugs(), MAY_QUALIFY)
+
+    def test_each_step_of_my_progress_opens_its_own_card(self):
+        # Without an audiogram or an estimate: the steps before it are behind the user.
+        notice = {"approved_ears": "both", "level": "mid"}
+        for step, more, card in (
+            ("below", {}, "before-you-go"),
+            ("applying", {}, "certificate"),
+            ("certificate", {}, "form-9"),
+            ("form-9", {}, "notice"),
+            ("notice", notice, "before-you-go"),
+            ("wearing", {"fitted_on": "2026-05-01", "subsidy": "other"}, "benefit"),
+        ):
+            with self.subTest(step=step):
+                self.told(step, **more)
+                self.assertEqual(self.current(), [card])
+
+    def test_short_of_the_standard_is_led_to_try_hearing_aids_with_no_application(self):
+        self.told("below")
+        self.assertEqual(self.slugs(), SHORT)
+        page = self.client.get(reverse("guide"))
+        self.assertContains(page, "未達補助標準但想嘗試助聽器")
+
+    def test_received_stamps_the_notice_and_goes_on_to_the_next(self):
+        self.told("applying")
+        self.assertIn(">已收到</button>", self.card("notice"))
+        response = self.client.post(reverse("notice_received"), {"next": "/guide"})
+        there = "/guide?done=notice#contents-title"
+        self.assertRedirects(response, there, fetch_redirect_response=False)
+        # The steps before it are taken as done.
+        self.assertEqual(self.stamped(), ["certificate", "form-9", "notice"])
+        self.assertEqual(self.current(), ["before-you-go"])
+        self.assertContains(self.client.get(reverse("guide")), "收到核定公文，還沒買")
+        self.assertEqual(buttons(self.card("notice")), ["/guide/progress?step=notice"])
+
+    def test_received_is_only_the_signed_in_user_s_own_and_never_by_get(self):
+        other = consented_user(username="card_other")
+        AidAndSubsidy.objects.create(user=other, certificate="applying")
+        self.assertEqual(self.client.get(reverse("notice_received")).status_code, 405)
+        self.client.post(reverse("notice_received"))
+        self.assertIsNone(AidAndSubsidy.for_user(other).notice_received)
+        self.client.logout()
+        response = self.client.post(reverse("notice_received"), {"next": "/guide"})
+        self.assertRedirects(response, "/login?next=/guide", fetch_redirect_response=False)
