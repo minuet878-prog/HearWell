@@ -13298,16 +13298,13 @@ class FamilyHearingAidsTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveSer
 
             self.group().get_by_label(self.NO_SOUND.label).check()
             self.assert_shows(self.NO_SOUND)
-            expect(self.live().get_by_role("link", name=self.NO_SOUND.links[0][0])).to_be_visible()
 
             self.group().get_by_label(self.URGENT.label).check()
             self.assert_shows(self.URGENT)
             expect(self.live().get_by_text(self.URGENT.urgent, exact=True)).to_be_visible()
             expect(self.live().locator(".part-label")).to_have_count(0)
-            self.live().get_by_role("link", name="什麼時候要馬上就醫").click()
-            expect(self.page).to_have_url(f"{self.live_server_url}/family#urgent-title")
+            expect(self.live().get_by_role("link")).to_have_count(0)
 
-            self.page.goto(f"{self.live_server_url}{self.PATH}")
             expect(self.main().get_by_text("內容查核於 2026/11/14。")).to_be_visible()
             self.main().get_by_role("link", name="回到家人專區").click()
             expect(self.page).to_have_url(f"{self.live_server_url}/family")
@@ -13348,7 +13345,6 @@ class FamilyHearingAidsTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveSer
                 rem = self.rem()
                 targets = (
                     *self.group().locator("label").all(),
-                    *self.live().get_by_role("link").all(),
                     self.main().get_by_role("link", name="「助聽器的種類與價格」"),
                     *self.main()
                     .get_by_role("navigation", name="這一頁的內容")
@@ -13364,7 +13360,6 @@ class FamilyHearingAidsTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveSer
                     self.group().locator("label").first,
                     self.live().locator(".part-label").first,
                     self.live().locator("li").first,
-                    self.live().get_by_role("link").first,
                 ):
                     self.assertGreaterEqual(self.font_size(words), rem)
 
@@ -13375,17 +13370,14 @@ class FamilyHearingAidsTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveSer
             for words in (
                 self.group().locator("label > span").first,
                 self.live().locator("li").first,
-                self.live().locator(".link-card-title").first,
             ):
                 self.assertGreaterEqual(words.bounding_box()["width"], 3 * self.font_size(words))
 
-    def test_urgent_words_and_link_fit_a_phone_at_double_text_size(self):
+    def test_urgent_words_fit_a_phone_at_double_text_size(self):
         with self.saving_artifacts():
             self.open(self.PATH, (320, 640), signed_in=False)
             self.group().get_by_label(self.URGENT.label).check()
             self.assert_fits_a_phone_at_double_text_size(f"{self.PATH} with the urgent one picked")
-            link = self.live().get_by_role("link")
-            self.assertGreaterEqual(link.bounding_box()["height"], 44)
             words = self.live().get_by_text(self.URGENT.urgent, exact=True)
             self.assertGreaterEqual(self.font_size(words), self.rem())
 
@@ -14306,7 +14298,7 @@ class FamilyCareTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTest
             problems.get_by_label(problem).check()
             self.shape(self.IN_THE_EAR).check()
             expect(problems.get_by_label(problem)).to_be_checked()
-            expect(problems.locator('[aria-live="polite"]')).to_contain_text("可以先檢查")
+            expect(problems.locator('[aria-live="polite"]')).to_contain_text("請先檢查")
             expect(problems.get_by_role("checkbox")).to_have_count(0)
 
     # A screen reader hears the words: drawings load visibly, stay hidden from it, and say nothing.
