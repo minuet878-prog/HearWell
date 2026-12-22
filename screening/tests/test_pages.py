@@ -329,7 +329,7 @@ class RedesignLayoutTests(TestCase):
         self.client.logout()
         expected.update(
             {
-                reverse("index"): "聽伴｜3 分鐘聽力自我篩檢，不用註冊",  # noqa: RUF001
+                reverse("index"): "聽伴｜3 分鐘聽力自我篩檢，免註冊",  # noqa: RUF001
                 reverse("login"): "登入" + suffix,
                 reverse("register"): "註冊" + suffix,
                 reverse("password_reset"): "忘記密碼" + suffix,
@@ -555,7 +555,7 @@ class PageFlowTests(TestCase):
         "您是否有聽覺困擾？",
         "想了解自己的聽力？",
         "大約 3 分鐘",
-        "不用註冊",
+        "免註冊",
         "擔心家人的聽力",
         "想了解助聽器",
         "加到手機主畫面",

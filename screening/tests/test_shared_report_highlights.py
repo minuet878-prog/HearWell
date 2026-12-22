@@ -10,7 +10,7 @@ from screening.tests import test_report
 from screening.tests.helpers import consented_user
 
 INTRO = "這是您的家人在聽伴自己作答與輸入的自我篩檢結果。"
-DISCLAIMER = "結果僅供參考，不能取代聽力檢查與醫師診斷。"
+DISCLAIMER = "結果僅供參考，無法取代聽力檢查與醫師診斷。"
 TAG = re.compile(r"<[^>]+>")
 
 

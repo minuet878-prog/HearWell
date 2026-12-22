@@ -1,6 +1,7 @@
 // Site-wide shell helpers loaded once by layout.html on every page (ADR 0080): combines PWA
 // pull-to-refresh, page-loading indicator, view-transition switch slide, and scroll/header helpers
 // into one module request while keeping each underlying module independently testable.
+import { setUpBackLink } from "./back-link.js";
 import { setUpBackToTop } from "./back-to-top.js";
 import { setUpChoiceFill } from "./choice-fill.js";
 import { markFieldErrors } from "./field-shake.js";
@@ -26,6 +27,7 @@ const helpers = [
   () => setUpPageLoading(window),
   () => setUpSwitchSlide(window),
   setUpBackToTop,
+  () => setUpBackLink(document, window),
   setUpJumpHighlight,
   setUpScrollHint,
   setUpTabBar,

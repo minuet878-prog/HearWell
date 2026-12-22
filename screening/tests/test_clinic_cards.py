@@ -298,13 +298,13 @@ class QrCodeTests(TestCase):
 OWNERS_WORDS = {
     "elder": {
         "title": "花 3 分鐘，看看<br>聽力對生活的影響",
-        "free": "不用註冊・免費",
+        "free": "免註冊・免費",
         "sees": "回答 10 題，<br>馬上看到結果和建議",
         "camera": "用手機相機掃",
     },
     "family": {
         "title": "陪家人一起<br>面對聽力問題",
-        "free": "不用註冊・免費",
+        "free": "免註冊・免費",
         "sees": "怎麼跟他說話、陪他看診、<br>助聽器怎麼照顧",
         "camera": "用手機相機掃",
     },
