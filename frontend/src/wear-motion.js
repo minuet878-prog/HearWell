@@ -1,6 +1,7 @@
 // 看動作 (spec #519, tickets #521 and #522; ADR 0060): the 怎麼戴上、拿下 drawings that carry a
-// data-motion get a button under them that plays the motion once. Without JavaScript or with
-// reduced motion there is no button and the drawing is the reviewed one, arrows and all.
+// data-motion get a button at the foot of their step that plays the motion once. Without
+// JavaScript or with reduced motion there is no button and the drawing is the reviewed one,
+// arrows and all.
 //
 // data-motion (wear-motion-review.md's table) counts the pieces of the drawing, the children of
 // its outer scale group, from 0:
@@ -134,7 +135,7 @@ function labelButton(button, played) {
 const frames = new WeakMap();
 
 function play(win, button) {
-  const drawing = button.previousElementSibling;
+  const drawing = button.closest("li").querySelector("svg[data-motion]");
   win.cancelAnimationFrame(frames.get(drawing));
   const start = win.performance.now();
   const frame = () => {
@@ -153,15 +154,14 @@ export function addMotionButtons(win = window) {
   if (win.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   for (const drawing of win.document.querySelectorAll("svg[data-motion]")) {
     // The step's title is the bold line of its box (care_step.html), after its number.
-    const title = drawing
-      .closest("li")
-      .querySelector("label strong")
-      .textContent.replace(/^\d+\.\s*/, "");
+    const step = drawing.closest("li");
+    const title = step.querySelector("label strong").textContent.replace(/^\d+\.\s*/, "");
     const button = win.document.createElement("button");
     button.type = "button";
     button.dataset.motionPlay = title;
     labelButton(button, false);
-    drawing.after(button);
+    // After the words, so every step's words start at the same height under its drawing.
+    step.append(button);
   }
   // One listener for the page, so the steps pick-explain.js copies play too.
   win.document.addEventListener("click", (event) => {

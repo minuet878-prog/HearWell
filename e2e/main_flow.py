@@ -14664,9 +14664,8 @@ class WearMotionTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTest
             tube_drawn = tube.bounding_box()
             expect(arrow).to_be_visible()
 
-            # From the step before's box, Tab reaches it.
-            before = self.live().locator("li", has=self.page.get_by_text("3. 先掛機身"))
-            before.get_by_role("checkbox").focus()
+            # From the step's own box, Tab reaches it.
+            step.get_by_role("checkbox").focus()
             self.page.keyboard.press("Tab")
             expect(button).to_be_focused()
             self.page.clock.pause_at(self.CLOCK + timedelta(hours=1))

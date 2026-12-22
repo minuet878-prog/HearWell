@@ -192,11 +192,11 @@ The slim hearing aid body is being lifted up and off from behind the ear; an upw
 ## 16. `in_ear_line_up`：對準耳道
 
 - 用在：耳內・戴上 3. 對準耳道
-- 畫面：右耳側面。拇指和食指在耳朵右邊捏著耳內型助聽器（訂做外殼），出聲的那一端朝耳道；外殼上的小拉線朝下、朝後（畫面左下）。箭頭指向耳道。
+- 畫面：右耳側面。拇指和食指在耳朵右邊捏著耳內型助聽器（訂做外殼），出聲的那一端朝耳道；小拉線接在外側面板上，朝外（畫面右邊，遠離耳朵；2026-12-22 本人改）。箭頭指向耳道。
 
 ```
 A right ear seen from the side (face toward the right edge).
-To the right of the ear, a thumb and index finger hold an in-the-ear hearing aid (custom-made shell). Its sound outlet end points toward the ear canal; the small removal cord on the shell points downward and backward (toward the lower left).
+To the right of the ear, a thumb and index finger hold an in-the-ear hearing aid (custom-made shell). Its sound outlet end points toward the ear canal; the small removal cord is attached to the outer faceplate and points outward, away from the ear (toward the right).
 An arrow points toward the ear canal.
 ```
 

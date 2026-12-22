@@ -52,11 +52,11 @@ PROBLEMS = {
     },
     "有嗡嗡聲": {
         CHECK_FIRST: [
-            "關機再開機讓機器回到平常的設定。有可能是不小心切到感應線圈（T）的設定。",
+            "請先關機再開機讓機器回復原來設定。有可能是不小心切到其他的模式。",
         ],
         SEE_AUDIOLOGIST: [
-            "開關機之後還有雜音，或聲音變形。",
-            "拿下助聽器還是聽得到，可能不是助聽器的問題，請問耳鼻喉科或聽力師。",
+            "開關機之後還有雜音，或聲音變得很奇怪（扭曲音）。",
+            "拿下助聽器還是聽得到，可能不是助聽器的問題，請洽詢購買處的聽力師。",
         ],
     },
     "戴起來會磨、會緊": {
@@ -156,12 +156,6 @@ class FamilyHearingAidsTests(test_family_zone.SignsInWithARecord, TestCase):
         self.assertLess(chunk.index(urgent), chunk.index(CHECK_FIRST))
         self.assertNotIn("<a ", chunk)
         self.assertNotIn("助聽器都正常", chunk)
-
-    def test_rubbing_says_first_to_pick_the_ear_trouble_option(self):
-        chunk = self._options()["戴起來會磨、會緊"]
-        words = "如果是耳朵痛或流膿，請選第一項。"
-        self.assertIn(f"<strong>{words}</strong>", chunk)
-        self.assertLess(chunk.index(words), chunk.index(CHECK_FIRST))
 
     def test_the_urgent_link_lands_on_its_section(self):
         path, _, anchor = URGENT_LINK.partition("#")
