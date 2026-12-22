@@ -114,7 +114,7 @@ class EveryStopNextStepTests(TestCase):
             ("form-9", ("九號表：申請助聽器補助", "/guide/form-9", "看九號表的流程")),
             (
                 "after-fitting",
-                ("配戴助聽器之後", "/guide/after-fitting#stop-question", "記下開始配戴的日期"),
+                ("配戴助聽器之後", "/guide/progress?next=/", "記下開始配戴的日期"),
             ),
             ("notice", ("分享報告給家人", "/share", "去分享")),
         ):

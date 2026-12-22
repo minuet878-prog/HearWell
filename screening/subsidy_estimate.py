@@ -1,8 +1,9 @@
 """補助引導與試算's questions, rules and words (#775, spec #774, ADR 0083), in one place for the
-owner's review. No request, no database, nothing kept. The words are drafts until the owner has
-reviewed them. The amounts are research.md's: the 基準表's items 82–85 and article 3's shares,
-and (#776) 低收入戶老人配戴助聽器獎助基準's 5,500 an aid for those without a certificate.
-ADR 0017: it gives the most the subsidy could be and never says someone will get it."""
+owner's review. No request and no database: what is kept of the answers is
+fitting_route.keep_estimate's (ADR 0093). The words are drafts until the owner has reviewed them.
+The amounts are research.md's: the 基準表's items 82–85 and article 3's shares, and (#776)
+低收入戶老人配戴助聽器獎助基準's 5,500 an aid for those without a certificate. ADR 0017:
+it gives the most the subsidy could be and never says someone will get it."""
 
 from dataclasses import dataclass
 from datetime import date

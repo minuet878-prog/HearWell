@@ -1,19 +1,26 @@
 import re
 from datetime import date
 
+from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 
 from screening.models import AidAndSubsidy
-from screening.tests import test_guide_summary
+from screening.tests import test_guide_summary, test_subsidy_estimate
 from screening.tests.helpers import consented_user, took_ioi_ha
 
 PTA_55 = test_guide_summary.PTA_55
-# #779 (spec #774, ADR 0083): my guide's 引導卡, in order, and the 章節磚 under them.
-CARDS = ("記錄聽力圖", "申請助聽器補助", "去找助聽器公司之前", "助聽器的種類與價格", "配戴與核銷")
-SLUGS = ("audiogram", "subsidy", "before-you-go", "types-and-prices", "after-fitting")
+PTA_45 = (45, 45, 45, 45)
+# ADR 0093: my guide's 引導卡 are 照顧旅程 step 5's list with 記錄聽力圖 and 試算補助 before it, and
+# the 章節磚 (#779) under them. The three ways through, by 身障證明 and the estimate:
+FIRST = ("audiogram", "subsidy")
+LAST = ("types-and-prices", "fitted", "benefit")
+APPLYING = (*FIRST, "certificate", "form-9", "notice", "before-you-go", *LAST, "form-25")
+MAY_QUALIFY = (*FIRST, "certificate", "before-you-go", *LAST)
+SHORT = (*FIRST, "before-you-go", *LAST, "certificate")
+WEARING = (*FIRST, "fitted", "benefit")
 TILES = ("assessment", "form-9", "before-you-go", "types-and-prices", "after-fitting", "form-25")
-CARD = re.compile(r'<li class="guide-card[^"]*" data-card="([a-z-]+)".*?</li>', re.S)
+CARD = re.compile(r'<li class="guide-card[^"]*" data-card="([a-z0-9-]+)".*?</li>', re.S)
 TILE = re.compile(r'<a class="chapter-tile" href="/guide/([a-z0-9-]+)"')
 BUTTON = re.compile(r'<a class="btn btn-hero btn-lg guide-card-button" href="([^"]+)">')
 STAMP = "已完成"
@@ -25,24 +32,25 @@ def cards(response):
     return [(match.group(1), match.group(0)) for match in CARD.finditer(content)]
 
 
-def card_title(markup):
-    return re.search(r'<h3 [^>]*class="guide-card-title"[^>]*>(.*?)</h3>', markup).group(1)
-
-
 def buttons(markup):
     return BUTTON.findall(markup)
 
 
 class GuideCardsSignedOutTests(TestCase):
-    """#774 acceptance 1: signed out, the five cards in order, one button each and none done,
-    the six chapter tiles under them, and neither the route nor a question."""
+    """#774 acceptance 1, ADR 0093: signed out, the cards of someone not answered yet, one button
+    each and none done, the six chapter tiles under them, and neither the route nor a question."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("loaddata", "questions_fixture", verbosity=0)
+        call_command("seed_questionnaires", verbosity=0)
 
     def setUp(self):
         self.response = self.client.get(reverse("guide"))
 
-    def test_the_five_cards_come_in_order_with_one_button_each_and_none_done(self):
+    def test_the_cards_come_in_order_with_one_button_each_and_none_done(self):
         found = cards(self.response)
-        self.assertEqual([card_title(markup) for _, markup in found], list(CARDS))
+        self.assertEqual([slug for slug, _ in found], list(MAY_QUALIFY))
         for slug, markup in found:
             with self.subTest(card=slug):
                 self.assertEqual(len(buttons(markup)), 1)
@@ -66,12 +74,17 @@ class GuideCardsSignedOutTests(TestCase):
         # #774 acceptance 24: /guide?edit=form-9, kept from the route, opens the cards.
         response = self.client.get(reverse("guide"), {"edit": "form-9"})
         self.assertEqual(response.status_code, 200)
-        self.assertEqual([slug for slug, _ in cards(response)], list(SLUGS))
+        self.assertEqual([slug for slug, _ in cards(response)], list(MAY_QUALIFY))
 
 
 class GuideCardStampTests(TestCase):
-    """#774 acceptance 2–5, 7: signed in, each card 已完成 by the 選配路線 stops behind it, and
-    the same five cards whatever is answered."""
+    """#774 acceptance 2-5, ADR 0093: signed in, each card 已完成 by the audiogram, the chapter
+    opened, the estimate's result or 我的進度, the same as the 照顧旅程's step 5."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("loaddata", "questions_fixture", verbosity=0)
+        call_command("seed_questionnaires", verbosity=0)
 
     def setUp(self):
         self.user = consented_user(username="card_stamps")
@@ -79,13 +92,18 @@ class GuideCardStampTests(TestCase):
 
     make = test_guide_summary.GuideSummaryTests.make
 
-    def stamped(self, **query):
+    def cards(self):
+        return cards(self.client.get(reverse("guide")))
+
+    def slugs(self):
+        return tuple(slug for slug, _ in self.cards())
+
+    def stamped(self):
         """The slugs of the cards stamped 已完成, in page order."""
-        response = self.client.get(reverse("guide"), query)
-        return [slug for slug, markup in cards(response) if STAMP in markup]
+        return [slug for slug, markup in self.cards() if STAMP in markup]
 
     def card(self, slug):
-        return dict(cards(self.client.get(reverse("guide"))))[slug]
+        return dict(self.cards())[slug]
 
     def aid(self, **answers):
         AidAndSubsidy.objects.update_or_create(user=self.user, defaults=answers)
@@ -111,57 +129,76 @@ class GuideCardStampTests(TestCase):
             self.client.get(reverse("guide_chapter", args=[chapter]))
         self.assertEqual(self.stamped(), ["before-you-go", "types-and-prices"])
 
-    def test_the_notice_with_its_ears_and_level_stamps_the_subsidy_card(self):
-        self.aid(certificate="yes", form_9_done=True, notice_received=True, approved_ears="both")
-        self.assertEqual(self.stamped(), [])  # the level not yet answered
-        self.aid(level="mid")
-        self.assertEqual(self.stamped(), ["subsidy"])
+    def test_the_estimate_walked_to_its_result_stamps_the_subsidy_card(self):
+        # The answers on the way stamp nothing; the result does, and what it was answered with.
+        url = reverse("guide_subsidy")
+        answers = test_subsidy_estimate._given(test_subsidy_estimate._answers())
+        *on_the_way, last = answers
+        given = {}
+        for name in on_the_way:
+            given[name] = answers[name]
+            self.client.post(url, {"shown": name, **given})
+        self.assertEqual(self.stamped(), [])
+        given[last] = answers[last]
+        self.assertContains(self.client.post(url, {"shown": last, **given}), "預估最高補助")
+        # The notice's card waits for its ears and level, asked on 我的進度.
+        self.assertEqual(self.stamped(), ["subsidy", "certificate", "form-9"])
 
-    def test_no_certificate_never_stamps_the_subsidy_card(self):
+    def test_the_application_s_answers_stamp_its_cards_and_not_the_estimate_s(self):
         self.aid(
-            certificate="no_subsidy",
+            certificate="yes",
             form_9_done=True,
             notice_received=True,
             approved_ears="both",
             level="mid",
         )
-        self.assertEqual(self.stamped(), [])
+        self.assertEqual(self.stamped(), ["certificate", "form-9", "notice"])
 
-    def fitted(self, **answers):
-        """配戴之後 done: the fitting date, the subsidy answered and an IOI-HA from that day."""
+    def test_wearing_s_answers_and_the_first_ioi_ha_stamp_their_cards(self):
         day = date(2026, 5, 1)
-        self.aid(fitted_on=day, ear="both", **answers)
+        self.aid(fitted_on=day, ear="both", subsidy="other")
+        self.assertEqual(self.stamped(), ["fitted"])
         took_ioi_ha(self.user, day)
+        self.assertEqual(self.stamped(), ["fitted", "benefit"])
+        self.assertEqual(self.slugs(), WEARING)
 
-    def test_after_fitting_done_with_form_25_done_stamps_the_last_card(self):
-        self.fitted(certificate="yes", subsidy="disability", level="mid", form_25_done=True)
-        self.assertEqual(self.stamped(), ["after-fitting"])
-
-    def test_after_fitting_done_with_form_25_not_applicable_stamps_the_last_card(self):
-        for answers in ({"subsidy": "other"}, {"subsidy": "disability", "level": "basic"}):
-            with self.subTest(answers=answers):
-                self.fitted(certificate="yes", form_25_done=None, **answers)
-                self.assertEqual(self.stamped(), ["after-fitting"])
-
-    def test_after_fitting_done_with_form_25_still_to_do_is_not_stamped(self):
-        self.fitted(certificate="yes", subsidy="disability", level="mid", form_25_done=False)
-        self.assertEqual(self.stamped(), [])
-
-    def test_form_25_done_without_after_fitting_done_is_not_stamped(self):
-        # No IOI-HA since the fitting date: 配戴之後 is not done.
-        self.aid(
-            certificate="yes",
-            fitted_on=date(2026, 5, 1),
-            subsidy="disability",
-            level="mid",
-            form_25_done=True,
-        )
-        self.assertEqual(self.stamped(), [])
-
-    def test_the_same_five_cards_whatever_the_certificate_answer(self):
-        # #774 acceptance 7: 沒有 folds the 補助站, 有 unfolds them; the cards stay five.
-        for certificate in ("no_subsidy", "yes", "applying"):
+    def test_with_a_certificate_or_applying_the_application_s_steps_are_there(self):
+        for certificate in ("yes", "applying"):
             with self.subTest(certificate=certificate):
                 self.aid(certificate=certificate)
-                found = cards(self.client.get(reverse("guide")))
-                self.assertEqual([slug for slug, _ in found], list(SLUGS))
+                self.assertEqual(self.slugs(), APPLYING)
+
+    def test_estimated_to_reach_the_threshold_applying_comes_first(self):
+        self.make(PTA_55, PTA_55)
+        for certificate in ("", "no_subsidy"):
+            with self.subTest(certificate=certificate):
+                self.aid(certificate=certificate)
+                self.assertEqual(self.slugs(), MAY_QUALIFY)
+                self.assertIn("估算達到門檻", self.card("certificate"))
+
+    def test_estimated_short_of_the_threshold_the_certificate_comes_last(self):
+        self.make(PTA_45, PTA_45)
+        self.assertEqual(self.slugs(), SHORT)
+        self.assertIn("估算未達門檻", self.card("certificate"))
+        # Applying all the same, the application's steps.
+        self.aid(certificate="applying")
+        self.assertEqual(self.slugs(), APPLYING)
+
+    def test_form_25_is_a_wearer_s_only_when_the_subsidy_asks_for_it(self):
+        for level, slugs in (("mid", (*WEARING, "form-25")), ("basic", WEARING)):
+            with self.subTest(level=level):
+                self.aid(fitted_on=date(2026, 5, 1), subsidy="disability", level=level)
+                self.assertEqual(self.slugs(), slugs)
+
+    def test_the_bar_says_where_the_user_is_and_leads_to_my_progress(self):
+        def bar():
+            content = self.client.get(reverse("guide")).content.decode()
+            return re.search(
+                r'<a class="link-card mb-6" href="/guide/progress">.*?link-card-title">([^<]*)<',
+                content,
+                re.S,
+            ).group(1)
+
+        self.assertEqual(bar(), "還沒填")
+        self.aid(certificate="yes", form_9_done=True)
+        self.assertEqual(bar(), "九號表做好了，在等核定公文")

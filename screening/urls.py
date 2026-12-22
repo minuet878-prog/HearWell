@@ -86,6 +86,7 @@ urlpatterns = [
     path("qa/<slug:code>", qa_assistant.qa_answer, name="qa_answer"),
     path("guide", guide.guide, name="guide"),
     # Before the chapters, whose slug it would otherwise be (#775).
+    path("guide/progress", guide.guide_progress, name="guide_progress"),
     path("guide/subsidy", guide.guide_subsidy, name="guide_subsidy"),
     path("guide/<slug:chapter>", guide.guide_chapter, name="guide_chapter"),
     path("route_answer", guide.route_answer, name="route_answer"),

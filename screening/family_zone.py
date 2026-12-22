@@ -65,6 +65,12 @@ class Option:
     # Steps in titled groups, in place of steps (#502).
     step_groups: tuple = ()
 
+    @property
+    def avoid_parts(self):
+        """Each thing that tends to backfire, as (what is said, why it backfires)."""
+        parts = (words.partition("」") for words in self.avoid_saying)
+        return [(said + mark, why) for said, mark, why in parts]
+
 
 @dataclass(frozen=True)
 class PickExplain:
@@ -377,7 +383,8 @@ SIGNS_PAGE = FamilyQuestionPage(
 
 LOUD_TV_PAGE = FamilyQuestionPage(
     title="家人看電視開很大聲，怎麼辦？",
-    intro="家人把電視開很大聲，常常是因為開太小聲聽不清楚。",
+    # The owner took its opening line out (2026-12-22): the first part says the same.
+    intro="",
     tip="這些方法只能讓看電視輕鬆一點，不能改善聽力；"
     "如果開了字幕、坐近了還是常聽不清楚，請儘早就醫進行聽力檢查確認。",
     tip_first=False,

@@ -25,7 +25,6 @@ export default defineConfig({
         "audiogram-view": "src/audiogram-view-main.jsx",
         "speech-banana": "src/speech-banana-main.jsx",
         "simulator": "src/simulator-main.jsx",
-        "fitting-level": "src/fitting-level.js",
         "continue-notice": "src/continue-notice-main.js",
         "care-journey": "src/care-journey-main.js",
         "guide": "src/guide-main.js",

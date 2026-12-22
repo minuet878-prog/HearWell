@@ -149,6 +149,17 @@
     margin-top: 0.5rem;
   }
 
+  .answer-parts { display: grid; gap: 1rem; margin-block: 1rem; }
+  .answer-parts > div { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: 0.5rem; padding: 1rem; border: 1px solid var(--color-line); border-radius: var(--radius-medium); background-color: #fff; }
+  .answer-parts:last-child, .answer-parts .part-label { margin-bottom: 0; }
+  .answer-parts .part-label { margin-top: 0; }
+  .answer-parts ul { grid-column: 1 / -1; }
+
+  @media (min-width: 48em) {
+    .answer-parts:has(> :nth-child(2)) { grid-template-columns: 1fr 1fr; }
+    .talk-tips > li { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; }
+  }
+
   /* 點選看說明 (#428). At 200% text on a phone the radio, the tick's room and the block's padding
      would leave an option's words one character a line: the block gives up its side padding and
      the words take a row of their own under the radio and the tick. */

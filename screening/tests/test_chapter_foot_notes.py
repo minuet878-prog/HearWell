@@ -28,18 +28,16 @@ class ChapterFootNotesTestCase(TestCase):
 
     def foot(self, slug):
         main = self.main(slug)
-        return main[main.index('<section id="stop-question"') : main.index("<footer")]
+        return main[main.index('<div class="band-chapter-foot">') : main.index("<footer")]
 
 
 class CertificateNoteTests(ChapterFootNotesTestCase):
     """#597 (spec #593 acceptance 21): 沒有 always leads on to the help there is without a
-    certificate, under the answer."""
+    certificate; since ADR 0093 no question or answer stands above it."""
 
-    def test_no_certificate_links_to_the_help_under_the_answer(self):
+    def test_no_certificate_links_to_the_help_at_the_foot(self):
         self.aid(certificate="no_subsidy")
-        foot = self.foot("assessment")
-        self.assertEqual(foot.count(WITHOUT), 1)
-        self.assertGreater(foot.index(WITHOUT), foot.index("已記下：沒有身障證明"))
+        self.assertEqual(self.foot("assessment").count(WITHOUT), 1)
 
     def test_other_answers_have_no_link(self):
         for certificate in ("yes", "applying"):
@@ -97,7 +95,7 @@ class Form25DateNoteTests(ChapterFootNotesTestCase):
             with self.subTest(today=today):
                 self.today = today
                 foot = self.foot("form-25")
-                self.assertIn(f'<p class="mt-2 mb-0">{wording}</p>', foot)
+                self.assertIn(f'<p class="mt-6 mb-0">{wording}</p>', foot)
                 self.assertNotIn("過期", foot)
 
     def test_basic_or_paying_otherwise_has_no_date(self):
@@ -113,7 +111,7 @@ class ReapplyNoteTests(ChapterFootNotesTestCase):
 
     def test_the_subsidy_and_a_fitting_date_say_when_to_apply_again(self):
         self.aid(fitted_on=date(2026, 5, 1), subsidy="disability", level="mid")
-        self.assertIn('<p class="mt-2 mb-0">2030/05/01 起可以再申請補助</p>', self.foot("form-9"))
+        self.assertIn('<p class="mt-6 mb-0">2030/05/01 起可以再申請補助</p>', self.foot("form-9"))
 
     def test_paying_otherwise_has_no_date(self):
         self.aid(fitted_on=date(2026, 5, 1), subsidy="other")

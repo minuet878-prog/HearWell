@@ -1,48 +1,77 @@
 {% extends "screening/guide/chapter.html" %}
 {% block chapter %}
-{# Guide chapters tidy-up: step titles, the amounts as large numbers. #467 (the owner's pick H1 + H2): three key cards, then each part titled as a question (its id kept for the links in), one sentence in sight and the rest behind 看更多, word for word. The key cards' large lines and the questions are drafts. #}
-<p>「九號表」是買助聽器前要做的輔具評估報告書（格式編號 9）。有身心障礙證明的人，帶著它向戶籍所在地的公所申請助聽器補助。</p>
-{# #431 (spec #426): a line to 補助檢核, the link tall enough to tap; the chapter's words stay as they were. #}
-<p>想知道還缺什麼？可以用<a class="tap-link" href="{% url 'family_subsidy_check' %}">補助檢核</a>。</p>
-{# #846: this chapter is the one page for 助聽器補助 in search; the estimate a tap away too. #}
-<p>想先算算可以拿多少？可以用<a class="tap-link" href="{% url 'guide_subsidy' %}">補助試算</a>。</p>
+{# The owner's canvas of 2026-12-22: what the form is and the tools as rows with icons in one white box, then the three key cards; the parts titled as questions (#467), their ids kept for the links in. #846: this chapter is the one page for 助聽器補助 in search, so the estimate is a tap away too. #}
 <div>
-    <p id="key-points-title" class="tint-subhead mb-2">重點</p>
+    <div class="band-form-box">
+    <ul class="list-unstyled icon-rows mb-0" role="list">
+        <li><span class="guide-card-art">{% include "screening/guide/icon.html" with icon="document" %}</span><p class="mb-0">「九號表」是買助聽器前要做的輔具評估報告書（格式編號 9）。</p></li>
+        <li><span class="guide-card-art">{% include "screening/guide/icon.html" with icon="home" %}</span><p class="mb-0">有身心障礙證明的人，帶著它向戶籍所在地的公所申請助聽器補助。</p></li>
+        <li><span class="guide-card-art">{% include "screening/guide/icon.html" with icon="checked" %}</span><p class="mb-0">想知道還缺什麼？可以用<a class="tap-link" href="{% url 'family_subsidy_check' %}">補助檢核</a>。</p></li>
+        <li><span class="guide-card-art">{% include "screening/guide/icon.html" with icon="coins" %}</span><p class="mb-0">想先算算可以拿多少？可以用<a class="tap-link" href="{% url 'guide_subsidy' %}">補助試算</a>。</p></li>
+    </ul>
+    </div>
+    <p id="key-points-title" class="tint-subhead mt-6 mb-2">重點</p>
     <ul class="key-cards" role="list" aria-labelledby="key-points-title">
-        <li class="key-card"><span class="key-card-big">先核定，再買</span><p>沒核定就先買的不補助。</p></li>
-        <li class="key-card"><span class="key-card-big">3 個月內有效</span><p>找聽力師或縣市輔具中心。九號表 3 個月內有效。</p></li>
-        <li class="key-card"><span class="key-card-big">2,000～30,000 元</span><p>補助上限，依助聽器等級</p><p>再乘上比例，而且不超過實際購買金額</p></li>
+        <li class="key-card"><span class="key-card-big">先核定再買</span><p>沒核定就先買的不補助。</p></li>
+        <li class="key-card"><span class="key-card-big">3 個月內有效</span><p>找特約醫院或縣市輔具中心。九號表 3 個月內有效。</p></li>
+        <li class="key-card"><span class="key-card-big">2,000～30,000 元</span><p>補助上限依助聽器等級</p><p>再乘上比例，並且不超過實際購買金額</p></li>
     </ul>
 </div>
 <section data-jump-box aria-labelledby="who-title">
     <h2 id="who-title" class="h4">我可以申請嗎？</h2>
-    <p>有聽覺機能身心障礙證明（第二類 b230、s260，或舊制 02）的人。輕度也可以，不限年齡。</p>
-    <details class="dropdown-line" data-guide-fold open>
-        <summary>看更多</summary>
-        <ul>
-            <li>中度以上視覺障礙，而且好的那一耳聽力損失大於 40 dB 的人。</li>
-            <li>最近一年在國內住超過 183 天。</li>
-        </ul>
-        <p class="guide-source">來源：<a href="https://law.moj.gov.tw/LawClass/LawAll.aspx?PCODE=D0050060">身心障礙者輔具費用補助辦法</a>、<a href="https://law.moj.gov.tw/LawClass/LawGetFile.ashx?FileId=0000326887&amp;lan=C">身心障礙者輔具費用補助基準表</a></p>
-    </details>
+    <div class="band-form-box">
+    <ul class="list-unstyled icon-rows mb-4" role="list">
+        <li><span class="guide-card-art">{% include "screening/guide/icon.html" with icon="id" %}</span><p class="mb-0">有聽覺機能身心障礙證明（第二類 b230、s260，或舊制 02）的人。輕度也可以，不限年齡。</p></li>
+        <li><span class="guide-card-art">{% include "screening/guide/icon.html" with icon="eye" %}</span><p class="mb-0">中度以上視覺障礙，而且好的那一耳聽力損失大於 40 dB 的人。</p></li>
+        <li><span class="guide-card-art">{% include "screening/guide/icon.html" with icon="home" %}</span><p class="mb-0">最近一年在國內住超過 183 天。</p></li>
+    </ul>
+    <p class="guide-source">來源：<a href="https://law.moj.gov.tw/LawClass/LawAll.aspx?PCODE=D0050060">身心障礙者輔具費用補助辦法</a>、<a href="https://law.moj.gov.tw/LawClass/LawGetFile.ashx?FileId=0000326887&amp;lan=C">身心障礙者輔具費用補助基準表</a></p>
+    </div>
 </section>
 <section data-jump-box aria-labelledby="steps-title">
     <h2 id="steps-title" class="h4">要怎麼辦？</h2>
-    {# #259: a step list. Readability batch 2 (the owner's A): the six steps in sight with their time limits, the warning once inside step 4; each step's words show while 看每一步的說明 is open (site.css), which a jump or no JavaScript leaves open. The toggle is above the list, so a screen reader reads on into what it shows; the sources stay in sight under it. The tags are read out: with the words folded they are the time limits. #}
+    {# Readability batch 2 (the owner's A): the six steps in sight with their time limits, the warning once inside step 4; each step's words and things to bring (.step-detail) show while 看每一步的說明 is open, which a jump or no JavaScript leaves open. The toggle is above the list, so a screen reader reads on into what it shows; the sources stay in sight under it. #}
     <details class="dropdown-line" data-guide-fold data-step-details open><summary>看每一步的說明</summary></details>
-    <ol class="step-list" role="list">
-        <li><span class="step-list-number">1</span><span class="step-list-body"><span class="step-list-title">做評估，拿到九號表</span><span class="step-detail">找聽力師或縣市輔具中心。九號表 3 個月內有效。</span><span class="step-when">3 個月內有效</span></span></li>
-        <li><span class="step-list-number">2</span><span class="step-list-body"><span class="step-list-title">到公所申請</span><span class="step-detail">帶申請表、身分證正本和九號表，到戶籍所在地的公所，也可以線上申請。</span></span></li>
-        <li><span class="step-list-number">3</span><span class="step-list-body"><span class="step-list-title">等核定通知</span><span class="step-detail">主管機關收到評估報告後，10 天內會核定。</span><span class="step-when">10 天內核定</span></span></li>
-        <li><span class="step-list-number">4</span><span class="step-list-body"><span class="step-list-title">購買並請款</span><span class="step-detail">收到核定通知後 6 個月內。</span><span class="mt-1.5 block rounded-(--radius-small) bg-(--color-surface) px-2.5 py-1.5 font-bold text-(--color-heading)">先拿到核定通知再買，沒核定就先買的不補助。</span><span class="step-when">6 個月內</span></span></li>
-        <li><span class="step-list-number">5</span><span class="step-list-body"><span class="step-list-title">使用效益驗證</span><span class="step-detail">買中階型、進階型或雙對側傳聲型的人，配戴滿 1 個月到 3 個月內要做，拿到二十五號表。<a href="{% url 'guide_chapter' 'form-25' %}">看二十五號表</a></span><span class="step-when">配戴 1–3 個月內</span></span></li>
-        <li><span class="step-list-number">6</span><span class="step-list-body"><span class="step-list-title">核銷</span><span class="step-detail">帶購買憑證、保固書影本（和二十五號表）。受理後 1 個月內撥款。</span><span class="step-when">1 個月內撥款</span></span></li>
+    <ol class="step-list mt-3" role="list">
+        <li><span class="step-list-number">1</span><div class="step-list-body"><span class="step-list-title">做評估，拿到九號表</span><span class="step-detail">找合規醫院／聽力所或輔具中心開立九號表</span><span class="step-when"><span class="line-icon">{% include "screening/guide/icon.html" with icon="clock" %}</span>3 個月內有效</span></div></li>
+        <li><span class="step-list-number">2</span><div class="step-list-body"><span class="step-list-title">到公所／輔具中心申請</span><div class="step-detail">到戶籍所在地的公所或輔具中心，也可以線上申請。要帶：<ul class="icon-list" role="list">
+                <li>{% include "screening/guide/icon.html" with icon="document" %}<span>補助申請表<small class="step-detail">臨櫃領表或縣市社會局網站下載</small></span></li>
+                <li>{% include "screening/guide/icon.html" with icon="id" %}身分證正本</li>
+                <li>{% include "screening/guide/icon.html" with icon="checked" %}九號表</li>
+                <li>{% include "screening/guide/icon.html" with icon="award" %}身心障礙證明</li>
+                <li>{% include "screening/guide/icon.html" with icon="stamp" %}印章</li>
+                <li>{% include "screening/guide/icon.html" with icon="coins" %}中／低收入證明（有的話）</li>
+            </ul><a class="btn btn-outline-primary btn-lg mt-4" href="https://atonline.sfaa.gov.tw/">線上申請補助</a></div></div></li>
+        <li><span class="step-list-number">3</span><div class="step-list-body"><span class="step-list-title">等核定通知</span><span class="step-when"><span class="line-icon">{% include "screening/guide/icon.html" with icon="clock" %}</span>10 天內核定</span></div></li>
+        <li><span class="step-list-number">4</span><div class="step-list-body"><span class="step-list-title">購買助聽器</span><span class="block"><strong>先拿到核定通知再買，沒核定就先買的不補助。</strong><span class="step-detail">（若走代償墊付這一步不需付全額）</span></span><span class="step-when"><span class="line-icon">{% include "screening/guide/icon.html" with icon="clock" %}</span>收到公文後 6 個月內</span></div></li>
+        <li><span class="step-list-number">5</span><div class="step-list-body"><span class="step-list-title">使用效益驗證（25 號表）</span><span class="step-detail">買中階型、進階型或雙對側傳聲型的人需做 <a href="{% url 'guide_chapter' 'form-25' %}">25 號表</a></span><span class="step-when"><span class="line-icon">{% include "screening/guide/icon.html" with icon="clock" %}</span>配戴 1–3 個月內完成</span><div class="step-detail mt-3">要帶：<ul class="icon-list" role="list">
+                <li>{% include "screening/guide/icon.html" with icon="ear" %}助聽器</li>
+                <li>{% include "screening/guide/icon.html" with icon="shield" %}保固書</li>
+                <li>{% include "screening/guide/icon.html" with icon="sliders" %}<span>助聽器調整報告<small class="step-detail">調整日期需在購買日期之後</small></span></li>
+                <li>{% include "screening/guide/icon.html" with icon="letter" %}核定公文</li>
+                <li>{% include "screening/guide/icon.html" with icon="receipt" %}發票</li>
+                <li>{% include "screening/guide/icon.html" with icon="award" %}身心障礙證明</li>
+            </ul></div></div></li>
+        <li><span class="step-list-number">6</span><div class="step-list-body"><span class="step-list-title">核銷</span><div class="band-form-box mt-3 bg-surface">
+            <strong class="tint-subhead">自己先付全額，再請款</strong>
+            <div class="step-detail">送到戶籍所在地的公所或縣市社會局（處），也可以線上上傳。要帶：<ul class="icon-list" role="list">
+                <li>{% include "screening/guide/icon.html" with icon="receipt" %}購買憑證</li>
+                <li>{% include "screening/guide/icon.html" with icon="shield" %}保固書影本</li>
+                <li>{% include "screening/guide/icon.html" with icon="checked" %}<span>25 號表<small class="step-detail">簡易型不用</small></span></li>
+                <li>{% include "screening/guide/icon.html" with icon="passbook" %}<span>存摺影本<small class="step-detail">本人的帳戶</small></span></li>
+            </ul><a class="btn btn-outline-primary btn-lg mt-4" href="https://atonline.sfaa.gov.tw/">線上申請撥款</a></div><span class="step-when"><span class="line-icon">{% include "screening/guide/icon.html" with icon="clock" %}</span>受理後 1 個月內撥款</span><span class="step-detail mt-2">審核通過後，補助款匯入您的帳戶。</span>
+            </div>
+            <div class="band-form-box mt-3 bg-surface">
+            <strong class="tint-subhead">找特約廠商，只付差額（代償墊付）</strong>
+            <span class="step-detail">把 25 號表正本交給幫您選配的特約廠商門市，由廠商向政府請款。</span>
+            <span class="step-detail mt-2">買助聽器時，只付扣掉補助後的差額。</span>
+            </div></div></li>
     </ol>
     <p class="guide-source">來源：<a href="https://law.moj.gov.tw/LawClass/LawAll.aspx?PCODE=D0050060">身心障礙者輔具費用補助辦法</a>、<a href="https://law.moj.gov.tw/LawClass/LawGetFile.ashx?FileId=0000326887&amp;lan=C">身心障礙者輔具費用補助基準表</a></p>
 </section>
 <section data-jump-box aria-labelledby="issuer-title">
     <h2 id="issuer-title" class="h4">九號表去哪裡開？</h2>
-    <p>聽力師或縣市輔具中心的評估人員都可以開，例如醫院耳鼻喉科的聽力師。</p>
+    <p>特約醫院或縣市輔具中心的評估人員都可以開，例如特約醫院耳鼻喉科的聽力師。</p>
     {# The 47 centres folded away, longer than the rest of the chapter; the heading stays out for screen readers. #}
     <h3 id="centres-title" class="h5 mt-4">各縣市輔具中心</h3>
     <details class="dropdown-box mb-0">
@@ -83,57 +112,53 @@
             <li><span class="fact-rows-value">75%</span><span>中低收入戶</span></li>
             <li><span class="fact-rows-value">50%</span><span>一般戶</span></li>
         </ul>
-        <ul>
-            <li>滿 65 歲以後才第一次鑑定為輕度的人，申請進階型另有總額上限：低收入戶 20,000 元、中低收入戶 15,000 元、一般戶 10,000 元。</li>
-            <li>雙耳一起申請或分開申請，都算同一項。</li>
-        </ul>
+        <div><div class="tip-box">
+            <p class="tint-subhead mb-2">滿 65 歲以後才第一次鑑定為輕度的人，申請進階型另有總額上限</p>
+            <ul class="fact-rows" role="list">
+                <li><span class="fact-rows-value">20,000 元</span><span>低收入戶</span></li>
+                <li><span class="fact-rows-value">15,000 元</span><span>中低收入戶</span></li>
+                <li><span class="fact-rows-value">10,000 元</span><span>一般戶</span></li>
+            </ul>
+        </div></div>
+        <p>雙耳一起申請或分開申請，都算同一項。</p>
         <p class="guide-source">來源：<a href="https://law.moj.gov.tw/LawClass/LawAll.aspx?PCODE=D0050060">身心障礙者輔具費用補助辦法</a>、<a href="https://law.moj.gov.tw/LawClass/LawGetFile.ashx?FileId=0000326887&amp;lan=C">身心障礙者輔具費用補助基準表</a></p>
     </details>
 </section>
 <section data-jump-box aria-labelledby="reapply">
-    <h2 id="reapply" class="h4">用了幾年可以換新的？</h2>
+    <h2 id="reapply" class="h4">用幾年可以換新？</h2>
     <ul class="fact-rows" role="list">
         <li><span class="fact-rows-value">滿 4 年</span><span>可以再申請（最低使用年限）</span></li>
+        <li><span class="fact-rows-value">每 2 年</span><span>12 歲以下可以申請一次</span></li>
     </ul>
-    <details class="dropdown-line" data-guide-fold open>
-        <summary>看更多</summary>
-        <ul class="fact-rows" role="list">
-            <li><span class="fact-rows-value">每 2 年</span><span>12 歲以下可以申請一次</span></li>
-        </ul>
-        <p>再次申請簡易型，不需要重新評估。</p>
-        <p class="guide-source">來源：<a href="https://law.moj.gov.tw/LawClass/LawGetFile.ashx?FileId=0000326887&amp;lan=C">身心障礙者輔具費用補助基準表</a></p>
-    </details>
+    <p>再次申請簡易型，不需要重新評估。</p>
+    <p class="guide-source">來源：<a href="https://law.moj.gov.tw/LawClass/LawGetFile.ashx?FileId=0000326887&amp;lan=C">身心障礙者輔具費用補助基準表</a></p>
 </section>
 <section data-jump-box aria-labelledby="without-certificate">
     <h2 id="without-certificate" class="h4">沒有身障證明，長輩還有什麼補助？</h2>
-    <p>不能申請上面的補助，但還有下面這些資源。</p>
-    <details class="dropdown-line" data-guide-fold open>
-        <summary>看更多</summary>
-        <dl class="key-list">
-            <div>
-                <dt>低收入戶老人配戴助聽器補助</dt>
-                <dd>
-                    <ul class="fact-rows mt-2" role="list">
-                        <li><span class="fact-rows-value">5,500 元</span><span>每只最多，同一耳 4 年一次</span></li>
-                    </ul>
-                    <p>65 歲以上（原住民 55 歲以上）的低收入戶，經健保合約醫療院所診斷，聽力損失在 45 到 110 分貝之間。</p>
-                    <p>申請時附 6 個月內的診斷證明書和聽力圖正本，向設籍或居住的縣市政府申請。</p>
-                    <p class="guide-source">來源：<a href="https://social.chiayi.gov.tw/News_Content.aspx?n=1101&amp;s=909655">衛生福利部社會及家庭署低收入戶老人配戴助聽器獎助項目及基準（114–117 年）</a>（嘉義市政府社會處轉載）</p>
-                </dd>
-            </div>
-            <div>
-                <dt>縣市補助</dt>
-                <dd><p>各縣市可能另有補助，請洽您縣市的社會局。</p></dd>
-            </div>
-            <div>
-                <dt>免費評估和試戴</dt>
-                <dd>
-                    <p>有些縣市的輔具中心提供，沒有身障證明也可以，例如新北市輔具資源中心。</p>
-                    <p class="guide-source">來源：<a href="https://atrc.aihsin.ntpc.gov.tw/NewsInfo/62">新北市輔具資源中心公告</a></p>
-                </dd>
-            </div>
-        </dl>
-    </details>
+    <dl class="key-list">
+        <div>
+            <dt>低收入戶老人配戴助聽器補助</dt>
+            <dd>
+                <ul class="fact-rows mt-2" role="list">
+                    <li><span class="fact-rows-value">5,500 元</span><span>每只最多，同一耳 4 年一次</span></li>
+                </ul>
+                <p>65 歲以上（原住民 55 歲以上）的低收入戶，經健保合約醫療院所診斷，聽力損失在 45 到 110 分貝之間。</p>
+                <p>申請時附 6 個月內的診斷證明書和聽力圖正本，向設籍或居住的縣市政府申請。</p>
+                <p class="guide-source">來源：<a href="https://social.chiayi.gov.tw/News_Content.aspx?n=1101&amp;s=909655">衛生福利部社會及家庭署低收入戶老人配戴助聽器獎助項目及基準（114–117 年）</a>（嘉義市政府社會處轉載）</p>
+            </dd>
+        </div>
+        <div>
+            <dt>縣市補助</dt>
+            <dd><p>各縣市可能另有補助，請洽您縣市的社會局。</p></dd>
+        </div>
+        <div>
+            <dt>免費評估和試戴</dt>
+            <dd>
+                <p>有些縣市的輔具中心提供，沒有身障證明也可以，例如新北市輔具資源中心。</p>
+                <p class="guide-source">來源：<a href="https://atrc.aihsin.ntpc.gov.tw/NewsInfo/62">新北市輔具資源中心公告</a></p>
+            </dd>
+        </div>
+    </dl>
 </section>
 {% endblock %}
 {% block checked_on %}2026/10/23{% endblock %}

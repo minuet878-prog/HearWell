@@ -494,7 +494,7 @@ class FamilyReluctantTests(SignsInWithARecord, TestCase):
         )
         # The situations, before 傳給他 (spec #655, #674), whose hidden buttons and copy status
         # are its own (test_send_to_him).
-        situations = self.main[: self.main.index('<section class="send-to-him"')]
+        situations = self.main[: self.main.index('<section class="send-to-him mt-8"')]
         self.assertNotRegex(situations, r"\shidden[\s>]")
         self.assertEqual(situations.count('aria-live="polite"'), 1)
         self.assertRegex(self.content, r'<script defer src="[^"]*screening/pick-explain\.js')
@@ -507,8 +507,12 @@ class FamilyReluctantTests(SignsInWithARecord, TestCase):
                 self.assertIn(">可以試看看的說法</p>", item)
                 self.assertIn(">容易有反效果的說法</p>", item)
                 self.assertIn(">下一步</p>", item)
-                for words in option.try_saying + option.avoid_saying:
+                for words in option.try_saying:
                     self.assertIn(f"<li>{words}</li>", item)
+                # What is said, then why it backfires on a line of its own.
+                for words in option.avoid_saying:
+                    said, mark, why = words.partition("」")
+                    self.assertRegex(item, f"<li>{said}{mark}<span [^>]*>{why}</span></li>")
 
     # Screen readers walk a page by its headings, so none may skip a level under the h1.
     def test_headings_never_skip_a_level(self):
@@ -573,26 +577,25 @@ class ReviewedPagesTests(SimpleTestCase):
     rows out of form 9's template into device_centres.py, in the wording the owner accepted in
     mockup-577-content-contact.html on 2026-11-16: test_guide_form_9's CentrePhoneLinksTests
     holds those rows now; and by spec #846, which renamed the heading 沒有身障證明怎麼辦？ to
-    沒有身障證明，長輩還有什麼補助？ in the words the owner picked on 2026-12-18). Failing here
-    means reviewed words changed: have the owner review them before updating the digest."""
+    沒有身障證明，長輩還有什麼補助？ in the words the owner picked on 2026-12-18; and by
+    the owner's canvas and notes of 2026-12-22, which rewrote form 25's page and form 9's).
+    Failing here means reviewed words changed: have the owner review them before updating the
+    digest."""
 
     # (page, the lines the batch may add or change, the digest without them)
     PAGES = (
         (
             "guide/form_9.html",
-            (
-                "{# #431 (spec #426): a line to 補助檢核",
-                "<p>想知道還缺什麼？",
-                # Spec #846's line to 補助試算.
-                "{# #846: this chapter is the one page",
-                "<p>想先算算可以拿多少？",
-            ),
-            "14c9b7a82a92890ce6a9fa3245a412ff4a48ee9b7594e4426fdef445962052a0",
+            (),
+            "ed359a1bf8859892a06fbf784b0efa36276ade9df8dbc4a64db6e634ea763b12",
         ),
         (
             "guide/form_25.html",
-            ("<p>想算出可以做的日期？",),
-            "5c93139aa8f84fcbc20f1060f5ee98b0102402aec28b162a37e4b12feae6b60b",
+            (
+                '<li><span class="guide-card-art">{% include "screening/guide/icon.html" with '
+                'icon="calendar" %}</span><p class="mb-0">想算出可以做的日期？',
+            ),
+            "6dedda3b62e754ead024afc8919e246da8fad175ac9cd2fa9bb9bc42a3576ef8",
         ),
         # #452 (spec #450) rewrote where the data is kept and who keeps it; without those lines
         # the page hashes the same before and after #452, and the owner reviews them at acceptance.
@@ -691,7 +694,7 @@ class ReviewedPagesTests(SimpleTestCase):
                 # Spec #741's 實作中本人補充: 看過哪些選配指引頁面, my guide's page and step 2's
                 # 查詢醫療院所 kept as views too (the version stays 9); the owner reviews it at
                 # acceptance.
-                "以及您看過哪些選配指引頁面、是否查過醫療院所。",
+                "以及您看過哪些選配指引頁面、是否查過醫療院所、是否算過補助。",
                 # Spec #794 (#796): deleting one record yourself, in 您可以要求什麼 (the version
                 # stays 9, ADR 0086); the owner picked the words on 2026-12-01. Its two changed
                 # lines under 存放在哪裡 are #452's above, their prefixes shortened.

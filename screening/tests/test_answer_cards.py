@@ -263,7 +263,7 @@ class OtherStopCardTests(AnswerCardTestCase):
                 self.assertEqual(
                     self.links(card),
                     [
-                        ("/guide/after-fitting#stop-question", "記下開始配戴的日期"),
+                        ("/guide/progress?next=/", "記下開始配戴的日期"),
                         (ioi, "填問卷 建議先戴一週再寫"),
                     ],
                 )

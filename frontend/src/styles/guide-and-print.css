@@ -115,8 +115,8 @@
    章節磚 (#779, in place of the route), the audiogram's subheads, the chapters' key cards and
    folds, and source links tall enough to tap. */
 @layer components {
-  /* Split master-detail stepper for the five 選配路線 guide cards (matching Home's Care Journey).
-     Without JavaScript, the five cards render cleanly as a vertical white-card stack. */
+  /* My guide's cards one at a time (ADR 0093): beside the list of steps on a computer, over the
+     全部步驟 fold on a phone. Without JavaScript, a vertical white-card stack. */
   .guide-cards {
     display: grid;
     gap: 1rem;
@@ -148,14 +148,6 @@
     margin: 0;
   }
 
-  .guide-card-top {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 0.625rem;
-  }
-
   .guide-card-step {
     padding: 0.2rem 0.8rem;
     border-radius: var(--radius-pill);
@@ -165,7 +157,12 @@
   }
 
   .guide-card .done-stamp {
-    margin: 0;
+    margin: 0 0 0.5rem;
+  }
+
+  /* Over the picture above it: up by the cards' gap, half the picture and half the stamp. */
+  .guide-card-art + span {
+    margin-top: -3.875rem;
   }
 
   .guide-card-art {
@@ -282,6 +279,22 @@
     display: none;
   }
 
+  /* My guide: the steps beside the card on a computer; a phone has the 全部步驟 fold under it. */
+  .guide-card-controls .guide-split-nav,
+  .guide-card-controls:not([data-guide-split]) .guide-steps {
+    display: none;
+  }
+
+  /* Open, a pill's round ends would cut across the list. */
+  .guide-steps {
+    border-radius: var(--radius-large);
+    overflow: hidden;
+  }
+
+  .guide-steps .journey-checks {
+    padding: 0 1rem;
+  }
+
   @media (min-width: 48em) {
     .guide-card-controls[data-guide-split] {
       display: grid;
@@ -293,46 +306,72 @@
       overflow: hidden;
     }
 
-    .guide-split-nav {
+    .guide-card-controls .guide-steps {
+      display: none;
+    }
+
+    .guide-card-controls .guide-split-nav {
+      display: flex;
       flex-direction: column;
       gap: 0.25rem;
+      margin: 0;
       padding: 0.75rem;
       border-right: 1px solid var(--color-line);
       background-color: var(--color-pearl);
-      overflow: visible;
+      list-style: none;
     }
 
-    .guide-split-btn {
+    .guide-card-controls .guide-split-btn {
+      display: flex;
       width: 100%;
       min-height: 3.125rem;
       padding: 0.625rem 0.75rem;
       border: 0;
       border-radius: var(--radius-medium);
       background-color: transparent;
-      white-space: normal;
     }
 
     @media (hover: hover) and (pointer: fine) {
-      .guide-split-btn:not([aria-current="step"]):hover {
+      .guide-card-controls .guide-split-btn:not([aria-current="step"]):hover {
         background-color: rgba(29, 29, 31, 0.045);
       }
     }
 
-    .guide-split-btn[aria-current="step"] {
+    .guide-card-controls .guide-split-btn[aria-current="step"] {
       background-color: #fff;
       color: var(--color-heading);
       box-shadow: 0 1px 4px rgba(29, 29, 31, 0.08), 0 0 0 1px var(--color-line);
     }
 
-    .guide-split-arrow {
-      display: inline;
+    /* As step 5's list on the home page (ADR 0093): a tick or a dot. */
+    .guide-card-controls .guide-split-btn .guide-split-num.guide-split-num {
+      border: 0;
+      background: none;
+      color: var(--color-normal);
+      box-shadow: none;
+    }
+
+    .guide-card-controls .guide-split-btn:not([data-done]) .guide-split-num::before {
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 50%;
+      background-color: var(--color-line-strong);
+      content: "";
+    }
+
+    .guide-card-controls .guide-split-btn[aria-current="step"]:not([data-done]) .guide-split-num::before {
+      background-color: var(--color-primary);
+    }
+
+    .guide-card-controls .guide-split-arrow {
+      display: block;
       margin-left: auto;
       color: var(--color-muted);
       font-size: 1.25rem;
       line-height: 1;
     }
 
-    .guide-split-btn[aria-current="step"] .guide-split-arrow {
+    .guide-card-controls .guide-split-btn[aria-current="step"] .guide-split-arrow {
       color: var(--color-primary);
     }
 
@@ -348,6 +387,65 @@
       border-radius: 0;
     }
   }
+
+  /* A guide chapter's facts, one row each with its icon (the owner's canvas). */
+  .icon-rows > li {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .icon-rows > li + li { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--color-line); }
+  .icon-rows .guide-card-art { flex: none; }
+  .icon-rows > li > :last-child { flex: 1; }
+  .icon-rows > li:has(> div) { align-items: flex-start; }
+  .icon-list small { color: var(--color-muted); font-weight: 400; }
+  :is(.icon-rows, .band-form-box) .icon-list { grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); }
+
+  .line-icon {
+    flex: none;
+    width: 1.5rem;
+    fill: none;
+    stroke: var(--color-primary);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* The two visits of 身障鑑定 (the owner's canvas), the same size, the wait between them. */
+  .exam-visits {
+    display: grid;
+    grid-template-rows: 1fr auto 1fr;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+  }
+
+  .exam-visits > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem;
+    border-radius: var(--radius-large);
+    background-color: var(--color-brand-soft);
+  }
+
+  .exam-visits .guide-card-art { flex: none; border-radius: 50%; background-color: #fff; }
+  .exam-visits > div > p { margin: auto 0 0; padding-top: 0.75rem; border-top: 1px solid var(--color-brand-soft-deep); }
+  .exam-visits > p > :last-child { rotate: 90deg; }
+
+  @media (min-width: 48em) {
+    .exam-visits { grid-template: auto auto auto / 1fr 7.5rem 1fr; }
+    .exam-visits > * { grid-row: 1 / 4; }
+    .exam-visits > div { display: grid; grid-template-rows: subgrid; }
+    .exam-visits > p { flex-direction: column; text-align: center; }
+    .exam-visits > p > :last-child { rotate: none; }
+  }
+
+  /* What each subsidy level has to have, 進階型 on pale blue (the owner's canvas). */
+  .level-table :is(th, td) { padding: 0.625rem 0.25rem; border-bottom: 1px solid var(--color-line); text-align: center; }
+  .level-table :first-child { text-align: left; }
+  .level-table td:last-child { background-color: var(--color-brand-soft); }
+  .level-table tbody th { font-weight: 400; }
 
   .chapter-tiles {
     display: grid;
@@ -392,31 +490,35 @@
     .chapter-tile:hover { transform: none; }
   }
 
-  /* A stop question's choices in the fields' edge, 4.7:1 on white (the owner's decision of
-     2026-11-12, #463's --choice-border), at a chapter's foot. */
-  .stop-question {
+  /* 我的進度 (ADR 0093): the choices in the fields' edge, 4.7:1 on white, and under the steps only
+     the questions the chosen one asks. A browser without :has() shows them all; the form reads
+     only the ones asked. */
+  .progress-form {
     --choice-border: var(--color-input-border);
   }
 
-  /* The current answer while changing it: a blue frame and tick on pale blue, as a chosen row
-     (E), so the page keeps its one solid button. */
-  .stop-answers .btn.is-current {
-    --btn-bg: var(--color-brand-selected);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
+  /* #367: its short answers as equal cells, each a full row on a phone, one row on a desktop. */
+  .progress-form div.choice-group:not(.choice-stack) {
+    display: grid;
   }
 
-  .stop-answer-tick {
-    flex: none;
-    width: 1.25rem;
-    height: 1.25rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 3;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+  @media (min-width: 48em) {
+    .progress-form div.choice-group:not(.choice-stack) {
+      grid-auto-columns: minmax(0, 1fr);
+      grid-auto-flow: column;
+    }
+  }
+
+  @supports selector(:has(*)) {
+    .progress-form > [data-asks]:not([data-asks="step"]) {
+      display: none;
+    }
+
+    .progress-form:has([value="notice"]:checked) > :is([data-asks="approved_ears"], [data-asks="level"]),
+    .progress-form:has([value="wearing"]:checked) > :is([data-asks="fitted_on"], [data-asks="ear"], [data-asks="subsidy"]),
+    .progress-form:has([value="wearing"]:checked):has([value="disability"]:checked) > :is([data-asks="level"], [data-asks="form_25_done"]) {
+      display: block;
+    }
   }
 
   /* #780 (spec #774): under the bird, the two 結論標籤, pale
@@ -510,6 +612,72 @@
 
   .key-card p {
     margin: 0;
+  }
+
+  /* 身障鑑定's ratio calculator (the owner's pick, 2026-12-22): a blue frame and title strip set
+     it off from the white cards around it; a filled box turns blue and the needle swings. */
+  .ratio-calculator {
+    --ratio: 0;
+    margin-bottom: 1rem;
+    overflow: hidden;
+    border: 2px solid var(--color-primary);
+    border-radius: var(--radius-large);
+    background-color: #fff;
+  }
+  .ratio-title {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0.875rem 1.35rem;
+    background-color: var(--color-brand-soft);
+    color: var(--color-heading);
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+  .ratio-title svg { flex: none; width: 1.75rem; fill: none; stroke: var(--color-primary); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .ratio-body { padding: 1rem 1.35rem 1.25rem; }
+  .ratio-body p:last-child { text-align: center; text-wrap: balance; }
+  .ratio-calculator table { width: 100%; table-layout: fixed; }
+  .ratio-calculator th { padding: 0.25rem 0.5rem 0.25rem 0; }
+  .ratio-calculator td { width: 40%; padding: 0.25rem 0.75rem; }
+  .ratio-calculator thead th { padding-right: 0; text-align: center; }
+  .ratio-calculator .form-control { padding-inline: 0; text-align: center; font-size: 1.1111rem; font-weight: 700; }
+  .ratio-box { display: flex; align-items: center; gap: 0.2rem; }
+  .ratio-box .form-control { flex: 1; min-width: 0; }
+  .ratio-step { flex: none; width: 44px; height: 44px; border: 1px solid var(--color-primary); border-radius: 50%; background-color: #fff; color: var(--color-primary); font-size: 1.3333rem; font-weight: 700; line-height: 1; touch-action: manipulation; }
+  .ratio-step:hover { background-color: var(--color-brand-soft); }
+  .ratio-step:active { background-color: var(--color-primary); color: #fff; }
+  .ratio-calculator .is-filled { border-color: var(--color-primary); background-color: var(--color-brand-soft); }
+
+  .ratio-gauge { max-width: 21rem; margin: 1rem auto 0; padding: 1.75rem 2.75rem 0; }
+  .ratio-gauge > div { position: relative; }
+  .ratio-gauge svg { display: block; width: 100%; fill: var(--color-heading); }
+  .ratio-gauge :is(.ratio-track, .ratio-arc) { fill: none; stroke: var(--color-line); stroke-width: 22; }
+  .ratio-gauge .ratio-arc { stroke: var(--color-primary); stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--ratio)); }
+  .ratio-ticks { stroke: var(--color-heading); stroke-width: 2.5; }
+  .ratio-needle { transform: rotate(calc(var(--ratio) * 1.8deg - 90deg)); transform-origin: 120px 120px; }
+  .ratio-gauge span { white-space: nowrap; position: absolute; top: 1%; left: 42%; transform: translate(-50%, -100%); }
+  .ratio-gauge span:nth-of-type(2) { top: 17%; left: 80%; transform: translate(0, -80%); }
+  .ratio-gauge span:nth-of-type(3) { top: 63%; left: 99%; transform: translate(0, -50%); }
+
+  /* As tall with the answer as with the count of boxes left, so nothing below moves. */
+  .ratio-answer { display: grid; align-content: center; justify-items: center; min-height: 6.5rem; text-align: center; }
+  .ratio-answer p { margin: 0; }
+  .ratio-left { color: var(--color-muted); font-weight: 700; }
+  .ratio-answer .ratio-number { color: var(--color-heading); font-size: 2.2222rem; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+  .ratio-answer .ratio-level { width: fit-content; margin: 0.25rem auto 0; padding: 0.35rem 1rem; border-radius: var(--radius-large); background-color: var(--color-brand-soft); color: var(--color-heading); font-weight: 700; }
+  .ratio-answer .is-reached { background-color: var(--color-primary); color: #fff; }
+  /* Beside each other where there is room, the gauge moving next to the box being typed in. */
+  @container (min-width: 50rem) {
+    .ratio-body { display: grid; grid-template-columns: 3fr 2fr; align-items: center; gap: 1.5rem; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .ratio-arc { transition: stroke-dashoffset 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
+    .ratio-needle { transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
+    .ratio-calculator .form-control { transition: background-color 0.2s, border-color 0.2s; }
+    .ratio-step { transition: scale 0.12s; }
+    .ratio-step:active { scale: 0.92; }
   }
 
   /* H2: a part's question title, one sentence in sight, the rest behind a 看更多 row (a line

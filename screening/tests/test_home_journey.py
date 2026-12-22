@@ -787,15 +787,23 @@ class StepInteractionTests(HomeJourneyTestCase):
         self.assertEqual(self.opened(main, 1), ("已完成 查詢醫療院所", []))
         self.assertEqual(self.opened(main, 3), (f"{GUIDE_WORDS} 看助聽器選配與補助", []))
         self.assertEqual(
-            self.opened(main, 4), ("照選配路線一站一站走，從找聽力師到開始戴助聽器。", [])
+            self.opened(main, 4)[0],
+            "做完 0 項，還有 4 項 身障證明 估算達到門檻，可以申請鑑定 還沒做 "
+            "去找助聽器公司之前 還沒做 開始配戴助聽器 還沒做 第一次助聽器效益問卷 還沒做 "
+            "更新我的進度",
         )
         self.assertEqual(
             self.opened(main, 5),
-            ("戴滿 3 個月後，再做一次問卷和第一次比較，看看助聽器的幫助。", []),
+            ("戴滿 3 個月後，再做一次問卷和第一次比較，看看助聽器的幫助。 做效益問卷", []),
         )
-        # Step 7 opens to its countdown card (the canvas's 5-a).
-        self.assertEqual(self.opened(main, 6), ("還有 134 天 下次篩檢 2027/03/26", []))
-        self.assertIn('<div class="countdown-card">', self.body(main, 6))
+        benefit = Questionnaire.objects.get(code=ioi_ha.CODE)
+        self.assertEqual(
+            self.entries(self.body(main, 5)),
+            [(reverse("screening", args=[benefit.pk]), "做效益問卷")],
+        )
+        # Step 7 says why; the tile above counts down (the owner, 2026-12-22).
+        self.assertIn("半年後再做一次，看聽力有沒有變化。", self.opened(main, 6)[0])
+        self.assertNotIn("countdown", self.body(main, 6))
         self.assertNotIn("<details open", main)
 
     def test_the_line_is_blue_up_to_the_current_step_without_a_progress_bar(self):
@@ -805,8 +813,8 @@ class StepInteractionTests(HomeJourneyTestCase):
         main = self.main()
         # The 現在這一步's ring waits for its row, while the walked ticks and blue line start once
         # the first step's summary (or that row) is in view (ADR 0029; since #751 the card is the
-        # hero card on top, playing on its own); each stamp, step 7's countdown semicircle, the hero
-        # card and the two tiles' drawings wait too.
+        # hero card on top, playing on its own); each stamp, the hero card and the
+        # two tiles' drawings wait too.
         self.assertRegex(
             main,
             r'<li class="journey-step is-current" style="--journey-step: 3" aria-current="step" '
@@ -814,7 +822,7 @@ class StepInteractionTests(HomeJourneyTestCase):
         )
         self.assertEqual(main.count("<summary data-play-in-view>"), 1)
         rings = main.count('<div class="countdown-gauge">')
-        self.assertEqual(rings, 2)
+        self.assertEqual(rings, 1)
         gauges = main.count('<div class="gauge" data-play-in-view>')
         self.assertEqual(gauges, 1)
         self.assertEqual(main.count("data-play-in-view"), 3 + main.count(STAMP) + rings + gauges)

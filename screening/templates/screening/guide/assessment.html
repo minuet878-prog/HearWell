@@ -1,13 +1,18 @@
 {% extends "screening/guide/chapter.html" %}
+{% load static %}
+{% block extra_head %}
+{{ block.super }}
+<script defer src="{% static 'screening/ratio-calculator.js' %}"></script>
+{% endblock %}
 {% block chapter %}
 {# Guide chapters tidy-up: the numbers and the things to bring set apart from the sentences. #467 (the owner's pick H1 + H2): three key cards, then each part titled as a question (its id kept for the links in), one sentence in sight and the rest behind 看更多, word for word. The key cards' large lines and the questions are drafts. #}
-<p>要申請助聽器的身障補助，先要有聽覺機能的身心障礙證明。證明要到鑑定醫院做身障鑑定。</p>
+<p>要申請助聽器補助需先至合規醫院進行鑑定，取得聽覺機能的身心障礙證明。</p>
 <div>
     <p id="key-points-title" class="tint-subhead mb-2">重點</p>
     <ul class="key-cards" role="list" aria-labelledby="key-points-title">
         <li class="key-card"><span class="key-card-big">45.0% 以上是第 1 級</span><p>雙耳整體障礙比率</p></li>
         <li class="key-card"><span class="key-card-big">先到公所申請</span><p>戶籍所在縣市的任一區（鄉、鎮、市）公所，也可以線上申請。</p></li>
-        <li class="key-card"><span class="key-card-big">大約 35 天</span><p>拿到證明</p><p>鑑定完成後大約 35 天。</p></li>
+        <li class="key-card"><span class="key-card-big">大約 35 天</span><p>鑑定完成後拿到證明</p></li>
     </ul>
 </div>
 <section data-jump-box aria-labelledby="threshold-title">
@@ -20,9 +25,63 @@
     </ul>
     <p>另外，一耳聽力 90 dB 以上、另一耳 48 dB 以上，也算第 1 級。</p>
     <p>未滿 6 歲的孩子門檻不同，本頁不適用，請直接問鑑定醫院。</p>
+    {# The owner's spec and pick (the gauge), 2026-12-22: worked out in the browser by ratio-calculator.js as the numbers go in, nothing sent (no box has a name). Hidden without JavaScript; the formula below stays. The gauge's blue is neutral, never a level colour (ADR 0007, 0017). #}
+    <form data-ratio-calculator hidden class="ratio-calculator" aria-labelledby="ratio-title">
+        <p id="ratio-title" class="ratio-title">{% include "screening/guide/icon.html" with icon="calculator" %}算算看雙耳障礙比率</p>
+        <div class="ratio-body">
+            <div>
+                <p class="mb-2">照聽力圖上氣導的數字填（dB）</p>
+                <table>
+                    <thead><tr><td></td><th scope="col" id="ratio-right">右耳</th><th scope="col" id="ratio-left">左耳</th></tr></thead>
+                    <tbody>
+                        <tr>
+                            <th scope="row" id="ratio-500">500 Hz</th>
+                            <td><div class="ratio-box"><input class="form-control" type="text" inputmode="numeric" maxlength="4" autocomplete="off" aria-labelledby="ratio-right ratio-500" data-ear="右耳" data-frequency="500"></div></td>
+                            <td><div class="ratio-box"><input class="form-control" type="text" inputmode="numeric" maxlength="4" autocomplete="off" aria-labelledby="ratio-left ratio-500" data-ear="左耳" data-frequency="500"></div></td>
+                        </tr>
+                        <tr>
+                            <th scope="row" id="ratio-1000">1000 Hz</th>
+                            <td><div class="ratio-box"><input class="form-control" type="text" inputmode="numeric" maxlength="4" autocomplete="off" aria-labelledby="ratio-right ratio-1000" data-ear="右耳" data-frequency="1000"></div></td>
+                            <td><div class="ratio-box"><input class="form-control" type="text" inputmode="numeric" maxlength="4" autocomplete="off" aria-labelledby="ratio-left ratio-1000" data-ear="左耳" data-frequency="1000"></div></td>
+                        </tr>
+                        <tr>
+                            <th scope="row" id="ratio-2000">2000 Hz</th>
+                            <td><div class="ratio-box"><input class="form-control" type="text" inputmode="numeric" maxlength="4" autocomplete="off" aria-labelledby="ratio-right ratio-2000" data-ear="右耳" data-frequency="2000"></div></td>
+                            <td><div class="ratio-box"><input class="form-control" type="text" inputmode="numeric" maxlength="4" autocomplete="off" aria-labelledby="ratio-left ratio-2000" data-ear="左耳" data-frequency="2000"></div></td>
+                        </tr>
+                        <tr>
+                            <th scope="row" id="ratio-4000">4000 Hz</th>
+                            <td><div class="ratio-box"><input class="form-control" type="text" inputmode="numeric" maxlength="4" autocomplete="off" aria-labelledby="ratio-right ratio-4000" data-ear="右耳" data-frequency="4000"></div></td>
+                            <td><div class="ratio-box"><input class="form-control" type="text" inputmode="numeric" maxlength="4" autocomplete="off" aria-labelledby="ratio-left ratio-4000" data-ear="左耳" data-frequency="4000"></div></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <span class="visually-hidden" role="status" data-ratio-spoken></span>
+                <p id="ratio-error" class="field-error text-danger mt-2 mb-0" role="alert" data-ratio-error hidden></p>
+            </div>
+            <div>
+                <div class="ratio-gauge" aria-hidden="true">
+                    <div>
+                        <svg viewBox="0 0 240 130"><path class="ratio-track" d="M16 120a104 104 0 0 1 208 0"/><path class="ratio-arc" pathLength="100" d="M16 120a104 104 0 0 1 208 0"/><path class="ratio-ticks" d="M105 24 101 2M174 45 190 23M209 91 234 83"/><path class="ratio-needle" d="M116 120 120 42 124 120Z"/><circle cx="120" cy="120" r="8"/></svg>
+                        <span>45%</span><span>70%</span><span>90%</span>
+                    </div>
+                </div>
+                <div class="ratio-answer">
+                    <p class="ratio-left" data-ratio-left></p>
+                    <div role="status" data-ratio-result></div>
+                </div>
+                <p class="mb-0">這是估算，實際以鑑定醫院的結果為準。</p>
+            </div>
+        </div>
+    </form>
     <details class="dropdown-line">
         <summary>比率怎麼算</summary>
-        <p>用 500、1000、2000、4000 Hz 的聽力平均計算。</p>
+        {# The formula printed on the assessment form itself (b230), which the annexes leave out. #}
+        <ol class="step-list" role="list">
+            <li><span class="step-list-number">1</span><span class="step-list-body"><span class="step-list-title">每一耳的平均聽力</span>（500 Hz ＋ 1000 Hz ＋ 2000 Hz ＋ 4000 Hz 的聽力）÷ 4</span></li>
+            <li><span class="step-list-number">2</span><span class="step-list-body"><span class="step-list-title">每一耳的障礙比率</span>（平均聽力 − 25）× 1.5%，超過 100% 以 100% 計算。</span></li>
+            <li><span class="step-list-number">3</span><span class="step-list-body"><span class="step-list-title">雙耳的障礙比率</span>（優耳比率 × 5 ＋ 劣耳比率）÷ 6，四捨五入到小數點後一位。優耳是比率較小的那一耳。</span></li>
+        </ol>
     </details>
 </section>
 <section data-jump-box aria-labelledby="exam-title">
@@ -31,7 +90,8 @@
     <ul class="icon-list" role="list">
         <li>{% include "screening/guide/icon.html" with icon="tone" %}純音聽力檢查</li>
         <li>{% include "screening/guide/icon.html" with icon="speech" %}語音聽力檢查</li>
-        <li>{% include "screening/guide/icon.html" with icon="ear" %}鼓室圖</li>
+        <li>{% include "screening/guide/icon.html" with icon="brain" %}聽性腦幹反應檢查（俗稱腦波檢查）</li>
+        <li>{% include "screening/guide/icon.html" with icon="ear" %}鼓室圖（可能做）</li>
     </ul>
 </section>
 <section data-jump-box aria-labelledby="apply-title">
@@ -41,15 +101,31 @@
             <li>{% include "screening/guide/icon.html" with icon="id" %}身分證影本</li>
             <li>{% include "screening/guide/icon.html" with icon="photo" %}一吋半身照片 3 張</li>
             <li>{% include "screening/guide/icon.html" with icon="stamp" %}印章</li>
-        </ul></div></li>
+        </ul><a class="btn btn-outline-primary btn-lg mt-4" href="https://dpws.sfaa.gov.tw/online_apply_menu.jsp">線上申請鑑定</a></div></li>
+        {# The owner's canvas of 2026-12-22: the two visits side by side, the same size, and the wait between them. #}
+        <li><span class="step-list-number">2</span><div class="step-list-body"><span class="step-list-title">帶公所給的鑑定表，到鑑定醫院</span>通常要做兩次檢查：<div class="exam-visits">
+            <div>
+                <strong class="tint-subhead">第一次</strong>
+                <ul class="m-0 grid list-none gap-2 p-0" role="list">
+                    <li class="flex items-center gap-3"><span class="guide-card-art">{% include "screening/guide/icon.html" with icon="tone" %}</span>純音聽力檢查</li>
+                    <li class="flex items-center gap-3"><span class="guide-card-art">{% include "screening/guide/icon.html" with icon="speech" %}</span>語音聽力檢查</li>
+                    <li class="flex items-center gap-3"><span class="guide-card-art">{% include "screening/guide/icon.html" with icon="ear" %}</span>鼓室圖（不一定有）</li>
+                </ul>
+                <p class="flex gap-2"><span class="line-icon">{% include "screening/guide/icon.html" with icon="id" %}</span><span>費用：<strong>健保支付</strong></span></p>
+            </div>
+            <p class="m-0 flex items-center justify-center gap-3 font-bold"><span class="line-icon">{% include "screening/guide/icon.html" with icon="interval" %}</span><span class="text-balance">第一次跟第二次不能隔超過 3 個月。</span><span class="line-icon">{% include "screening/guide/icon.html" with icon="arrow" %}</span></p>
+            <div>
+                <strong class="tint-subhead">第二次</strong>
+                <ul class="m-0 grid list-none gap-2 p-0" role="list">
+                    <li class="flex items-center gap-3"><span class="guide-card-art">{% include "screening/guide/icon.html" with icon="tone" %}</span>純音聽力檢查</li>
+                    <li class="flex items-center gap-3"><span class="guide-card-art">{% include "screening/guide/icon.html" with icon="speech" %}</span>語音聽力檢查</li>
+                    <li class="flex items-center gap-3"><span class="guide-card-art">{% include "screening/guide/icon.html" with icon="brain" %}</span>聽性腦幹反應檢查</li>
+                </ul>
+                <p class="flex gap-2"><span class="line-icon">{% include "screening/guide/icon.html" with icon="wallet" %}</span><span>費用：<strong>通常為自費</strong>（約 3000 元，詳情請洽鑑定醫院）</span></p>
+            </div>
+        </div></div></li>
+        <li><span class="step-list-number">3</span><span class="step-list-body"><span class="step-list-title">拿到證明</span>鑑定完成後大約 35 天。</span></li>
     </ol>
-    <details class="dropdown-line" data-guide-fold open>
-        <summary>看更多</summary>
-        <ol class="step-list" role="list" start="2">
-            <li><span class="step-list-number">2</span><span class="step-list-body"><span class="step-list-title">帶公所給的鑑定表，到鑑定醫院</span>檢查費用由政府或健保支付。</span></li>
-            <li><span class="step-list-number">3</span><span class="step-list-body"><span class="step-list-title">拿到證明</span>鑑定完成後大約 35 天。<span class="step-when" aria-hidden="true">約 35 天</span></span></li>
-        </ol>
-    </details>
 </section>
 <section data-jump-box aria-labelledby="hospitals-title">
     <h2 id="hospitals-title" class="h4">去哪家醫院鑑定？</h2>
@@ -87,6 +163,7 @@
 <li><a href="https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=L0020020">身心障礙者鑑定作業辦法</a>（全國法規資料庫）</li>
 <li><a href="https://law.moj.gov.tw/LawClass/LawGetFile.ashx?FileId=0000399716&amp;lan=C">身心障礙者鑑定作業辦法附表二甲</a>（全國法規資料庫）</li>
 <li><a href="https://law.moj.gov.tw/LawClass/LawGetFile.ashx?FileId=0000399714&amp;lan=C">身心障礙者鑑定作業辦法附表一甲</a>（全國法規資料庫）</li>
+<li><a href="https://health.tainan.gov.tw/lasthealthweb/warehouse/%7B931B75C5-2C6D-4C42-AE10-3A01958AD24C%7D/%E7%AC%AC10%E7%89%88%E9%91%91%E5%AE%9A%E8%A1%A8.pdf">身心障礙鑑定表（第 10 版）</a>（臺南市政府衛生局）</li>
 <li><a href="https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050046&amp;flno=6">身心障礙者權益保障法第 6 條</a>（全國法規資料庫）</li>
 <li><a href="https://dpws.sfaa.gov.tw/idfbook-detail.jsp?serno=202409030003&amp;detailno=2">鑑定及需求評估程序</a>（衛生福利部社會及家庭署）</li>
 <li><a href="https://dpws.sfaa.gov.tw/idfbook-detail.jsp?serno=202409030001&amp;detailno=8">取得身心障礙證明，需要多久的作業時間？</a>（衛生福利部社會及家庭署）</li>

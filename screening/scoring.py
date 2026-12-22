@@ -119,6 +119,7 @@ FITTING_COMPARE = "和上一次進行比較"
 FITTING_AGAIN_FROM = "起可以再做一次"
 # Step 7's card (spec #741, the canvas): its countdown's words, due, or no life impact yet.
 NEXT_SCREENING = "下次篩檢"
+NEXT_SCREENING_WHY = "半年後再做一次，看聽力有沒有變化。"
 RETEST_TIME_UP = "時間到了！"  # noqa: RUF001
 FIRST_SCREENING_NOT_DONE = "還沒有完成第一次篩檢。"
 # Steps 2 to 4's cards (spec #741, the canvas's 照顧旅程展開): white entry cards.
@@ -132,6 +133,20 @@ TYPES_AND_PRICES_ENTRY = "看助聽器的種類與價格"
 # 不符資格 (GLOSSARY): step 4's two cases by the audiogram's estimates (grill Q12, Q22).
 INELIGIBLE_NORMAL = "您的聽力檢測結果為正常，但若有耳鳴、耳悶等其他症狀，仍建議尋求醫師協助。"
 INELIGIBLE_MILD = "您的聽力未達補助資格，但依舊可以考慮配戴助聽器。"
+# Step 5's list (the owner, 2026-12-22, ADR 0093): its lines, and the small words under 身障證明
+# by its answer and the 身障鑑定 estimate, which never says someone does not qualify.
+CHECK_CERTIFICATE = "身障證明"
+CHECK_FORM_9 = "九號表"
+CHECK_NOTICE = "收到核定公文"
+CHECK_BEFORE_YOU_GO = "去找助聽器公司之前"
+CHECK_FITTED = "開始配戴助聽器"
+CHECK_FIRST_IOI_HA = "第一次助聽器效益問卷"
+CHECK_FORM_25 = "二十五號表"
+CERTIFICATE_NOTES = {"yes": "有", "applying": "正在申請", "no_subsidy": "目前沒有"}
+CERTIFICATE_ESTIMATES = {
+    "reached": "估算達到門檻，可以申請鑑定",
+    "not_reached": "估算未達門檻，實際以醫院鑑定為準",
+}
 # Step 5's card by the 目前這一站 (spec #741, the canvas's 照顧旅程展開; grill Q13, Q15, Q18,
 # Q21, "驗收時再調"). The answer cards: each stop's question, its icon (action_icon.html), and by
 # the value its question's form sends, the box's word, the small line under it and its icon.

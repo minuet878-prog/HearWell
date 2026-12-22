@@ -56,7 +56,7 @@ SIGNS = {
 LOUD_TV = {
     "path": "/family/loud-tv",
     "title": "家人看電視開很大聲，怎麼辦？",
-    "intro": "家人把電視開很大聲，常常是因為開太小聲聽不清楚。",
+    "intro": "",
     "tip": "這些方法只能讓看電視輕鬆一點，不能改善聽力；"
     "如果開了字幕、坐近了還是常聽不清楚，請儘早就醫進行聽力檢查確認。",
     "sections": [
@@ -120,7 +120,9 @@ class FamilyPageChecks:
     def test_title_intro_and_tip_in_the_owners_words(self):
         headings = re.findall(r"<h1[^>]*>(.*?)</h1>", self.main, re.S)
         self.assertEqual([text(h) for h in headings], [self.page["title"]])
-        self.assertIn(f"<p>{self.page['intro']}</p>", self.main)
+        if self.page["intro"]:  # 看電視開很大聲 has none (the owner, 2026-12-22)
+            self.assertIn(f"<p>{self.page['intro']}</p>", self.main)
+        self.assertNotIn("<p></p>", self.main)
         tip = re.search(r'<p class="tip-box">(.*?)</p>', self.main, re.S)
         self.assertEqual(text(tip.group(1)), self.page["tip"])
 
@@ -193,7 +195,7 @@ class FamilyPageChecks:
             self.main.index("<h1"),
             self.main.index('class="family-part"'),
             self.main.index("family-urgent-link"),
-            self.main.index('<section class="send-to-him"'),
+            self.main.index('<section class="send-to-him mt-8"'),
             self.main.index(CLOSING),
             self.main.index("family-sources"),
         ]
@@ -257,7 +259,7 @@ class HuhPageTests(FamilyPageChecks, TestCase):
         )
         links = re.findall(r'<a class="link-card action-card" href="([^"]+)">', rows.group(2))
         self.assertEqual(links, ["/learn/simulator", "/family/talk"])
-        self.assertLess(rows.end(), self.main.index('<section class="send-to-him"'))
+        self.assertLess(rows.end(), self.main.index('<section class="send-to-him mt-8"'))
 
     def test_the_one_solid_button_is_send_to_him(self):
         send = block(self.main)

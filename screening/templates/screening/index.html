@@ -112,7 +112,12 @@
                                 <ul class="journey-entries" role="list"><li>{% include "screening/entry_card.html" with icon="ear" text="語言香蕉區" href=result.speech_banana_href note="了解哪些聲音容易聽不清楚" %}</li></ul>
                                 {% endwith %}{% endif %}
                                 {% else %}
-                                {% if step.countdown %}{% include "screening/countdown_card.html" with countdown=step.countdown %}{% else %}<p>{{ step.about }}</p>{% endif %}
+                                {% if step.checklist %}
+                                <p class="journey-entries-title">做完 {{ step.checked }} 項，還有 {{ step.unchecked }} 項</p>
+                                {% include "screening/check_list.html" with items=step.checklist %}
+                                <p class="mb-0"><a class="tap-link" href="{% url 'guide_progress' %}?next=/">更新我的進度</a></p>
+                                {% else %}<p>{{ step.about }}</p>{% endif %}
+                                {% if forloop.last and journey.next_screening and not journey.next_screening.due %}{% include "screening/reminder_switch.html" %}{% endif %}
                                 {% endif %}
                                 {% if step.entries %}
                                 {% if step.entries_title %}<p class="journey-entries-title">{{ step.entries_title }}</p>{% endif %}

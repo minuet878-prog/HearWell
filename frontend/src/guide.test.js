@@ -64,7 +64,6 @@ describe("setUpGuideSplit", () => {
   beforeEach(() => {
     document.body.innerHTML = `
       <div class="guide-card-controls">
-        <div class="guide-card-arrows" hidden></div>
         <ol id="guide-cards" class="guide-cards">
           <li class="guide-card" data-card="one"><span class="done-stamp">已完成</span><h3 class="guide-card-title">記錄聽力圖</h3></li>
           <li class="guide-card" data-card="two"><h3 class="guide-card-title">看身障補助</h3></li>

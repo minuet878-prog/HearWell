@@ -3,7 +3,6 @@
 {% block main_class %}band-page band-doc-page{% endblock %}
 {% block body %}
 {# #775 (spec #774, the owner's flow B): the questions, rules and words are in subsidy_estimate.py, drafts until the owner has reviewed them. One question a page by plain POST, so it works without JavaScript: the answers so far ride along as hidden fields, nothing is kept, and autocomplete="off" stops the browser putting answers back. After a press, autofocus puts focus on what is new with no script. #}
-<p class="mt-4 mb-0"><a class="inline-link" href="{% url 'guide' %}">回到助聽器選配與補助</a></p>
 <article class="guide-chapter wrap-anywhere">
 {% include "screening/bird_dialogue.html" with title="補助引導與試算" %}
 {# #846: the 九號表 chapter is the one page for 助聽器補助 in search, a tap away on every step. #}
@@ -31,7 +30,6 @@
         <p>{{ young_note }}</p>
         {% if result.next_step.link %}<a class="btn btn-hero btn-lg" href="{{ result.next_step.link.url }}">{{ result.next_step.link.words }}</a>{% endif %}
     </section>
-    <button class="btn btn-outline-primary btn-lg w-full" type="submit" name="back" value="result">上一題</button>
 {% else %}
     <input type="hidden" name="shown" value="{{ question.name }}">
     {% for field in form %}

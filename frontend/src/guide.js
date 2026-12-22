@@ -46,10 +46,14 @@ export function setUpGuideSplit(row) {
     const done = Boolean(card.querySelector(".done-stamp"));
     if (done) button.setAttribute("data-done", "");
     const title = card.querySelector(".guide-card-title")?.textContent?.trim() ?? `步驟 ${index + 1}`;
+    // As step 5's list on the home page (ADR 0093): a tick or a dot, said as 已完成 or 還沒做.
     const num = document.createElement("span");
     num.className = "guide-split-num";
     num.setAttribute("aria-hidden", "true");
-    num.textContent = done ? "✓" : String(index + 1);
+    if (done) num.textContent = "✓";
+    const said = document.createElement("span");
+    said.className = "visually-hidden";
+    said.textContent = done ? " 已完成" : " 還沒做";
     const label = document.createElement("span");
     label.className = "guide-split-label";
     label.textContent = title;
@@ -57,7 +61,7 @@ export function setUpGuideSplit(row) {
     arrow.className = "guide-split-arrow";
     arrow.setAttribute("aria-hidden", "true");
     arrow.textContent = "›";
-    button.append(num, label, arrow);
+    button.append(num, label, said, arrow);
     button.addEventListener("click", () => select(index, true));
     button.addEventListener("keydown", (event) => {
       let next = null;

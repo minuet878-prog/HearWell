@@ -673,8 +673,8 @@ class SubsidyCheckEntriesTests(TestCase):
         )
         self.assertRegex(
             main,
-            r"帶著它向戶籍所在地的公所申請助聽器補助。</p>\s*"
-            r'<p>想知道還缺什麼？可以用<a [^>]*href="/family/visits/subsidy"[^>]*>'
+            r"(?s)帶著它向戶籍所在地的公所申請助聽器補助。</p></li>\s*<li>.*?</span>"
+            r'<p class="mb-0">想知道還缺什麼？可以用<a [^>]*href="/family/visits/subsidy"[^>]*>'
             r"補助檢核</a>。</p>",
         )
 

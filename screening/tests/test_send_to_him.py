@@ -16,7 +16,7 @@ ADDRESS = "http://testserver/questionnaire_list?via=send"
 
 def block(content):
     """The 傳給他 section of a page."""
-    match = re.search(r'<section class="send-to-him"[^>]*>(.*?)</section>', content, re.S)
+    match = re.search(r'<section class="send-to-him mt-8"[^>]*>(.*?)</section>', content, re.S)
     return match.group(1) if match else None
 
 
@@ -74,7 +74,7 @@ class ReluctantPageSendTests(TestCase):
     def test_it_comes_after_the_situations_and_before_the_closing_words(self):
         situations = self.content.index("pick-explain")
         closing = self.content.index("這些是一般性的建議，不能取代醫師或聽力師的診斷")
-        section = self.content.index('<section class="send-to-him"')
+        section = self.content.index('<section class="send-to-him mt-8"')
         self.assertLess(situations, section)
         self.assertLess(section, closing)
 

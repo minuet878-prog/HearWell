@@ -2,6 +2,7 @@
 a user's records on a given day."""
 
 from datetime import date, datetime
+from itertools import product
 
 from django.test import TestCase
 from django.urls import reverse
@@ -745,6 +746,10 @@ class WithoutLifeImpactTilesTests(CareJourneyTestCase):
 class StepAboutTests(CareJourneyTestCase):
     """#459 I1: each step opens to say what it is, the canvas's words (spec #741)."""
 
+    def ioi_ha_entry(self):
+        href = reverse("screening", args=[self.questionnaires[ioi_ha.CODE].pk])
+        return Entry("做效益問卷", href, "clipboard")
+
     def test_each_step_says_what_it_is_and_its_entry_cards(self):
         self.answer(code=thi.CODE)
         steps = self.journey().steps
@@ -761,21 +766,21 @@ class StepAboutTests(CareJourneyTestCase):
             ],
         )
         self.assertEqual(
-            [step.entries for step in steps], [(), (HOSPITAL,), SOURCES, (GUIDE,), (), (), ()]
+            [step.entries for step in steps],
+            [(), (HOSPITAL,), SOURCES, (GUIDE,), (), (self.ioi_ha_entry(),), ()],
         )
 
     def test_step_7_opens_to_what_its_card_says_without_its_button(self):
-        # The canvas's 5-a: counting down, its countdown card in place of words; due, TIME_UP.
+        # Counting down, why it comes again, the tile above counting (the owner, 2026-12-22);
+        # due, TIME_UP.
         self.answer(on=date(2026, 9, 26))
         step = self.journey().steps[6]
         self.assertEqual(step.state, L)
-        self.assertEqual(
-            (step.about, step.countdown), ("", self.journey().next_screening.countdown)
-        )
+        self.assertEqual(step.about, "半年後再做一次，看聽力有沒有變化。")
         self.fresh_user("due")
         self.answer(on=date(2026, 5, 12))
         step = self.journey().steps[6]
-        self.assertEqual((step.about, step.countdown), (TIME_UP, None))
+        self.assertEqual(step.about, TIME_UP)
 
     def test_a_done_step_opens_to_its_stamp_alone_but_steps_2_and_4(self):
         # Spec #741 acceptance 27: step 1 only the stamp; step 3 the audiogram's card, which
@@ -948,3 +953,116 @@ class CrossReview693WearingAudiogramJourneyTests(test_fitting_advice.LifeImpactT
         journey = care_journey(self.user, TODAY)
         self.assertEqual([step.state for step in journey.steps[1:3]], [D, D])
         self.assertEqual(journey.steps[2].done_on, date(2026, 10, 1))
+
+
+class StepFiveListTests(CareJourneyTestCase):
+    """ADR 0093 (guide-completion-spec.md): step 5 opens to its list, each line ticked by the
+    route's own rules."""
+
+    PROGRESS = "/guide/progress?next=/"
+    BEFORE = ("去找助聽器公司之前", False, "")
+    WEAR = (("開始配戴助聽器", False, ""), ("第一次助聽器效益問卷", False, ""))
+
+    def step(self):
+        return self.journey().steps[4]
+
+    def lines(self):
+        return tuple((item.text, item.done, item.note) for item in self.step().checklist)
+
+    def test_with_a_certificate_the_subsidy_lines_are_listed_and_ticked(self):
+        self.aid(certificate=Certificate.YES, form_9_done=True)
+        step = self.step()
+        self.assertEqual(
+            self.lines(),
+            (
+                ("身障證明", True, "有"),
+                ("九號表", True, ""),
+                ("收到核定公文", False, ""),
+                self.BEFORE,
+                *self.WEAR,
+                ("二十五號表", False, ""),
+            ),
+        )
+        self.assertEqual((step.checked, step.unchecked), (2, 5))
+        self.assertEqual(
+            [item.href for item in step.checklist],
+            [
+                "/guide/assessment",
+                "/guide/form-9",
+                self.PROGRESS,
+                "/guide/before-you-go",
+                self.PROGRESS,
+                reverse("screening", args=[self.questionnaires[ioi_ha.CODE].pk]),
+                "/guide/form-25",
+            ],
+        )
+
+    def test_applying_lists_the_subsidy_lines_too_and_ticks_no_certificate(self):
+        self.aid(certificate=Certificate.APPLYING)
+        items = self.step().checklist
+        self.assertEqual((items[0].done, items[0].note), (False, "正在申請"))
+        self.assertEqual([item.text for item in items[1:3]], ["九號表", "收到核定公文"])
+
+    def test_no_certificate_folds_the_subsidy_lines_and_leads_on_to_applying(self):
+        # The owner: they may qualify and not have applied yet, so never ticked.
+        self.make(PTA_55, PTA_55)
+        self.aid(certificate=Certificate.NO_SUBSIDY)
+        note = "目前沒有，估算達到門檻，可以申請鑑定"
+        self.assertEqual(self.lines(), (("身障證明", False, note), self.BEFORE, *self.WEAR))
+        self.assertEqual(self.step().checklist[0].href, "/guide/assessment")
+
+    def test_an_estimate_short_of_the_threshold_puts_the_certificate_line_last(self):
+        self.answer()
+        self.make(PTA_45, PTA_45)
+        note = "估算未達門檻，實際以醫院鑑定為準"
+        self.assertEqual(self.lines(), (self.BEFORE, *self.WEAR, ("身障證明", False, note)))
+        self.aid(certificate=Certificate.NO_SUBSIDY)
+        self.assertEqual(self.lines()[-1], ("身障證明", False, f"目前沒有，{note}"))
+
+    def test_without_an_estimate_the_certificate_line_has_no_note(self):
+        self.assertEqual(self.lines()[0], ("身障證明", False, ""))
+
+    def test_not_needed_step_5_keeps_its_sentence(self):
+        self.answer()
+        self.make(NORMAL, NORMAL)
+        self.assertEqual((self.step().state, self.step().checklist), (N, ()))
+
+    def test_wearing_all_ticked_is_exactly_step_5_done(self):
+        # Every mix of the answers behind it: a list with a line to do, or the step done.
+        day = date(2026, 8, 1)
+        for number, (dated, subsidy, level, took, form_25) in enumerate(
+            product(
+                (False, True),
+                (None, Subsidy.OTHER, Subsidy.DISABILITY),
+                (None, AidLevel.BASIC, AidLevel.MID),
+                (False, True),
+                (None, False, True),
+            )
+        ):
+            with self.subTest(dated=dated, subsidy=subsidy, level=level, took=took, f=form_25):
+                self.fresh_user(f"wearing_{number}")
+                self.answer(on=date(2026, 7, 1), wearing=True)
+                self.aid(
+                    certificate=Certificate.YES,
+                    fitted_on=day if dated else None,
+                    subsidy=subsidy or "",
+                    level=level or "",
+                    form_25_done=form_25,
+                )
+                if took:
+                    self.answer(code=ioi_ha.CODE, on=date(2026, 8, 9))
+                step = self.step()
+                if step.state == D:
+                    self.assertEqual(step.checklist, ())
+                    self.assertTrue(dated and subsidy and took)
+                    paid_otherwise = subsidy == Subsidy.OTHER or level == AidLevel.BASIC
+                    self.assertTrue(form_25 or paid_otherwise)
+                else:
+                    self.assertGreater(step.unchecked, 0)
+                    # With a certificate and no pair filled in, applying for the next one.
+                    first = "開始配戴助聽器" if dated else "身障證明"
+                    self.assertEqual(step.checklist[0].text, first)
+
+    def test_wearing_by_the_questionnaire_alone_starts_from_the_hearing_aids(self):
+        self.answer(on=date(2026, 7, 1), wearing=True)
+        self.assertEqual(self.lines(), self.WEAR)
