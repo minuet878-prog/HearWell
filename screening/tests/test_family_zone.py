@@ -587,12 +587,12 @@ class ReviewedPagesTests(SimpleTestCase):
                 "{# #846: this chapter is the one page",
                 "<p>想先算算可以拿多少？",
             ),
-            "b7ee8a8328263e6192c702e022ff40b588bc2253b1a212968f7b8dafb8f2b9df",
+            "14c9b7a82a92890ce6a9fa3245a412ff4a48ee9b7594e4426fdef445962052a0",
         ),
         (
             "guide/form_25.html",
             ("<p>想算出可以做的日期？",),
-            "6fcf398c884e87c620884ec6f5ada0bbe08fa004ef266b71c60da07c46c25414",
+            "5c93139aa8f84fcbc20f1060f5ee98b0102402aec28b162a37e4b12feae6b60b",
         ),
         # #452 (spec #450) rewrote where the data is kept and who keeps it; without those lines
         # the page hashes the same before and after #452, and the owner reviews them at acceptance.

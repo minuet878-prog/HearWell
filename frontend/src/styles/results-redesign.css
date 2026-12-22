@@ -28,6 +28,7 @@
     line-height: 1.4;
   }
 
+  #key-points-title,
   .result-level-short {
     margin: 0;
     font-size: var(--text-page-title);
