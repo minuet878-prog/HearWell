@@ -93,7 +93,7 @@ class DeleteAccountPageTests(TestCase):
         main = _main(self.client.get(reverse("delete_account")))
 
         self.assertIn(
-            '<p class="tip-box text-center">想留一份紀錄的話，<span class="whitespace-nowrap">'
+            '<p class="tip-box text-center">想留一份紀錄的話，<span class="inline-block">'
             f'請先<a class="inline-link" href="{reverse("download_my_data")}" download>'
             "下載我的資料</a>。</span></p>",
             main,

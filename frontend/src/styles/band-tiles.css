@@ -478,7 +478,7 @@
 
   .band-settings-page > * { max-width: 35.5556rem; margin-inline: auto; }
   :is(.band-doc-page, main:has(> article.privacy)) > * { max-width: 56rem; margin-inline: auto; }
-  :is(.band-doc-page, article.privacy) .bird-title { font-size: 2rem; font-weight: 700; line-height: 1.22; letter-spacing: -0.025em; }
+  :is(.band-doc-page, article.privacy) .bird-title { font-size: 2rem; font-weight: 700; line-height: 1.22; letter-spacing: -0.025em; text-align: center; }
 
   /* Privacy (/privacy, untouched HTML) */
   article.privacy > .source-note { width: fit-content; margin: 0 auto 1.5rem; padding: 0.25rem 0.9rem; border: 1px solid var(--color-line); border-radius: var(--radius-pill); background-color: #fff; color: var(--color-muted); font-weight: 700; }
@@ -500,7 +500,7 @@
   .band-doc-page > ul.list-unstyled { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.875rem; }
 
   /* Family guide sub-pages */
-  .band-doc-page .family-guide > p:first-of-type { max-width: 44rem; margin: 0 auto 1.5rem; text-align: center; font-size: 1.1111rem; color: var(--color-ink-80); }
+  .band-doc-page .family-guide > p:first-of-type { max-width: 44rem; margin: 0 auto 1.5rem; text-align: center; text-wrap: balance; font-size: 1.1111rem; color: var(--color-ink-80); }
   :is(article.privacy, .band-about-page) > section,
   .family-part,
   .send-to-him,
