@@ -10,7 +10,7 @@ from screening.tests.helpers import consented_user, took_ioi_ha
 
 PTA_55 = test_guide_summary.PTA_55
 # #779 (spec #774, ADR 0083): my guide's 引導卡, in order, and the 章節磚 under them.
-CARDS = ("記錄聽力圖", "申請助聽器補助", "去找聽力師之前", "助聽器的種類與價格", "配戴與核銷")
+CARDS = ("記錄聽力圖", "申請助聽器補助", "去找助聽器公司之前", "助聽器的種類與價格", "配戴與核銷")
 SLUGS = ("audiogram", "subsidy", "before-you-go", "types-and-prices", "after-fitting")
 TILES = ("assessment", "form-9", "before-you-go", "types-and-prices", "after-fitting", "form-25")
 CARD = re.compile(r'<li class="guide-card[^"]*" data-card="([a-z-]+)".*?</li>', re.S)

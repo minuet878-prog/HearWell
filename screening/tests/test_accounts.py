@@ -306,11 +306,11 @@ class LoginViewTests(TestCase):
         self.assertLess(link.start(), main.index("還沒有帳號？"))
         self.assertNotIn("請寫信到", main)
 
-    def test_title_greets_and_field_icons_stay_silent(self):
+    def test_title_stands_alone_and_field_icons_stay_silent(self):
         content = self.client.get(self.url).content.decode()
         top = page_top(content)
         self.assertIn('<h1 class="bird-title">登入</h1>', top)
-        self.assertIn('<p class="bird-lead">歡迎回來。</p>', top)
+        self.assertNotIn("bird-lead", top)
         icons = field_icons(content)
         self.assertEqual(len(icons), 2)
         for icon in icons:
@@ -695,7 +695,7 @@ class RegisterPageGuidanceTests(TestCase):
         response = self.client.get(self.url)
         self.assertContains(
             response,
-            '<div id="id_password1_helptext" class="tip-box mt-1">設定密碼時，請您注意：<ul>'
+            '<div id="id_password1_helptext" class="tip-box mt-1"><ul>'
             "<li>至少 8 個字</li><li>不要全部是數字</li><li>不要跟您的使用者名稱太像</li>"
             "<li>不要用太常見的密碼</li></ul></div>",
             html=True,

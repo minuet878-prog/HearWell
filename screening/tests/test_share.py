@@ -456,7 +456,7 @@ class ReportShareTests(TestCase):
 
 
 class ShareInvalidT361Tests(TestCase):
-    """#361 (spec #354): an expired link says why and what to do, and points to the family page."""
+    """#361 (spec #354): an expired link says so, and points to the family page."""
 
     def setUp(self):
         response = self.client.get(reverse("shared_cover", args=["no-such-link"]))
@@ -464,16 +464,12 @@ class ShareInvalidT361Tests(TestCase):
         content = response.content.decode()
         self.main = content[content.index("<main") : content.index("</main>")]
 
-    def test_title_then_why_and_what_to_do(self):
+    def test_title_then_the_way_home(self):
         title = re.search(r"<h1[^>]*>(.*?)</h1>", self.main).group(1)
         self.assertEqual(title, "這個連結已經失效")
         after_title = self.main.split("</h1>", 1)[1]
-        first_paragraph = re.search(r"<p[^>]*>(.*?)</p>", after_title).group(1)
-        self.assertEqual(
-            first_paragraph,
-            "分享連結 7 天後會失效，分享的人也可以提前取消。請向分享報告給您的家人要一個新的連結。",
-        )
-        self.assertLess(after_title.index("</p>"), after_title.index("回首頁"))
+        self.assertNotIn("分享連結 7 天後會失效", after_title)
+        self.assertIn("回首頁", after_title)
 
     def test_links_to_the_family_guide_as_a_card(self):
         card = re.search(

@@ -23,7 +23,6 @@ text = test_delete_record.text
 title = test_delete_record.title
 taken = test_delete_record.taken
 
-HINT = "按「刪除」會先問您，確定後才刪。刪除後無法復原。"
 MANAGE = "/my_hearing/manage"
 
 
@@ -101,7 +100,7 @@ class RecordsManageQuestionnaireTests(TestCase):
 
     # Acceptance 3
 
-    def test_title_hint_and_a_group_per_questionnaire_with_records_in_tab_order(self):
+    def test_title_and_a_group_per_questionnaire_with_records_in_tab_order(self):
         self.hhie(2026, 11, 28, 10, 0)
         self.hhie(2026, 5, 20, 10, 0)
         self.ioi(2026, 11, 2, 10, 0)
@@ -109,7 +108,6 @@ class RecordsManageQuestionnaireTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(title(response), "管理紀錄")
         page = main(response)
-        self.assertIn(HINT, text(page))
         # No SSQ12-TW group: it has no records. HHIE-S before IOI-HA, as 我的紀錄's tabs.
         self.assertEqual(
             groups(page),
@@ -178,7 +176,6 @@ class RecordsManageQuestionnaireTests(TestCase):
             "完成，回我的紀錄</a>",
             page,
         )
-        self.assertLess(page.index(HINT.split("。")[0]), page.index("完成，回我的紀錄"))
         self.assertLess(page.rindex("delete-strip"), page.index("完成，回我的紀錄"))
 
     # Acceptance 7

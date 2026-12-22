@@ -464,7 +464,7 @@ class RouteStepTests(CareJourneyTestCase):
             ({"form_9_done": True}, "等待核定公文"),
             (
                 {"notice_received": True, "approved_ears": "both", "level": AidLevel.MID},
-                "去找聽力師之前",
+                "去找助聽器公司之前",
             ),
         ):
             with self.subTest(title=title):
@@ -475,7 +475,7 @@ class RouteStepTests(CareJourneyTestCase):
 
     def test_none_folds_the_subsidy_stops_to_before_you_go(self):
         self.aid(certificate=Certificate.NO_SUBSIDY)
-        self.assertEqual(self.journey().card.title, "去找聽力師之前")
+        self.assertEqual(self.journey().card.title, "去找助聽器公司之前")
 
     def test_types_and_prices_is_passed_by_to_after_fitting(self):
         # ADR 0074: my guide is at 助聽器的種類與價格, the home page's card at the stop after it.

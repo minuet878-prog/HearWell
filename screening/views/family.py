@@ -64,14 +64,14 @@ def family_talk(request):
     )
 
 
-def send_to_him_context(request, heading=SEND_HEADING):
+def send_to_him_context(request):
     """What 傳給他 shows and sends (spec #655): the owner's message and, after it, the address of
     the wizard's age step with its mark (grill Q5, Q10). The mark is the same for everyone, so
     nothing in the address tells who sent it or to whom. The address takes the scheme the page
     was opened with, as the family page's own address does."""
     address = request.build_absolute_uri(reverse("questionnaire_list")) + "?via=send"
     return {
-        "heading": heading,
+        "heading": SEND_HEADING,
         "lead": SEND_LEAD,
         "message": SEND_MESSAGE,
         "address": address,
@@ -90,8 +90,7 @@ def family_question_page(request, page):
             "urgent": qa_content.BY_CODE[qa_content.URGENT_CODE],
             "sources": page.sources,
             "checked_on": page.checked_on,
-            "send": send_to_him_context(request, page.send_heading or SEND_HEADING),
-            "outline": page.send_outline,
+            "send": send_to_him_context(request),
         },
     )
 

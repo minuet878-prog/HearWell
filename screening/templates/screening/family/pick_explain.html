@@ -10,7 +10,7 @@
     <ul class="list-unstyled divided-rows mt-4 mb-0" data-pick-explanations>
         {% for option in pick.options %}
         <li><strong class="tint-subhead block">{{ option.label }}</strong>{% if option.urgent %}<p class="mb-0"><strong>{{ option.urgent }}</strong></p>{% endif %}{% if option.explanation %}<p class="mb-0">{{ option.explanation }}</p>{% endif %}{% if option.try_saying %}
-            <p class="part-label">可以試的說法</p>
+            <p class="part-label">可以試看看的說法</p>
             <ul class="pick-explain-list">{% for words in option.try_saying %}<li>{{ words }}</li>{% endfor %}</ul>{% endif %}{% if option.avoid_saying %}
             <p class="part-label">容易有反效果的說法</p>
             <ul class="pick-explain-list">{% for words in option.avoid_saying %}<li>{{ words }}</li>{% endfor %}</ul>{% endif %}{% for title, lines in option.sections %}

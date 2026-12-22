@@ -1,5 +1,5 @@
 {% extends "screening/layout.html" %}
-{% load static custom_filters %}
+{% load static %}
 
 
 {% block main_class %}band-page{% endblock %}
@@ -15,9 +15,7 @@
 <article class="family-guide wrap-anywhere">
 <div class="band-tile band-tile-first band-tile-center">
 <div class="band-tile-in">
-{% include "screening/bird_dialogue.html" with lead="family_guide"|page_lead title="家人專區" %}
-{# Readability batch 2 (the owner's words, 2026-11-16): one sentence over the list; the talking tips' own words stay on family_talk. #}
-<p class="band-lead">想幫聽力不好的家人，可以從這裡開始。</p>
+{% include "screening/bird_dialogue.html" with title="家人專區" %}
 </div>
 </div>
 
@@ -26,13 +24,12 @@
     {# Spec #655 (#675, the #669 mockup's 2 A, grill Q2): two groups under the owner's subheadings (#671): first the three pages for families not yet sure it is hearing, then the five rows for after. #}
     <div class="band-tile band-tile-white">
     <div class="band-tile-in band-tile-wide">
-    <h2 class="h4 band-section-title">先看看是不是聽力的問題</h2>
+    <h2 class="h4 band-section-title">常見的聽損表現</h2>
     <ul class="list-unstyled family-entries">
         <li><a class="link-card action-card" href="{% url 'family_signs' %}">
             {% include "screening/action_icon.html" with icon="help" %}
             <span class="link-card-body">
                 <span class="link-card-title">怎麼知道爸媽的聽力變差了</span>
-                <span>看電視、講電話、吃飯聊天時的情況</span>
             </span>
             <span class="link-card-arrow" aria-hidden="true">›</span>
         </a></li>
@@ -40,15 +37,13 @@
             {% include "screening/action_icon.html" with icon="info" %}
             <span class="link-card-body">
                 <span class="link-card-title">爸媽看電視開很大聲</span>
-                <span>為什麼會這樣、在家可以先試試</span>
             </span>
             <span class="link-card-arrow" aria-hidden="true">›</span>
         </a></li>
         <li><a class="link-card action-card" href="{% url 'family_huh' %}">
             {% include "screening/action_icon.html" with icon="question" %}
             <span class="link-card-body">
-                <span class="link-card-title">他一直說「蛤」</span>
-                <span>為什麼聽得到、聽不清楚</span>
+                <span class="link-card-title">一直說「蛤」</span>
             </span>
             <span class="link-card-arrow" aria-hidden="true">›</span>
         </a></li>
@@ -64,8 +59,7 @@
         <li><a class="link-card action-card" href="{% url 'family_visits' %}">
             {% include "screening/action_icon.html" with icon="clipboard" %}
             <span class="link-card-body">
-                <span class="link-card-title">陪診與代辦</span>
-                <span>要帶什麼、想問什麼、補助還缺什麼、期限到哪天</span>
+                <span class="link-card-title">陪診與待辦</span>
             </span>
             <span class="link-card-arrow" aria-hidden="true">›</span>
         </a></li>
@@ -73,15 +67,13 @@
             {% include "screening/action_icon.html" with icon="question" %}
             <span class="link-card-body">
                 <span class="link-card-title">長輩不肯去怎麼說</span>
-                <span>不想檢查、不想戴時可以試的說法</span>
             </span>
             <span class="link-card-arrow" aria-hidden="true">›</span>
         </a></li>
         <li><a class="link-card action-card" href="{% url 'family_hearing_aids' %}">
             {% include "screening/action_icon.html" with icon="ear" %}
             <span class="link-card-body">
-                <span class="link-card-title">助聽器</span>
-                <span>怪怪的怎麼辦、怎麼陪他適應、日常保養</span>
+                <span class="link-card-title">助聽器相關知識</span>
             </span>
             <span class="link-card-arrow" aria-hidden="true">›</span>
         </a></li>

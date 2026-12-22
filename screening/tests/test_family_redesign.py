@@ -28,18 +28,12 @@ from screening.tests.test_family_guide import TIPS, TOPICS, tips
 from screening.tests.test_family_zone import (
     AID_NOTE,
     ENTRY,
-    HEARING_AIDS_NOTE,
-    INTRO,
-    RELUCTANT_NOTE,
     TALK_INTRO,
-    TALK_NOTE,
     URGENT,
-    VISITS_NOTE,
 )
 
 TALK_TITLE = "怎麼跟聽損的家人說話"
 SCENARIOS_TITLE = "遇到這些情況，您會怎麼做？"
-SCENARIOS_LEAD = "選您平常的做法，看看說明。這裡沒有對錯，也不會留下紀錄，可以改選。"
 DISCLAIMER = (
     "這些是一般性的建議，不能取代醫師或聽力師的診斷。有任何疑問，請和您的醫師或聽力師討論。"
 )
@@ -92,9 +86,8 @@ class FamilyTalkPageTests(TestCase):
         main = _main(self._page())
         title = re.search(rf'<h2 id="scenarios-title"[^>]*>{SCENARIOS_TITLE}</h2>', main)
         self.assertIsNotNone(title)
-        self.assertLess(main.index("耐心，也讓他參與"), title.start())
+        self.assertLess(main.index("保持耐心並鼓勵他參與對話"), title.start())
         text = _text(main)
-        self.assertIn(SCENARIOS_LEAD, text)
         for scenario in COMMUNICATION_SCENARIOS:
             with self.subTest(prompt=scenario.prompt):
                 self.assertIn(scenario.prompt, text)
@@ -138,8 +131,8 @@ class FamilyTalkPageTests(TestCase):
 
 class FamilyZoneHomeRedesignTests(TestCase):
     """The zone's home page (the #468 mockup A): the list, then 傳給家人, then the red 馬上就醫 box,
-    never folded; the sources folded at the end. Readability batch 2: one sentence over the list,
-    whose rows all open pages; 陪伴配戴助聽器's fold moved to the hearing aids page."""
+    never folded; the sources folded at the end. The list's rows all open pages;
+    陪伴配戴助聽器's fold moved to the hearing aids page."""
 
     def setUp(self):
         response = self.client.get(reverse("family_guide"))
@@ -155,20 +148,15 @@ class FamilyZoneHomeRedesignTests(TestCase):
             ENTRY.findall(self._entries()),
             [
                 # Spec #655 (#675): first the three family pages' group.
-                (
-                    "/family/signs",
-                    "help",
-                    "怎麼知道爸媽的聽力變差了",
-                    "看電視、講電話、吃飯聊天時的情況",
-                ),
-                ("/family/loud-tv", "info", "爸媽看電視開很大聲", "為什麼會這樣、在家可以先試試"),
-                ("/family/huh", "question", "他一直說「蛤」", "為什麼聽得到、聽不清楚"),
+                ("/family/signs", "help", "怎麼知道爸媽的聽力變差了", ""),
+                ("/family/loud-tv", "info", "爸媽看電視開很大聲", ""),
+                ("/family/huh", "question", "一直說「蛤」", ""),
                 # #487 (the #485 mockup ⑤): the hearing loss simulator first in its group.
-                ("/learn/simulator", "sound", "先聽聽看他聽到的聲音", "選程度，聽同一句話怎麼變"),
-                ("/family/talk", "family", "怎麼跟他說話", TALK_NOTE),
-                ("/family/visits", "clipboard", "陪診與代辦", VISITS_NOTE),
-                ("/family/reluctant", "question", "長輩不肯去怎麼說", RELUCTANT_NOTE),
-                ("/family/hearing-aids", "ear", "助聽器", HEARING_AIDS_NOTE),
+                ("/learn/simulator", "sound", "先聽聽看他聽到的聲音", ""),
+                ("/family/talk", "family", "怎麼跟他說話", ""),
+                ("/family/visits", "clipboard", "陪診與待辦", ""),
+                ("/family/reluctant", "question", "長輩不肯去怎麼說", ""),
+                ("/family/hearing-aids", "ear", "助聽器相關知識", ""),
             ],
         )
         self.assertNotIn('href="#urgent-title"', self.main)
@@ -179,7 +167,7 @@ class FamilyZoneHomeRedesignTests(TestCase):
         self.assertNotIn('id="scenarios-title"', self.main)
         self.assertNotIn('id="talk-title"', self.main)
 
-    # Readability batch 2 (the owner's A and words): the six tips, word for word, in a fold of
+    # Readability batch 2 (the owner's A and words): the tips, word for word, in a fold of
     # the same name under 陪長輩適應's three stages on the hearing aids page, before the survey.
     def test_aid_tips_folded_under_adjusting_on_the_hearing_aids_page(self):
         self.assertNotIn('id="aid-title"', self.main)
@@ -205,7 +193,6 @@ class FamilyZoneHomeRedesignTests(TestCase):
     def test_share_then_the_urgent_box_open_then_the_rest_in_order(self):
         markers = (
             "<h1",
-            INTRO,
             'aria-label="專區內容"',
             'id="share-button"',
             'id="copy-link"',
@@ -279,7 +266,7 @@ class TalkLinksTests(TestCase):
 
 class FamilySubpagesTests(TestCase):
     """The zone's other pages (the #468 mockup): the sources folded with their check date outside,
-    and 點選看說明's 可以試的說法 and the like bold labels, not section titles."""
+    and 點選看說明's 可以試看看的說法 and the like bold labels, not section titles."""
 
     # (page, its sources, its check date)
     PAGES = (
@@ -313,9 +300,9 @@ class FamilySubpagesTests(TestCase):
         # Spec #655 (#674): 傳給他's heading follows the situations, the one other heading.
         self.assertEqual(
             re.findall(r"<h\d[^>]*>([^<]*)</h\d>", main),
-            ["長輩不肯去怎麼說", "先在家做個簡單的篩檢"],
+            ["長輩不肯去怎麼說", "先做個簡單的篩檢"],
         )
-        for label in ("可以試的說法", "容易有反效果的說法", "下一步"):
+        for label in ("可以試看看的說法", "容易有反效果的說法", "下一步"):
             with self.subTest(label=label):
                 self.assertIn(f'<p class="part-label">{label}</p>', main)
 
@@ -326,7 +313,7 @@ def _solid(main):
 
 
 class VisitsRedesignTests(TestCase):
-    """陪診與代辦 (the #468 mockup A): the checklist first with 列印或存成 PDF under 要帶的東西,
+    """陪診與待辦 (the #468 mockup A): the checklist first with 列印或存成 PDF under 要帶的東西,
     the two tools below the list."""
 
     def test_checklist_then_print_then_questions_then_tools(self):
@@ -335,7 +322,6 @@ class VisitsRedesignTests(TestCase):
         markers = (
             "<h1",
             'id="checklist-title"',
-            "勾選不會留下，可以列印帶去。",
             "要帶的東西",
             'id="print-button"',
             "想問聽力師的問題",
@@ -450,23 +436,6 @@ class GuideLinkWordsTests(TestCase):
         for where, address in self.LINKS:
             with self.subTest(where=where, address=address):
                 self.assertEqual(self._words(where, address), _text(self._title(address)))
-
-
-class AidTipPointsToTalkTests(TestCase):
-    """The owner's call (2026-11-12): with the talking tips on a page of their own, 陪伴配戴助聽器's
-    fourth tip names that page and links to it, instead of 「上面的說話方法」."""
-
-    def test_the_fourth_aid_tip_links_to_the_talk_page(self):
-        main = _main(self.client.get(reverse("family_hearing_aids")).content.decode())
-        fold = main[main.index('<details id="aid-title"') : main.index("</details>")]
-        self.assertNotIn("上面的說話方法", fold)
-        self.assertIn(
-            '<li><strong class="tip-point tint-subhead">助聽器不是「戴上就跟以前一樣」</strong>'
-            "在吵雜的餐廳、多人聊天時還是可能聽不清楚，"
-            f'<a class="tap-link" href="{reverse("family_talk")}">「怎麼跟他說話」</a>'
-            "裡的方法依然有用。</li>",
-            fold,
-        )
 
 
 class AidFoldOpensOnAJumpTests(TestCase):

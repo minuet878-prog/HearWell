@@ -1,5 +1,4 @@
 {% extends "screening/layout.html" %}
-{% load custom_filters %}
 
 {% block title %}聽伴聽力報告{% endblock %}
 
@@ -8,7 +7,7 @@
 {% block body %}
 {# Spec phase8_c1_family_share.md 4.2: what link previews see, so no health data here. #}
 {# #366: two even lines that break at the <wbr>, never inside 聽力. #}
-{% include "screening/bird_dialogue.html" with lead="shared_cover"|page_lead title="家人分享了一份<wbr>聽伴聽力報告給您" %}
-<p>連結有效到 {{ share.expires_at|date:"Y/m/d" }}。</p>
-<a class="btn btn-primary btn-lg" href="{% url 'shared_report' share.token %}">打開報告</a>
+{% include "screening/bird_dialogue.html" with title="家人分享了一份<wbr>聽伴聽力報告給您" %}
+<p class="text-center">連結有效到 {{ share.expires_at|date:"Y/m/d" }}。</p>
+<p class="text-center"><a class="btn btn-primary btn-lg" href="{% url 'shared_report' share.token %}">打開報告</a></p>
 {% endblock %}

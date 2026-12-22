@@ -585,7 +585,7 @@ class NewUserScreeningTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTest
             ).to_be_visible()
             self.main().get_by_role("button", name="放進聽力報告", exact=True).focus()
             self.page.keyboard.press("Enter")
-            expect(self.main().get_by_text("這一組已經在聽力報告裡", exact=True)).to_be_visible()
+            expect(self.main().get_by_role("button", name="從報告移除", exact=True)).to_be_visible()
             call_command("seed_questionnaires", verbosity=0)
             for hhi in Questionnaire.objects.filter(code__in=("hhie-s", "hhia-s")):
                 pair = []
@@ -603,7 +603,7 @@ class NewUserScreeningTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTest
                 self.main().get_by_role("button", name="查看比較", exact=True).click()
                 self.main().get_by_role("button", name="放進聽力報告", exact=True).click()
                 expect(
-                    self.main().get_by_text("這一組已經在聽力報告裡", exact=True)
+                    self.main().get_by_role("button", name="從報告移除", exact=True)
                 ).to_be_visible()
             self.page.goto(f"{self.live_server_url}/report")
             expect(self.page.locator("#report-ssq12")).to_contain_text("整體平均：8.0")
@@ -2120,7 +2120,6 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
             self.page.get_by_role("button", name="查看比較", exact=True).click()
             self.page.get_by_role("button", name="放進聽力報告", exact=True).focus()
             self.page.keyboard.press("Enter")
-            expect(self.page.get_by_text("這一組已經在聽力報告裡", exact=True)).to_be_visible()
             self.page.get_by_role("button", name="從報告移除", exact=True).click()
             expect(self.page.get_by_role("heading", name="聽力報告裡的組合")).to_have_count(0)
             expect(self.page.get_by_role("button", name="從報告移除")).to_have_count(0)
@@ -2370,7 +2369,6 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
                     preview = self.main().get_by_role("region", name="分數變化")
                     expect(preview).to_have_count(0)
                     saved = self.main().get_by_role("region", name="聽力報告裡的組合")
-                    expect(saved.get_by_text("這一組已經在聽力報告裡", exact=True)).to_be_visible()
                     expect(saved.get_by_text(card_texts[2], exact=True)).to_be_visible()
                     self.page.goto(f"{self.live_server_url}/report")
                     for text in report_texts:
@@ -3682,8 +3680,8 @@ class HearingAidGuideTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestC
             expect(self.main()).to_contain_text("沒核定就先買的不補助")
 
     # #779 (spec #774 acceptance 1, 3, 10): my guide's five 引導卡 in a row that scrolls
-    # sideways within itself, and the six 章節磚. Reading 去找聽力師之前 from its card's button and
-    # 種類與價格 from its tile stamps those two cards 已完成. Tab reaches every card's button,
+    # sideways within itself, and the six 章節磚. Reading 去找助聽器公司之前 from its card's button
+    # and 種類與價格 from its tile stamps those two cards 已完成. Tab reaches every card's button,
     # scrolling the row to it; at 320px and 200% text every card's title, line and button show in
     # full and the page never scrolls sideways.
     def test_the_cards_stamp_the_chapters_read(self):
@@ -3692,7 +3690,7 @@ class HearingAidGuideTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestC
             self.page.goto(f"{self.live_server_url}/guide")
             cards = self.main().locator(".guide-card")
             expect(cards).to_have_count(5)
-            titles = ["記錄聽力圖", "申請助聽器補助", "去找聽力師之前", "助聽器的種類與價格"]
+            titles = ["記錄聽力圖", "申請助聽器補助", "去找助聽器公司之前", "助聽器的種類與價格"]
             expect(cards.locator(".guide-card-title")).to_have_text([*titles, "配戴與核銷"])
             expect(self.main().locator(".chapter-tile")).to_have_count(6)
             # The setUp audiogram can tell, so 記錄聽力圖 alone is 已完成 so far.
@@ -3704,13 +3702,13 @@ class HearingAidGuideTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestC
             steps.nth(2).click()
             expect(cards.nth(2)).to_be_visible()
             cards.nth(2).get_by_role("link", name="看要準備什麼").click()
-            expect(self.main().get_by_role("heading", level=1)).to_have_text("去找聽力師之前")
+            expect(self.main().get_by_role("heading", level=1)).to_have_text("去找助聽器公司之前")
             self.page.goto(f"{self.live_server_url}/guide")
             self.main().locator(".chapter-tile", has_text="種類與價格").click()
             expect(self.main().get_by_role("heading", level=1)).to_have_text("助聽器的種類與價格")
 
             self.page.goto(f"{self.live_server_url}/guide")
-            expect(stamped).to_have_text(["記錄聽力圖", "去找聽力師之前", "助聽器的種類與價格"])
+            expect(stamped).to_have_text(["記錄聽力圖", "去找助聽器公司之前", "助聽器的種類與價格"])
 
             self.assert_fits_a_phone_at_double_text_size("/guide cards")
             for index in range(5):
@@ -4069,8 +4067,8 @@ class HearingAidGuideTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestC
 
     # #261 acceptance 8: the home page's 建議您下一步, 390px wide at 200% text; since #459 the
     # 現在這一步's card. The setUp user has answered nothing, so it is the assessment (ADR 0074)
-    # once my guide is opened (#744), its answer card since #745; 沒有, 去找聽力師之前; within 25
-    # and missing a frequency, nothing can tell.
+    # once my guide is opened (#744), its answer card since #745; 沒有, 去找助聽器公司之前;
+    # within 25 and missing a frequency, nothing can tell.
     def test_home_next_step_fits_a_phone_at_double_text_size(self):
         self.open(390, 640)
         points = AudiogramPoint.objects.filter(audiogram__user__username="guide_e2e")
@@ -4143,7 +4141,7 @@ class HearingAidGuideTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestC
     def test_answering_the_certificate_on_the_home_card(self):
         user = User.objects.get(username="guide_e2e")
         self.my_guide_opened()
-        answers = ((True, "有", "九號表"), (False, "沒有", "去找聽力師之前"))
+        answers = ((True, "有", "九號表"), (False, "沒有", "去找助聽器公司之前"))
         for javascript, answer, next_stop in answers:
             with self.subTest(javascript=javascript):
                 AidAndSubsidy.objects.filter(user=user).delete()
@@ -4205,8 +4203,8 @@ class HearingAidGuideTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestC
             expect(card.locator(".done-stamp")).to_have_text("已完成")
             chosen = card.get_by_role("button", name="中階型", exact=True)
             expect(chosen).to_have_attribute("aria-pressed", "true")
-            card.get_by_role("link", name="接著往下一站：去找聽力師之前").click()
-            expect(card.get_by_role("heading", level=2)).to_have_text("去找聽力師之前")
+            card.get_by_role("link", name="接著往下一站：去找助聽器公司之前").click()
+            expect(card.get_by_role("heading", level=2)).to_have_text("去找助聽器公司之前")
         aid = AidAndSubsidy.objects.get(user=user)
         self.assertEqual((aid.notice_received, aid.approved_ears, aid.level), (True, "both", "mid"))
 
@@ -11171,14 +11169,14 @@ class ContentAndContact576Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLive
         with self.saving_artifacts():
             self.open("/guide/assessment", self.PHONE, signed_in=False)
             # #760: signed out the 補助站 are folded, so 九號表 is passed by, as the route does.
-            row = self.main().get_by_role("link", name="下一章 去找聽力師之前", exact=True)
+            row = self.main().get_by_role("link", name="下一章 去找助聽器公司之前", exact=True)
             self.assertGreaterEqual(row.bounding_box()["height"], 44)
             back = self.main().get_by_role("link", name="回到助聽器選配與補助").last
             self.assertLess(row.bounding_box()["y"], back.bounding_box()["y"])
             self.assert_fits_a_phone_at_double_text_size("/guide/assessment next chapter", 390)
             self.double_text(False)
             row.click()
-            expect(self.main().get_by_role("heading", level=1)).to_have_text("去找聽力師之前")
+            expect(self.main().get_by_role("heading", level=1)).to_have_text("去找助聽器公司之前")
             self.open("/guide/form-25", self.PHONE, signed_in=False)
             expect(self.main().get_by_role("link", name=re.compile("^下一章"))).to_have_count(0)
 
@@ -13154,7 +13152,7 @@ class FamilyReluctantTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServe
                     shown = self.group().get_by_text(words, exact=True).locator("visible=true")
                     expect(shown).to_have_count(1 if option is chosen else 0)
         # #469 (the #468 mockup): bold labels, not section titles.
-        for label in ("可以試的說法", "容易有反效果的說法", "下一步"):
+        for label in ("可以試看看的說法", "容易有反效果的說法", "下一步"):
             expect(self.live().get_by_text(label, exact=True)).to_be_visible()
         for words, _ in chosen.next_steps:
             expect(self.live().get_by_role("link", name=words)).to_be_visible()
@@ -13418,10 +13416,9 @@ class FamilyVisitsTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTe
             self.main().get_by_role("link", name="看九號表的流程"),
             self.main().get_by_role("link", name=re.compile("補助檢核")),
             self.main().get_by_role("button", name="列印或存成 PDF"),
-            self.main().get_by_text("勾選不會留下，可以列印帶去。"),
         ):
             expect(bar).to_be_hidden()
-        expect(self.main().get_by_role("heading", level=1)).to_have_text("陪診與代辦")
+        expect(self.main().get_by_role("heading", level=1)).to_have_text("陪診與待辦")
         expect(self.main().get_by_text("一定要先拿到核定通知再買")).to_be_visible()
         expect(self.main().get_by_text("內容查核於 2026/10/22。")).to_be_visible()
 
@@ -13444,10 +13441,10 @@ class FamilyVisitsTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTe
         with self.saving_artifacts():
             self.open("/family", signed_in=False)
             self.main().get_by_role("navigation", name="專區內容").get_by_role(
-                "link", name=re.compile("陪診與代辦")
+                "link", name=re.compile("陪診與待辦")
             ).click()
             expect(self.page).to_have_url(f"{self.live_server_url}{self.PATH}")
-            expect(self.main().get_by_role("heading", level=1)).to_have_text("陪診與代辦")
+            expect(self.main().get_by_role("heading", level=1)).to_have_text("陪診與待辦")
             current = self.page.get_by_role("navigation", name="主要導覽").locator(
                 '[aria-current="page"]'
             )
@@ -13570,7 +13567,6 @@ class FamilyVisitsTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTe
                 for words in (
                     *self.main().locator("legend").all(),
                     *self.main().locator("label").all(),
-                    self.main().get_by_text("勾選不會留下，可以列印帶去。"),
                     self.main().locator(".tip-box"),
                 ):
                     self.assertGreaterEqual(self.font_size(words), rem)
@@ -15520,8 +15516,8 @@ class GuideRedesign467Test(SavesFailureArtifacts, OnAPhone, StaticLiveServerTest
         super().tearDownClass()
 
     def setUp(self):
-        # 55 dB in both ears and 去找聽力師之前 read: 記錄聽力圖 and it are done, 您在這裡 is the
-        # assessment, the second stop (ADR 0074).
+        # 55 dB in both ears and 去找助聽器公司之前 read: 記錄聽力圖 and it are done, 您在這裡 is
+        # the assessment, the second stop (ADR 0074).
         self.user = consented_user(username="guide_467")
         audiogram = Audiogram.objects.create(user=self.user, tested_on=date(2026, 10, 1))
         AudiogramPoint.objects.bulk_create(
@@ -18646,7 +18642,7 @@ class FamilyDoorsAndSendTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTe
                     expect(box).to_contain_text(
                         f"{self.live_server_url}/questionnaire_list?via=send"
                     )
-                    for name in ("傳給他做篩檢", "複製訊息"):
+                    for name in ("傳給家人做篩檢", "複製訊息"):
                         expect(self.main().get_by_role("button", name=name)).to_be_hidden()
 
 

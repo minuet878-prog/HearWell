@@ -1,15 +1,15 @@
 {% extends "screening/layout.html" %}
-{% load custom_filters %}
 
 {% block title %}刪除帳號｜聽伴{% endblock %}
 
 {% block body %}
-{% include "screening/bird_dialogue.html" with lead="delete_account"|page_lead title="刪除帳號" %}
+{% include "screening/bird_dialogue.html" with title="刪除帳號" %}
 {% if is_admin %}
 <p>管理員帳號請先在後台移除管理員權限，再回來刪除。</p>
 <a class="btn btn-outline-primary btn-lg" href="{% url 'account_settings' %}">回帳號設定</a>
 {% else %}
-<p>刪除後，下面這些資料會全部消失，<strong>無法復原</strong>：</p>
+<div class="max-w-form mx-auto">
+<p class="text-center text-balance">刪除後，下面這些資料會全部消失，<strong>無法復原</strong>：</p>
 <ul>
     <li>您的帳號（使用者名稱、電子郵件、出生年）</li>
     <li>問卷紀錄 {{ submission_count }} 筆（每一題的作答和分數）</li>
@@ -20,18 +20,17 @@
     {% if sign_in_methods %}<li>登入方式（{% for method in sign_in_methods %}{{ method.get_provider_display }}{% if not forloop.last %}、{% endif %}{% endfor %}）</li>{% endif %}
 </ul>
 {# #471 (mockup #470): in a 提示框 (P3), apart from the list above. #}
-<p class="tip-box">想留一份紀錄的話，請先<a class="inline-link" href="{% url 'download_my_data' %}" download>下載我的資料</a>。</p>
+<p class="tip-box text-center">想留一份紀錄的話，<span class="whitespace-nowrap">請先<a class="inline-link" href="{% url 'download_my_data' %}" download>下載我的資料</a>。</span></p>
 {% if confirm_error %}<div class="error-box" role="alert">{{ confirm_error }}</div>{% endif %}
 {% if not form and not confirmed %}
 {# Spec #505 acceptance 30 (the #507 mockup W17), #506 acceptance 20 (the #539 mockup 6): no password field; the red button comes after 確認本人. #}
 {% if names %}<p class="font-bold text-heading">您的帳號沒有密碼，請用 {{ names|join:" 或 " }} 確認是本人。</p>{% endif %}
-<div class="max-w-form flex flex-col gap-4">
+<div class="flex flex-col gap-4">
     {% include "screening/confirm_buttons.html" with action="delete_account" %}
     <a class="btn btn-outline-primary btn-lg w-full" href="{% url 'account_settings' %}">取消</a>
 </div>
 {% else %}
-{# #361: as narrow as the login form, but starting where the text above starts. #}
-<form id="delete-account-form" method="post" class="max-w-form">
+<form id="delete-account-form" method="post">
     {% csrf_token %}
     {% if confirmed %}
     <p class="font-bold text-heading">已確認是您本人。</p>
@@ -49,5 +48,6 @@
     </div>
 </form>
 {% endif %}
+</div>
 {% endif %}
 {% endblock %}

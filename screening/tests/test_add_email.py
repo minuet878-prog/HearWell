@@ -31,20 +31,22 @@ class AddEmailEntryTests(TestCase):
         self.user = consented_user(username="wang_baba", password=PASSWORD)
         self.client.force_login(self.user)
 
-    def test_the_email_row_and_the_reminder_both_lead_to_adding_one(self):
+    def test_the_email_row_leads_to_adding_one_and_the_reminder_says_it_is_missing(self):
         page = self.client.get(reverse("account_settings")).content.decode()
         account = page[page.index("我的帳號") : page.index('<section id="retest-reminder"')]
         start = page.index('<section id="retest-reminder"')
         reminder = page[start : page.index("</section>", start)]
         self.assertIn(f'href="{ADD_EMAIL}"', account)
-        self.assertIn("補上", test_layout._text(account))
-        self.assertIn(f'href="{ADD_EMAIL}"', reminder)
+        self.assertIn("設定", test_layout._text(account))
+        self.assertNotIn(f'href="{ADD_EMAIL}"', reminder)
+        self.assertIn("您還沒有設定email", test_layout._text(reminder))
 
     def test_not_confirmed_yet_goes_to_confirm_it_is_them_first(self):
         response = self.client.get(ADD_EMAIL)
         self.assertRedirects(response, CONFIRM_ADD_EMAIL)
         page = self.client.get(CONFIRM_ADD_EMAIL)
-        self.assertContains(page, "接下來要<strong>補上 email</strong>。請輸入 wang_baba 的密碼。")
+        self.assertContains(page, "<p>請輸入 wang_baba 的密碼。")
+        self.assertNotContains(page, "接下來要")
         self.assertNotContains(page, 'name="email"')
 
     def test_the_right_password_shows_the_email_field(self):

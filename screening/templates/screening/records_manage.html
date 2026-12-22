@@ -10,7 +10,6 @@
 <section class="band-tile band-tile-first">
     <div class="band-tile-in">
         {% include "screening/bird_dialogue.html" with title="管理紀錄" %}
-        <p class="tip-box">按「刪除」會先問您，確定後才刪。刪除後無法復原。</p>
         {% if audiograms %}
         {# #833: the audiograms on top, each as its audiogram list card without the link; its date and ears beside the thumbnail, under it when the words are large. #}
         <h2 id="{{ audiograms_group }}" class="manage-group-title">聽力圖 <span class="manage-group-count">{{ audiograms|length }} 張</span></h2>

@@ -1,4 +1,4 @@
-"""#430 (spec #426): 陪診與代辦's checklist, as the server sends it. Ticking, reloading and printing
+"""#430 (spec #426): 陪診與待辦's checklist, as the server sends it. Ticking, reloading and printing
 it in a real browser are in e2e.main_flow.FamilyVisitsTest."""
 
 import inspect
@@ -25,7 +25,7 @@ class FamilyVisitsTests(test_family_zone.SignsInWithARecord, TestCase):
         self.assertEqual(self.url, "/family/visits")
 
     def test_page_has_one_heading_its_title_and_the_learn_tab(self):
-        self.assertEqual(re.findall(r"<h1[^>]*>([^<]*)</h1>", self.content), ["陪診與代辦"])
+        self.assertEqual(re.findall(r"<h1[^>]*>([^<]*)</h1>", self.content), ["陪診與待辦"])
         self.assertRegex(
             self.content,
             r"<title>\s*陪爸媽檢查聽力、配助聽器：要帶什麼、要問什麼｜聽伴\s*</title>",  # noqa: RUF001
@@ -97,22 +97,17 @@ class FamilyVisitsTests(test_family_zone.SignsInWithARecord, TestCase):
     def test_intro_reminder_and_section_heading(self):
         text = re.sub(r"<[^>]+>", "", self.main)
         self.assertRegex(self.main, r"<h2[^>]*>陪診清單</h2>")
-        self.assertIn("勾選不會留下，可以列印帶去。", text)
         self.assertIn(
             "要申請身障補助，一定要先拿到核定通知再買，沒核定就先買的不補助。",
             text,
         )
 
-    # 文字同指引: the things to bring (but the one split out of a sentence), the reminder and the
-    # sources are the chapter's own, which stays as it was.
+    # 文字同指引: the reminder and the sources are the chapter's own. The things to bring are
+    # on this page alone since the wording review of 2026-12-21.
     def test_words_and_sources_match_the_guide_chapter(self):
         response = self.client.get(reverse("guide_chapter", args=["before-you-go"]))
         chapter = response.content.decode()
         for words in (
-            "醫院的聽力檢查報告（聽力圖）",
-            "身分證",
-            "身心障礙證明（有的話）",
-            "現在用的助聽器（有的話）",
             "要申請身障補助，一定要先拿到核定通知再買，沒核定就先買的不補助。",
             "查核於 2026/10/22",
         ):
@@ -195,11 +190,6 @@ class FamilyVisitsEntryTests(TestCase):
         start = content.index('aria-label="專區內容"')
         entries = content[start : content.index("</nav>", start)]
         self.assertIn(
-            (
-                "/family/visits",
-                "clipboard",
-                "陪診與代辦",
-                "要帶什麼、想問什麼、補助還缺什麼、期限到哪天",
-            ),
+            ("/family/visits", "clipboard", "陪診與待辦", ""),
             test_family_zone.ENTRY.findall(entries),
         )

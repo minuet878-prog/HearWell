@@ -27,7 +27,7 @@ from screening.questionnaires.ioi_ha import CODE as IOI_HA
 # The route's first stop, recording an audiogram; the other stops are the guide's chapters,
 # but for 等待核定公文 and 等待補助發放, which have none.
 AUDIOGRAM = "audiogram"
-# The nine stops in route order (spec #291), 去找聽力師之前 after the notice (ADR 0074).
+# The nine stops in route order (spec #291), 去找助聽器公司之前 after the notice (ADR 0074).
 STOPS = (
     AUDIOGRAM,
     "assessment",

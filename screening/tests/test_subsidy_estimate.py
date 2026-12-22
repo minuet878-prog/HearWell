@@ -376,7 +376,6 @@ class SubsidyEstimatePageTests(TestCase):
     # Spec #774 acceptance 11, 20: one question, a group of radios its title names.
     def test_opening_it_shows_the_first_question_alone_without_a_way_back(self):
         main = self._main(self.client.get(self.url))
-        self.assertIn(rules.INTRO, main)
         self.assertEqual(main.count("<fieldset"), 1)
         self.assertEqual(self._legend(main), "第 1 題 有聽覺機能的身心障礙證明嗎？")
         self.assertEqual(

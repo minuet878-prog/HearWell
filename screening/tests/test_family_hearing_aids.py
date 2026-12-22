@@ -13,7 +13,7 @@ from screening.tests import test_family_zone, test_pages
 from screening.views import family
 
 CHECK_FIRST = "可以先檢查"
-SEE_AUDIOLOGIST = "該回去找聽力師"
+SEE_AUDIOLOGIST = "回去找聽力師"
 URGENT_LINK = "/family#urgent-title"
 # Words of batch-3-wording.md section 1, written out so a slip in the definition shows.
 PROBLEMS = {
@@ -28,7 +28,7 @@ PROBLEMS = {
             "聽力慢慢變差，助聽器需要調整。",
         ],
     },
-    "一直嘯叫": {
+    "一直嘰嘰叫": {
         CHECK_FIRST: [
             "有沒有戴好，耳朵和助聽器之間有沒有縫。",
             "帽子、圍巾或耳機有沒有蓋到助聽器。",
@@ -52,7 +52,7 @@ PROBLEMS = {
     },
     "有嗡嗡聲": {
         CHECK_FIRST: [
-            "關機再開機，回到平常的設定。可能是不小心切到感應線圈（T）的設定。",
+            "關機再開機讓機器回到平常的設定。有可能是不小心切到感應線圈（T）的設定。",
         ],
         SEE_AUDIOLOGIST: [
             "開關機之後還有雜音，或聲音變形。",
@@ -98,7 +98,7 @@ class FamilyHearingAidsTests(test_family_zone.SignsInWithARecord, TestCase):
         self.assertEqual(self.url, "/family/hearing-aids")
 
     def test_page_has_one_heading_its_title_and_the_learn_tab(self):
-        self.assertEqual(re.findall(r"<h1[^>]*>([^<]*)</h1>", self.content), ["助聽器"])
+        self.assertEqual(re.findall(r"<h1[^>]*>([^<]*)</h1>", self.content), ["助聽器相關知識"])
         self.assertRegex(
             self.content,
             r"<title>\s*爸媽的助聽器怪怪的、戴不習慣怎麼辦？｜聽伴\s*</title>",  # noqa: RUF001
@@ -123,7 +123,7 @@ class FamilyHearingAidsTests(test_family_zone.SignsInWithARecord, TestCase):
 
     # The one to see a doctor comes first, so no one spends time checking the aid before it.
     def test_the_question_and_its_options_with_the_urgent_one_first(self):
-        self.assertIn("現在是什麼狀況？", self.main)
+        self.assertIn("什麼情形？", self.main)
         self.assertEqual(
             re.findall(
                 r'<input type="radio" name="hearing-aid-problem" autocomplete="off">'

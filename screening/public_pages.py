@@ -106,7 +106,7 @@ SINGLE_PAGES = {
     ),
     "guide": (
         "助聽器選配與補助：從檢查到領補助，一步一步看｜聽伴",  # noqa: RUF001
-        "去找聽力師之前要準備什麼、身障鑑定怎麼做、補助怎麼申請、助聽器的種類與價格，"
+        "去找助聽器公司之前要準備什麼、身障鑑定怎麼做、補助怎麼申請、助聽器的種類與價格，"
         "六個章節照順序看，不用登入。",
     ),
     # #775 (spec #774 acceptance 19), row C8; #846: 「申請」 left to the 九號表 chapter, the
@@ -152,34 +152,34 @@ SINGLE_PAGE_CRUMBS = {
     "family_visits": (
         ("index", SITE_NAME),
         ("family_guide", "家人專區"),
-        ("family_visits", "陪診與代辦"),
+        ("family_visits", "陪診與待辦"),
     ),
     "family_subsidy_check": (
         ("index", SITE_NAME),
         ("family_guide", "家人專區"),
-        ("family_visits", "陪診與代辦"),
+        ("family_visits", "陪診與待辦"),
         ("family_subsidy_check", "補助檢核"),
     ),
     "family_deadlines": (
         ("index", SITE_NAME),
         ("family_guide", "家人專區"),
-        ("family_visits", "陪診與代辦"),
+        ("family_visits", "陪診與待辦"),
         ("family_deadlines", "期限試算"),
     ),
     "family_signs": (
         ("index", SITE_NAME),
         ("family_guide", "家人專區"),
-        ("family_signs", "怎麼知道爸媽的聽力變差了"),
+        ("family_signs", "怎麼知道家人的聽力變差了"),
     ),
     "family_loud_tv": (
         ("index", SITE_NAME),
         ("family_guide", "家人專區"),
-        ("family_loud_tv", "爸媽看電視開很大聲，怎麼辦？"),
+        ("family_loud_tv", "家人看電視開很大聲，怎麼辦？"),
     ),
     "family_huh": (
         ("index", SITE_NAME),
         ("family_guide", "家人專區"),
-        ("family_huh", "跟他講話，他一直說「蛤」？"),
+        ("family_huh", "跟他講話一直「蛤」？"),
     ),
     "guide": (("index", SITE_NAME), ("guide", "助聽器選配與補助")),
     "guide_subsidy": (

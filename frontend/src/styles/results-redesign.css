@@ -415,10 +415,6 @@
     background-color: #fff;
   }
 
-  .result-rows-note {
-    margin: 1rem 0 0.5rem;
-  }
-
   .result-details > summary {
     container-type: inline-size;
     display: flex;

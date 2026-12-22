@@ -1,5 +1,5 @@
 {% extends "screening/layout.html" %}
-{% load static custom_filters %}
+{% load static %}
 
 {% block main_class %}band-page band-doc-page{% endblock %}
 {% block extra_head %}
@@ -9,7 +9,7 @@
 {% block body %}
 {# Spec #655 (#675, the #669 mockup's 3-1 A, 3-2 and 3-3 A): one of the three pages for what families ask most, in the owner's words (family_zone.py). Only the zone's own pieces: each part a heading and a list (grill Q1: to read, nothing to tick), a 提示框, the Q&A assistant's urgent box, 傳給他, the closing words and the sources. #}
 <article class="family-guide wrap-anywhere">
-{% include "screening/bird_dialogue.html" with lead="family_question"|page_lead title=page.title %}
+{% include "screening/bird_dialogue.html" with title=page.title %}
 <p>{{ page.intro }}</p>
 {% if page.tip_first %}<p class="tip-box">{{ page.tip }}</p>{% endif %}
 {% for heading, items in page.parts %}

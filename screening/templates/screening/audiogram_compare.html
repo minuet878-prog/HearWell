@@ -1,5 +1,5 @@
 {% extends "screening/layout.html" %}
-{% load static custom_filters %}
+{% load static %}
 
 {% block title %}比較聽力圖｜聽伴{% endblock %}
 
@@ -12,7 +12,7 @@
 {% endblock %}
 
 {% block body %}
-{% include "screening/bird_dialogue.html" with lead="audiogram_compare"|page_lead title="比較聽力圖" %}
+{% include "screening/bird_dialogue.html" with title="比較聽力圖" %}
 {% if audiograms|length < 2 %}
 <p>要有兩張聽力圖才能比較。</p>
 {% else %}
@@ -31,8 +31,7 @@
                 {% endfor %}
             </div>
         </fieldset>
-        <p class="mt-2 mb-2">新舊依檢查日期決定，跟選在哪一列無關。</p>
-        <button type="submit" class="btn btn-primary btn-lg">比較</button>
+        <button type="submit" class="btn btn-primary btn-lg mt-3">比較</button>
     </details>
     {% endfor %}
 </form>

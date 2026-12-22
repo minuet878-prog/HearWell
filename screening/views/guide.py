@@ -105,10 +105,10 @@ class GuideChapter:
 GUIDE_CHAPTERS = (
     GuideChapter(
         "before-you-go",
-        "去找聽力師之前",
+        "去找助聽器公司之前",
         "screening/guide/before_you_go.html",
-        search_title="第一次配助聽器要準備什麼？去找聽力師之前｜聽伴",  # noqa: RUF001
-        description="去找聽力師之前要帶什麼、可以問聽力師什麼。",
+        search_title="第一次配助聽器要準備什麼？去找助聽器公司之前｜聽伴",  # noqa: RUF001
+        description="去找助聽器公司之前要帶什麼、可以問聽力師什麼。",
     ),
     GuideChapter(
         "assessment",
@@ -227,7 +227,7 @@ def _guide_cards(state):
         ),
         GuideCard(
             "before-you-go",
-            "去找聽力師之前",
+            "去找助聽器公司之前",
             "第一次去評估前，先看要帶什麼、可以問聽力師什麼。",
             ("看要準備什麼", chapter["before-you-go"]),
             "ear",
@@ -257,7 +257,7 @@ def _guide_cards(state):
 CHAPTER_TILES = (
     ("assessment", "身障鑑定", "certificate"),
     ("form-9", "九號表補助", "document"),
-    ("before-you-go", "找聽力師之前", "ear"),
+    ("before-you-go", "去找助聽器公司之前", "ear"),
     (TYPES_AND_PRICES, "種類與價格", "aid"),
     ("after-fitting", "配戴之後", "calendar"),
     ("form-25", "二十五號表", "seal"),
@@ -608,7 +608,6 @@ def guide_subsidy(request):
             "number": len(answers) + 1,
             # After a press, focus goes to what is new: the question's title or the result's.
             "moved": request.method == "POST",
-            "intro": subsidy_estimate.INTRO,
             "amount_label": subsidy_estimate.AMOUNT_LABEL,
             "amount_note": subsidy_estimate.AMOUNT_NOTE,
             "next_step_label": subsidy_estimate.NEXT_STEP_LABEL,

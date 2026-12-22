@@ -22,13 +22,6 @@ BACK = "回到助聽器選配與補助"
 # the first question in sight before its group.
 BEFORE_YOU_GO = (
     "第一次去評估選配助聽器，先準備好下面這些，可以少跑一趟。",
-    "要帶什麼去？",
-    "醫院的聽力檢查報告（聽力圖）",
-    "身分證",
-    "身心障礙證明（有的話）",
-    "現在用的助聽器（有的話）",
-    "也可以在聽伴印出聽力報告一起帶去。",
-    "要申請身障補助，一定要有身心障礙證明。",
     "可以問聽力師什麼？",
     "我適合哪一種助聽器？為什麼？",
     "適不適合我",
@@ -186,9 +179,9 @@ class GuideChapterTests(TestCase):
             response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
         self.assertContains(
-            response, "<title>第一次配助聽器要準備什麼？去找聽力師之前\uff5c聽伴</title>"
+            response, "<title>第一次配助聽器要準備什麼？去找助聽器公司之前\uff5c聽伴</title>"
         )
-        self.assertContains(response, '<h1 class="bird-title">去找聽力師之前</h1>')
+        self.assertContains(response, '<h1 class="bird-title">去找助聽器公司之前</h1>')
         text = article_text(response)
         positions = [text.index(sentence) for sentence in BEFORE_YOU_GO]
         self.assertEqual(positions, sorted(positions))
@@ -251,16 +244,6 @@ class ChapterTidyT367Tests(TestCase):
         self.assertIn("已記下：有身障證明", content)
         self.assertNotIn(self.BACK_BUTTON, content)
 
-    def test_before_you_go_links_the_report_from_its_printing_sentence(self):
-        bring = part(
-            self.client.get(reverse("guide_chapter", args=["before-you-go"])), "要帶什麼去？"
-        )
-        self.assertIn(
-            "<p>也可以在聽伴印出聽力報告一起帶去。"
-            f'<a href="{reverse("health_report")}">看／印聽力報告</a></p>',
-            bring,
-        )
-
     def test_form_25_tags_its_when_as_form_9_does(self):
         who_how = part(
             self.client.get(reverse("guide_chapter", args=["form-25"])), "誰要做？什麼時候做？"
@@ -277,15 +260,15 @@ class ChapterTidyT367Tests(TestCase):
 ROUTE_CHAPTERS = (
     ("assessment", "身障鑑定與鑑定醫院"),
     ("form-9", "九號表：申請助聽器補助"),
-    ("before-you-go", "去找聽力師之前"),
+    ("before-you-go", "去找助聽器公司之前"),
     ("types-and-prices", "助聽器的種類與價格"),
     ("after-fitting", "配戴助聽器之後"),
     ("form-25", "二十五號表：使用效益驗證"),
 )
 FOLDED_NEXT = {
-    "assessment": ("before-you-go", "去找聽力師之前"),
+    "assessment": ("before-you-go", "去找助聽器公司之前"),
     # Folded, 九號表 is off the route: on from where it would be, as the route goes.
-    "form-9": ("before-you-go", "去找聽力師之前"),
+    "form-9": ("before-you-go", "去找助聽器公司之前"),
     "before-you-go": ("types-and-prices", "助聽器的種類與價格"),
     "types-and-prices": ("after-fitting", "配戴助聽器之後"),
     "after-fitting": None,
@@ -397,4 +380,4 @@ class NextChapterTests(TestCase):
         main = self.main("form-9")
         self.assertIn("已記下：九號表完成了", main)
         self.assertEqual(main.count("btn-primary"), 1)
-        self.assertEqual(next_rows(main), [("/guide/before-you-go", "下一章 去找聽力師之前")])
+        self.assertEqual(next_rows(main), [("/guide/before-you-go", "下一章 去找助聽器公司之前")])

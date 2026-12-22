@@ -17,10 +17,9 @@ CLOSING = "這些是一般性的建議，不能取代醫師或聽力師的診斷
 
 SIGNS = {
     "path": "/family/signs",
-    "title": "怎麼知道爸媽的聽力變差了",
-    "intro": "聽力通常是慢慢變差的，長輩自己常常沒發現，反而是家人先注意到。"
-    "下面是日常生活裡常見的情況，可以對照看看。",
-    "tip": "若有以下狀況的話，請儘早就醫進行聽力檢查確認",
+    "title": "怎麼知道家人的聽力變差了",
+    "intro": "聽力通常是慢慢變差的，自己常常沒發現，反而是周遭的人先注意到。",
+    "tip": "有下面的情況，請儘早就醫檢查聽力。",
     "sections": [
         (
             "看電視與聽收音機",
@@ -33,18 +32,18 @@ SIGNS = {
             "講電話",
             [
                 "講電話都要開很大聲或是擴音",
-                "由於手機是經過數位轉化的聲音，聽損會讓這樣的聲音更加聽不清楚",
+                "手機的聲音經過數位處理，有聽損的人更不容易聽清楚",
             ],
         ),
         (
             "吃飯聊天與聚會",
             [
-                "聊天時常會有發呆加入不了的狀況(因為聽不清楚話題)",
+                "聊天時常常發呆、加入不了對話（因為聽不清楚話題）",
                 "吃飯聚會是一個充滿噪音的場合，有聽損的長輩容易被噪音影響",
             ],
         ),
         (
-            "在家裡（門鈴、電話鈴、叫名字）",
+            "在家裡",
             [
                 "門鈴、電話響了常常沒聽到，要家人提醒才知道",
                 "從另一個房間或從背後叫他，常常沒有反應（看不到說話的人，只能靠耳朵）",
@@ -56,8 +55,8 @@ SIGNS = {
 }
 LOUD_TV = {
     "path": "/family/loud-tv",
-    "title": "爸媽看電視開很大聲，怎麼辦？",
-    "intro": "長輩把電視開很大聲，常常不是愛吵，而是開小聲聽不清楚。先了解為什麼，再一起想辦法。",
+    "title": "家人看電視開很大聲，怎麼辦？",
+    "intro": "家人把電視開很大聲，常常是因為開太小聲聽不清楚。",
     "tip": "這些方法只能讓看電視輕鬆一點，不能改善聽力；"
     "如果開了字幕、坐近了還是常聽不清楚，請儘早就醫進行聽力檢查確認。",
     "sections": [
@@ -80,14 +79,13 @@ LOUD_TV = {
 }
 HUH = {
     "path": "/family/huh",
-    "title": "跟他講話，他一直說「蛤」？",
-    "intro": "長輩一直說「蛤」，很多時候是聽到聲音、卻聽不清楚在說什麼。"
-    "這頁說明可能的原因，也帶您聽聽看他聽到的聲音。",
+    "title": "跟他講話一直「蛤」？",
+    "intro": "家人一直說「蛤」，很多時候是聽到聲音卻聽不清楚在說什麼。",
     "tip": "一直「蛤」不一定是聽力退化，耳垢太多、感冒耳朵悶住也可能；"
     "常常這樣的話，請儘早就醫進行聽力檢查確認。",
     "sections": [
         (
-            "為什麼聽得到、聽不清楚？",
+            "為什麼會這樣？",
             [
                 "說話裡的子音（像「ㄙ、ㄘ、ㄈ、ㄒ」）多半是高音，聽不到就像字少了一半："
                 "知道有人在說話，卻拼不出意思。",
@@ -165,7 +163,7 @@ class FamilyPageChecks:
         )
         self.assertEqual(len(found), 1)
         classes, label = found[0]
-        self.assertEqual(text(label), "傳給他做篩檢")
+        self.assertEqual(text(label), "傳給家人做篩檢")
         self.assertIn(self.style, classes.split())
 
     def test_a_public_page_in_the_sitemap_with_its_line_preview(self):
@@ -213,14 +211,14 @@ class SignsPageTests(FamilyPageChecks, TestCase):
                 self.assertNotIn(word, self.main)
 
     def test_the_tip_comes_before_the_first_group(self):
-        # The owner's 若有以下狀況 speaks of what follows (2026-11-17).
+        # The owner's 有下面的情況 speaks of what follows (2026-11-17).
         self.assertLess(self.main.index("tip-box"), self.main.index('class="family-part"'))
 
     def test_the_one_solid_button_is_send_to_him(self):
         send = block(self.main)
         outside = self.main.replace(send, "")
         self.assertNotIn("btn-primary", outside)
-        self.assertRegex(send, r"<h2[^>]*>先在家做個簡單的篩檢</h2>")
+        self.assertRegex(send, r"<h2[^>]*>先做個簡單的篩檢</h2>")
         self.assertIn("btn-primary", send)
 
 
@@ -234,19 +232,19 @@ class LoudTvPageTests(FamilyPageChecks, TestCase):
     def test_the_one_solid_button_is_send_to_him(self):
         send = block(self.main)
         self.assertNotIn("btn-primary", self.main.replace(send, ""))
-        self.assertRegex(send, r"<h2[^>]*>先在家做個簡單的篩檢</h2>")
+        self.assertRegex(send, r"<h2[^>]*>先做個簡單的篩檢</h2>")
         self.assertIn("btn-primary", send)
 
 
 class HuhPageTests(FamilyPageChecks, TestCase):
     page = HUH
-    style = "btn-outline-primary"
+    style = "btn-primary"
 
     def test_the_tip_comes_after_the_reasons(self):
         self.assertGreater(self.main.index("tip-box"), self.main.index('class="family-part"'))
 
     def test_it_leads_to_the_simulator_then_how_to_talk_before_send_to_him(self):
-        # Grill Q6 and the #669 mockup's 3-3 A: the two rows first, 傳給他 in outline after.
+        # Grill Q6 and the #669 mockup's 3-3 A: the two rows first, 傳給他 after.
         listen = self.main.index("<h2")  # the reasons' heading comes first
         rows = re.search(
             r"<h2[^>]*>聽聽他聽到的聲音</h2>\s*<p>(.*?)</p>\s*<ul[^>]*>(.*?)</ul>", self.main, re.S
@@ -261,11 +259,11 @@ class HuhPageTests(FamilyPageChecks, TestCase):
         self.assertEqual(links, ["/learn/simulator", "/family/talk"])
         self.assertLess(rows.end(), self.main.index('<section class="send-to-him"'))
 
-    def test_send_to_him_is_the_outline_kind_under_its_own_heading(self):
+    def test_the_one_solid_button_is_send_to_him(self):
         send = block(self.main)
-        self.assertRegex(send, r"<h2[^>]*>也可以先在家做個簡單的篩檢</h2>")
-        self.assertNotIn("btn-primary", self.main)
-        self.assertIn("btn-outline-primary", send)
+        self.assertRegex(send, r"<h2[^>]*>先做個簡單的篩檢</h2>")
+        self.assertNotIn("btn-primary", self.main.replace(send, ""))
+        self.assertIn("btn-primary", send)
 
 
 class FamilyZoneHomeGroupsTests(TestCase):
@@ -283,10 +281,10 @@ class FamilyZoneHomeGroupsTests(TestCase):
             (
                 heading,
                 [
-                    (href, text(title), text(note))
-                    for href, title, note in re.findall(
+                    (href, text(title))
+                    for href, title in re.findall(
                         r'<a class="link-card action-card" href="([^"]+)">.*?'
-                        r'<span class="link-card-title">(.*?)</span>\s*<span>(.*?)</span>',
+                        r'<span class="link-card-title">(.*?)</span>',
                         entries,
                         re.S,
                     )
@@ -298,29 +296,21 @@ class FamilyZoneHomeGroupsTests(TestCase):
             rows,
             [
                 (
-                    "先看看是不是聽力的問題",
+                    "常見的聽損表現",
                     [
-                        (
-                            "/family/signs",
-                            "怎麼知道爸媽的聽力變差了",
-                            "看電視、講電話、吃飯聊天時的情況",
-                        ),
-                        ("/family/loud-tv", "爸媽看電視開很大聲", "為什麼會這樣、在家可以先試試"),
-                        ("/family/huh", "他一直說「蛤」", "為什麼聽得到、聽不清楚"),
+                        ("/family/signs", "怎麼知道爸媽的聽力變差了"),
+                        ("/family/loud-tv", "爸媽看電視開很大聲"),
+                        ("/family/huh", "一直說「蛤」"),
                     ],
                 ),
                 (
                     "確定聽力不好之後",
                     [
-                        ("/learn/simulator", "先聽聽看他聽到的聲音", "選程度，聽同一句話怎麼變"),
-                        ("/family/talk", "怎麼跟他說話", "情境題與溝通重點"),
-                        (
-                            "/family/visits",
-                            "陪診與代辦",
-                            "要帶什麼、想問什麼、補助還缺什麼、期限到哪天",
-                        ),
-                        ("/family/reluctant", "長輩不肯去怎麼說", "不想檢查、不想戴時可以試的說法"),
-                        ("/family/hearing-aids", "助聽器", "怪怪的怎麼辦、怎麼陪他適應、日常保養"),
+                        ("/learn/simulator", "先聽聽看他聽到的聲音"),
+                        ("/family/talk", "怎麼跟他說話"),
+                        ("/family/visits", "陪診與待辦"),
+                        ("/family/reluctant", "長輩不肯去怎麼說"),
+                        ("/family/hearing-aids", "助聽器相關知識"),
                     ],
                 ),
             ],

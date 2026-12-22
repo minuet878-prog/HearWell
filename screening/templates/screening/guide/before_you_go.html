@@ -1,29 +1,15 @@
 {% extends "screening/guide/chapter.html" %}
 {% block chapter %}
-{# Guide chapters tidy-up: the things to bring as a list with icons, the questions grouped. #467 (the owner's pick H1 + H2): three key cards, then each part titled as a question (its id kept), one sentence in sight and the rest behind 看更多, word for word. The key cards' large lines and the questions are drafts. #}
+{# Guide chapters tidy-up: the questions grouped. #467 (the owner's pick H1 + H2): three key cards, then each part titled as a question (its id kept), one sentence in sight and the rest behind 看更多, word for word. The key cards' large lines and the questions are drafts. #}
 <p>第一次去評估選配助聽器，先準備好下面這些，可以少跑一趟。</p>
 <div>
     <p id="key-points-title" class="tint-subhead mb-2">先知道三件事</p>
     <ul class="key-cards" role="list" aria-labelledby="key-points-title">
-        <li class="key-card"><span class="key-card-big">帶聽力圖去</span><p>醫院的聽力檢查報告（聽力圖）</p><p>也可以在聽伴印出聽力報告一起帶去。</p></li>
+        <li class="key-card"><span class="key-card-big">帶聽力圖(有的話)</span><p>醫院的聽力檢查報告（聽力圖）</p><p>若無多數公司也有提供免費聽檢</p></li>
         <li class="key-card"><span class="key-card-big">先問能不能試戴</span><p>可以先試戴嗎？試戴多久？要收費嗎？</p></li>
         <li class="key-card"><span class="key-card-big">先核定，再買</span><p>提醒：要申請身障補助，一定要先拿到核定通知再買，沒核定就先買的不補助。</p></li>
     </ul>
 </div>
-<section data-jump-box aria-labelledby="bring-title">
-    <h2 id="bring-title" class="h4">要帶什麼去？</h2>
-    <ul class="icon-list" role="list">
-        <li>{% include "screening/guide/icon.html" with icon="audiogram" %}醫院的聽力檢查報告（聽力圖）</li>
-        <li>{% include "screening/guide/icon.html" with icon="id" %}身分證</li>
-        <li>{% include "screening/guide/icon.html" with icon="certificate" %}身心障礙證明（有的話）</li>
-        <li>{% include "screening/guide/icon.html" with icon="ear" %}現在用的助聽器（有的話）</li>
-    </ul>
-    <details class="dropdown-line" data-guide-fold open>
-        <summary>看更多</summary>
-        <p>也可以在聽伴印出聽力報告一起帶去。<a href="{% url 'health_report' %}">看／印聽力報告</a></p>
-        <p>要申請身障補助，一定要有身心障礙證明。</p>
-    </details>
-</section>
 <section data-jump-box aria-labelledby="ask-title">
     <h2 id="ask-title" class="h4">可以問聽力師什麼？</h2>
     <p>我適合哪一種助聽器？為什麼？</p>

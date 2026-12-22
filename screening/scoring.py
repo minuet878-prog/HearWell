@@ -190,7 +190,7 @@ FITTING_ADVICE_QUESTIONNAIRE_FIRST = (
 FITTING_ADVICE_NORMAL = (
     "您兩耳的四頻平均都在 25 dB HL 以內。如果您仍覺得聽不清楚，建議安排聽力評估。"
 )
-# 建議's link, to 去找聽力師之前; 先做問卷's is LIFE_IMPACT_BUTTON, as step 1's.
+# 建議's link, to 去找助聽器公司之前; 先做問卷's is LIFE_IMPACT_BUTTON, as step 1's.
 FITTING_ADVICE_BEFORE_YOU_GO = "去之前要準備什麼"
 
 # #780 (spec #774, the owner's picks of 2026-11-24): my guide's two 結論標籤 under the bird, the

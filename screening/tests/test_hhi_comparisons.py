@@ -270,12 +270,10 @@ class HhiComparisonRadioCardTests(TestCase):
         response = self.client.post(self.url, {**chosen, "action": "save"})
         self.assertRedirects(response, self.url)
         for page in (self.client.get(self.url), self.client.get(self.url, chosen)):
-            self.assertContains(page, "這一組已經在聽力報告裡")
             self.assertNotContains(page, 'value="save"')
             self.assertIn(("2026/09/02・20 分", True), radio_cards(page, "aided"))
         page = self.client.get(self.url, {**chosen, "aided": other_aided.pk})
         self.assertContains(page, ">改放這一組到報告</button>")
-        self.assertNotContains(page, "這一組已經在聽力報告裡")
         self.assertNotContains(page, "放進聽力報告</button>")
 
     def test_saved_pair_card_and_removal_keeps_every_answer(self):

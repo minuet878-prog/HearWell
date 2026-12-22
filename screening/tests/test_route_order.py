@@ -117,7 +117,7 @@ class HomeSkipsTypesAndPricesTests(RouteOrderTestCase):
     # Acceptance 17
     def test_the_notice_done_both_are_at_before_you_go(self):
         self.notice_done()
-        self.assertEqual(care_journey(self.user, TODAY).card.title, "去找聽力師之前")
+        self.assertEqual(care_journey(self.user, TODAY).card.title, "去找助聽器公司之前")
         self.assertEqual(self.guide_here(), ["before-you-go"])
 
     # Acceptance 18

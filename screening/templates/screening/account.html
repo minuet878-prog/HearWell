@@ -1,5 +1,5 @@
 {% extends "screening/layout.html" %}
-{% load static custom_filters %}
+{% load static %}
 
 {% block title %}帳號設定｜聽伴{% endblock %}
 
@@ -13,7 +13,7 @@
 {# Spec phase9_ui_refresh_3_structure.md 4.1: look only; deleting comes last, set apart. #}
 {# #195 (spec #183 stories 62-70): groups of rows; only the rows that go somewhere are links. #}
 {# #303 (#298's pick, ADR 0022): the details are flat rows; each link row is a white card. #}
-{% include "screening/bird_dialogue.html" with lead="account_settings"|page_lead:user.username title="帳號設定" %}
+{% include "screening/bird_dialogue.html" with title="帳號設定" %}
 
 <section class="mt-6" aria-labelledby="account-title">
     <h2 id="account-title" class="h4">我的帳號</h2>
@@ -40,11 +40,11 @@
             <dd class="col-start-2 row-span-3 row-start-1 m-0">{% include "screening/email_confirm_resend.html" with small=True %}</dd>
         </div>
         {% else %}
-        {# #660 (the #657 mockup's 二): without one, 補上 on the right of its row, after 確認本人. #}
+        {# #660 (the #657 mockup's 二): without one, 設定 on the right of its row, after 確認本人. #}
         <div class="settings-row grid grid-cols-[1fr_auto] items-center gap-x-3">
             <dt class="settings-row-note">email</dt>
-            <dd class="settings-row-title">未填</dd>
-            <dd class="col-start-2 row-span-2 row-start-1"><a class="btn btn-outline-primary btn-pill" href="{% url 'add_email' %}" aria-label="補上 email">補上</a></dd>
+            <dd class="settings-row-title">未設定</dd>
+            <dd class="col-start-2 row-span-2 row-start-1"><a class="btn btn-outline-primary btn-pill" href="{% url 'add_email' %}" aria-label="設定 email">設定</a></dd>
         </div>
         {% endif %}
         <div class="settings-row">
@@ -85,8 +85,7 @@
     <p class="mt-0">您的 email 還沒確認，確認以後才能收提醒。</p>
     {% include "screening/email_confirm_resend.html" %}
     {% else %}
-    <p class="mt-0">您的帳號還沒有 email，要先補上才能收提醒。</p>
-    <a class="btn btn-outline-primary w-full" href="{% url 'add_email' %}">補上 email</a>
+    <p class="alert alert-warning mt-0 mb-0">您還沒有設定email</p>
     {% endif %}
     </div>
 </section>

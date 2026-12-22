@@ -134,7 +134,7 @@ class MyRecordsTests(Records):
         main = self.records()
         fold = fold_titled(main, "配戴狀態比較")
         self.assertIn("沒戴 18 分、有戴 12 分，少了 6 分", fold[: fold.index("</summary>")])
-        self.assertIn("報告保留的兩筆：", fold)
+        self.assertNotIn("報告保留的兩筆", fold)
         compare = reverse("hhi_comparison", args=[unaided.questionnaire_id])
         self.assertIn(
             f'class="btn btn-outline-primary btn-lg" href="{compare}">比較戴與不戴助聽器</a>', fold
@@ -398,7 +398,6 @@ class WearingComparisonTests(Records):
         )
         main = self.main(self.url)
         self.assertEqual(solid_buttons(main), [])
-        self.assertLess(main.index("這一組已經在聽力報告裡"), main.index("<details"))
         self.assertIn("從報告移除", main[: main.index("<details")])
         self.assertIsNotNone(fold_titled(main, "換別的兩筆"))
 
@@ -411,7 +410,7 @@ class WearingComparisonTests(Records):
         )
         main = self.main(self.url, unaided=self.unaided.pk, aided=self.aided.pk, action="preview")
         self.assertEqual(solid_buttons(main), [])
-        self.assertIn("這一組已經在聽力報告裡", main)
+        self.assertIn("從報告移除", main)
         self.assertIsNotNone(fold_titled(main, "換別的兩筆"))
 
 

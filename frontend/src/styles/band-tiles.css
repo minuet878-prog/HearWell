@@ -329,7 +329,7 @@
   .result-list,
   .family-entries { margin: 0; }
 
-  :is(.band-grid-2, .result-list) > :is(.result-rows-note, .guest-clear) { grid-column: 1 / -1; }
+  :is(.band-grid-2, .result-list) > .guest-clear { grid-column: 1 / -1; }
 
   /* Home page (NO dark tiles) */
   .band-home-lead .hero-card a:not(.btn) { color: var(--color-primary); }

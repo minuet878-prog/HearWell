@@ -117,7 +117,6 @@ class Result:
 
 
 # The page's words around the questions and the result.
-INTRO = "回答幾題，算算看助聽器補助最多有多少、現在要做什麼。不用登入，回答不會留下來。"
 AMOUNT_LABEL = "預估最高補助"
 # Under every amount (ADR 0017: never that someone will get it).
 AMOUNT_NOTE = "以實際購買金額為上限，是否補助以主管機關核定為準。"

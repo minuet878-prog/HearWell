@@ -1,5 +1,5 @@
-"""Spec #741's 實作中本人補充: the three pages that say something is done (意見回饋已送出, 已取消
-提醒, 保存完成) carry, under the bird's bubble, the green line the result page opens with
+"""Spec #741's 實作中本人補充: the two pages that say something is done (已取消提醒, 保存完成)
+carry, under the bird's bubble, the green line the result page opens with
 (「做完了，已存到我的紀錄。」), the same look."""
 
 import re
@@ -27,10 +27,6 @@ class DoneStripTests(TestCase):
             r'(?s)<div class="bird-dialogue">.*?</h1>\s*</div>\s*</div>\s*'
             + re.escape(strip(words)),
         )
-
-    def test_feedback_sent(self):
-        page = self.client.get(reverse("feedback_sent")).content.decode()
-        self.under_the_bubble(page, "意見回饋已送出。")
 
     def test_reminder_cancelled(self):
         page = self.client.get(reverse("reminder_cancelled")).content.decode()

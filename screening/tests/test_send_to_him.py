@@ -8,15 +8,9 @@ from screening.tests.helpers import consented_user
 
 # The owner's words (#671, family-pages-skeleton.md): the one message every 傳給他 sends, and the
 # lead above it the owner chose for the reluctant page too (2026-11-17, same as page one).
-MESSAGE = (
-    "分享你一個聽力自我篩檢，回答幾個問題大約 3 分鐘，免註冊。"
-    "做完會看到結果和建議，有空可以做做看。"
-)
-HEADING = "先在家做個簡單的篩檢"
-LEAD = (
-    "篩檢是回答幾個生活中聽的問題，大約 3 分鐘、免註冊。"
-    "它不能取代聽力檢查，但可以幫他看看聽力對生活的影響，結果也會建議下一步。"
-)
+MESSAGE = "分享你一個聽力自我篩檢，回答幾個問題大約 3 分鐘，有空可以做做看。"
+HEADING = "先做個簡單的篩檢"
+LEAD = "它不能取代聽力檢查，但可以幫他看看聽力對生活的影響，結果也會建議下一步。"
 ADDRESS = "http://testserver/questionnaire_list?via=send"
 
 
@@ -62,7 +56,7 @@ class ReluctantPageSendTests(TestCase):
         attributes, label = button.groups()
         self.assertIn(" hidden", attributes)
         self.assertIn("btn-primary", attributes)
-        self.assertEqual(text(label), "傳給他做篩檢")
+        self.assertEqual(text(label), "傳給家人做篩檢")
         self.assertIn(f'data-text="{MESSAGE}\n{ADDRESS}"', unescape(attributes))
         self.assertIn("screening/share-button.js", self.content)
 
@@ -118,5 +112,5 @@ class WhereSendToHimIsNotTests(TestCase):
             with self.subTest(address=address):
                 content = self.client.get(address).content.decode()
                 self.assertIsNone(block(content))
-                self.assertNotIn("傳給他做篩檢", content)
+                self.assertNotIn("傳給家人做篩檢", content)
                 self.assertNotIn("via=send", content)

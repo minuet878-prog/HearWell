@@ -86,7 +86,7 @@ class EveryStopNextStepTests(TestCase):
         # #745: an answer card, a button or entry cards, under the stop's title.
         self.make(test_guide_summary.PTA_55, test_guide_summary.PTA_55)
         for stop, title, thing in (
-            ("before-you-go", "去找聽力師之前", "了解須知"),
+            ("before-you-go", "去找助聽器公司之前", "了解須知"),
             ("assessment", "身障鑑定與鑑定醫院", "您有身心障礙證明嗎？"),
             ("form-9", "九號表：申請助聽器補助", "您的九號表完成了嗎？"),
             ("notice", "等待核定公文", "您收到核定公文了嗎？"),
@@ -109,7 +109,7 @@ class EveryStopNextStepTests(TestCase):
         submission = Submission.objects.get(user=self.user)
         self.make(test_guide_summary.PTA_55, test_guide_summary.PTA_55)
         for stop, expected in (
-            ("before-you-go", ("去找聽力師之前", "/guide/before-you-go", "了解須知")),
+            ("before-you-go", ("去找助聽器公司之前", "/guide/before-you-go", "了解須知")),
             ("assessment", ("身障鑑定與鑑定醫院", "/guide/assessment", "找鑑定醫院")),
             ("form-9", ("九號表：申請助聽器補助", "/guide/form-9", "看九號表的流程")),
             (

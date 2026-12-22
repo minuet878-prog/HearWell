@@ -1,11 +1,10 @@
 {% extends "screening/layout.html" %}
-{% load custom_filters %}
 
 {% block title %}找不到這一頁｜聽伴{% endblock %}
 
 {% block body %}
 {# #471 (mockup #470 group 8): Django's default 404 view renders this; the same layout as a lapsed share link. #}
-{% include "screening/bird_dialogue.html" with lead="not_found"|page_lead title="找不到這一頁" %}
+{% include "screening/bird_dialogue.html" with title="找不到這一頁" %}
 <p>很抱歉，查詢的網址可能已經移除、改名或暫時無法使用，請檢查輸入的網址，或按回上一頁。</p>
 <a class="btn btn-primary btn-lg w-full" href="{% url 'index' %}" data-back-link>回上一頁</a>
 {% endblock %}

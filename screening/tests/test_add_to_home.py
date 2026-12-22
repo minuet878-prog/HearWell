@@ -18,7 +18,7 @@ DETAILS = re.compile(
 
 IPHONE_STEPS = (
     "用 Safari 打開聽伴網站。",
-    "點畫面下方的「分享」按鈕（一個方框，上面有向上的箭頭）。如果沒看到，先點「⋯」再點「分享」。",
+    "點畫面下方的「分享」按鈕。如果沒看到，先點「⋯」再點「分享」。",
     "往下滑，點「加入主畫面」。",
     "點右上角的「加入」。",
 )
@@ -55,7 +55,9 @@ class AddToHomeTests(TestCase):
     def test_iphone_block_holds_only_the_iphone_steps_with_the_fallback(self):
         self.assertEqual(list(self.blocks), ["我用 iPhone", "我用 Android"])
         _, body = self.blocks["我用 iPhone"]
-        steps = STEP.findall(body)
+        # The share button is drawn, its name for a screen reader what the words said.
+        self.assertEqual(body.count('role="img" aria-label="一個方框，上面有向上的箭頭"'), 1)
+        steps = [re.sub(r"<svg.*?</svg>", "", step) for step in STEP.findall(body)]
         self.assertEqual(steps, list(IPHONE_STEPS))
         self.assertIn("如果沒看到，先點「⋯」再點「分享」。", body)
         for step in ANDROID_STEPS:
@@ -122,12 +124,9 @@ class PhoneBrandsT361Tests(TestCase):
             [["我用 iPhone", "蘋果手機"], ["我用 Android", "三星、小米、OPPO、華碩、Google 等"]],
         )
 
-    def test_says_to_do_it_on_the_phone_after_the_intro(self):
-        reminder = "這些步驟要在手機上做。如果您現在用電腦，請用手機打開聽伴。"
-        intro = "不用每次輸入網址。"
-        self.assertIn(reminder, self.main)
-        self.assertLess(self.main.index(intro), self.main.index(reminder))
-        self.assertLess(self.main.index(reminder), self.main.index("<details"))
+    def test_the_steps_come_right_after_the_title(self):
+        between = self.main[self.main.index("</h1>") : self.main.index("<details")]
+        self.assertNotIn("<p", between)
 
 
 class NewUserHomePromptTests(TestCase):

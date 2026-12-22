@@ -475,7 +475,7 @@ class ViewedChaptersExportTests(TestCase):
         self.assertEqual(
             self.exported()["viewed_chapters"],
             [
-                {"chapter": "去找聽力師之前", "first_viewed_at": "2026-10-19T21:05:00+08:00"},
+                {"chapter": "去找助聽器公司之前", "first_viewed_at": "2026-10-19T21:05:00+08:00"},
                 {
                     "chapter": "助聽器的種類與價格",
                     "first_viewed_at": "2026-10-20T09:30:00+08:00",

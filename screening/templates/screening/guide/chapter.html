@@ -1,5 +1,4 @@
 {% extends "screening/layout.html" %}
-{% load static custom_filters %}
 {% block title %}{{ chapter.title }}｜聽伴{% endblock %}
 {% block main_class %}band-page band-chapter-page{% endblock %}
 {% block extra_head %}
@@ -9,7 +8,7 @@
 {# Every chapter's wording is finalised in #220; change it only after review (ADR 0013). #}
 <p class="mt-4 mb-0"><a class="inline-link" href="{% url 'guide' %}">回到助聽器選配與補助</a></p>
 <article class="guide-chapter wrap-anywhere">
-{% include "screening/bird_dialogue.html" with lead="guide_chapter"|page_lead title=chapter.title %}
+{% include "screening/bird_dialogue.html" with title=chapter.title %}
 {% block chapter %}{% endblock %}
 </article>
 {# #293: the stop's question again, signed in and not yet answered; the route moves on with it. #294: answered, the same place says what was kept and leads back to my guide (#779: its cards, as the route is gone). #777: 修改 opens the question here, answering comes back here; the chapter's own address, as a form sent back with its errors is drawn at the answer's. #}
