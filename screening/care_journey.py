@@ -340,7 +340,8 @@ def care_journey(user, today, done_now=None):
     def not_needed(number):
         return not_needed_now and number in FITTING_STEPS
 
-    first = WEARING_FROM if route.wearing else 1
+    # By 我的進度, as the route's own stop: applying for the next pair starts over from step 1.
+    first = WEARING_FROM if route.progress == Progress.WEARING else 1
     current = next(
         (n for n in range(first, LAST_STEP) if not done[n] and not not_needed(n)), LAST_STEP
     )

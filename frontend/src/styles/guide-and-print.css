@@ -399,7 +399,7 @@
   .icon-rows .guide-card-art { flex: none; }
   .icon-rows > li > :last-child { flex: 1; }
   .icon-rows > li:has(> div) { align-items: flex-start; }
-  .icon-list small { color: var(--color-muted); font-weight: 400; }
+  .icon-list small { color: var(--color-muted); font-size: 1rem; font-weight: 400; }
   :is(.icon-rows, .band-form-box) .icon-list { grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); }
 
   .line-icon {
@@ -474,6 +474,7 @@
   }
 
   @media (hover: hover) and (pointer: fine) {
+    .ratio-step:hover { background-color: var(--color-brand-soft); }
     .chapter-tile:hover {
       transform: translateY(-0.2rem);
       box-shadow: 0 0.625rem 1.5rem rgba(29, 29, 31, 0.1);
@@ -646,7 +647,6 @@
   .ratio-box { display: flex; align-items: center; gap: 0.2rem; }
   .ratio-box .form-control { flex: 1; min-width: 0; }
   .ratio-step { flex: none; width: 44px; height: 44px; border: 1px solid var(--color-primary); border-radius: 50%; background-color: #fff; color: var(--color-primary); font-size: 1.3333rem; font-weight: 700; line-height: 1; touch-action: manipulation; }
-  .ratio-step:hover { background-color: var(--color-brand-soft); }
   .ratio-step:active { background-color: var(--color-primary); color: #fff; }
   .ratio-calculator .is-filled { border-color: var(--color-primary); background-color: var(--color-brand-soft); }
 
@@ -676,8 +676,6 @@
     .ratio-arc { transition: stroke-dashoffset 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
     .ratio-needle { transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
     .ratio-calculator .form-control { transition: background-color 0.2s, border-color 0.2s; }
-    .ratio-step { transition: scale 0.12s; }
-    .ratio-step:active { scale: 0.92; }
   }
 
   /* H2: a part's question title, one sentence in sight, the rest behind a 看更多 row (a line

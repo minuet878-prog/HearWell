@@ -128,6 +128,15 @@ class ProgressAnswerTests(ProgressTestCase):
         self.assertTrue(state.wearing)  # by the questionnaire, yet from the route's first stop
         self.assertEqual((state.progress, state.stop), (Progress.CERTIFICATE, "audiogram"))
 
+    def test_a_wearer_applying_again_without_an_audiogram_starts_the_home_page_at_step_1(self):
+        # The cross review, 2026-12-23: step 5's card was 記錄聽力圖 with form 25's button.
+        took_ioi_ha(self.user, DAY)
+        self.client.post(URL, {"step": "certificate"})
+        home = self.client.get("/").content.decode()
+        hero = home[home.index("hero-card") :].split("</section>")[0]
+        self.assertIn("第 1 步，共 7 步", hero)
+        self.assertNotIn("看二十五號表要帶什麼", home)
+
     def test_a_questionnaire_s_wearer_can_say_not_started_or_short_of_the_standard(self):
         # The owner, 2026-12-22: what is chosen here shows, not 已經在戴 from the questionnaire.
         took_ioi_ha(self.user, DAY)
@@ -264,5 +273,5 @@ class StepSevenReminderTests(ProgressTestCase):
         self.assertIn(">到帳號設定補上 email</a>", self.home())
         self.email(False)
         home = self.home()
-        self.assertIn(">到帳號設定重寄確認信</a>", home)
+        self.assertRegex(home, r'<a [^>]*href="/account"[^>]*>到帳號設定重寄確認信</a>')
         self.assertNotIn(self.BUTTON, home)

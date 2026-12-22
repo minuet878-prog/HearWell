@@ -176,8 +176,8 @@
      audiogram result, and my guide's chapter tiles; the entry card's circle grows too. */
   @media (prefers-reduced-motion: no-preference) {
     .link-card:active, .btn:not(.btn-link, :disabled):active,
-    :is(a.journey-tile, .entry-card, .journey-audiogram, .chapter-tile):active { scale: 0.97; }
-    :is(.link-card, .entry-card) :is(.action-card-icon, .questionnaire-icon), .journey-audiogram {
+    :is(a.journey-tile, .entry-card, .journey-audiogram, .chapter-tile, .ratio-step):active { scale: 0.97; }
+    :is(.link-card, .entry-card) :is(.action-card-icon, .questionnaire-icon), .journey-audiogram, .ratio-step {
       transition: scale 0.1s;
     }
     :is(.link-card, .entry-card):active :is(.action-card-icon, .questionnaire-icon) { scale: 1.1; }

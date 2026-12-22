@@ -3,12 +3,15 @@ Walking it in a real browser is in e2e.main_flow.SubsidyEstimateTest."""
 
 import inspect
 import re
+from datetime import date
 from itertools import pairwise
 
 from django.test import Client, SimpleTestCase, TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from screening import subsidy_estimate as rules
+from screening.care_journey import care_journey
 from screening.models import AidAndSubsidy, Certificate, Consent, GuideChapterView, User
 from screening.subsidy_estimate import Question, Result, estimate
 from screening.tests import test_family_zone, test_guide_summary, test_pages
@@ -697,6 +700,10 @@ class SubsidyEstimateSignedInTests(TestCase):
             list(Consent.objects.filter(user=self.user).values()),
         )
 
+    def _checklist(self):
+        """The home page's step 5 list."""
+        return care_journey(self.user, timezone.localdate()).steps[4].checklist
+
     def _walk(self, **answers):
         """Each answer sent one at a time to the result."""
         given = {}
@@ -746,6 +753,32 @@ class SubsidyEstimateSignedInTests(TestCase):
         self._walk(certificate=rules.HAS, progress=rules.HAS_FORM)
         aid = AidAndSubsidy.for_user(self.user)
         self.assertEqual((aid.form_9_done, aid.notice_received), (True, True))
+
+    def test_form_9_not_made_yet_answered_later_leaves_it_ticked(self):
+        # guide-completion-spec acceptance 12, on my guide and the home page's step 5.
+        AidAndSubsidy.objects.filter(user=self.user).update(form_9_done=True)
+        self._walk(certificate=rules.HAS, progress=rules.NO_FORM)
+        self.assertIs(AidAndSubsidy.for_user(self.user).form_9_done, True)
+        done = {item.text for item in self._checklist() if item.done}
+        self.assertLessEqual({"身障證明", "九號表"}, done)
+
+    def test_a_certificate_answered_brings_form_9_to_the_guide_and_step_5(self):
+        # guide-completion-spec acceptance 10.
+        AidAndSubsidy.objects.filter(user=self.user).delete()
+        self.assertNotIn("九號表", [item.text for item in self._checklist()])
+        self._walk(certificate=rules.HAS, progress=rules.NO_FORM)
+        done = {item.text: item.done for item in self._checklist()}
+        self.assertEqual((done["身障證明"], done["九號表"]), (True, False))
+        self.assertContains(self.client.get(reverse("guide")), 'data-card="form-9"')
+
+    def test_someone_wearing_hearing_aids_is_never_below_the_standard(self):
+        AidAndSubsidy.objects.filter(user=self.user).update(
+            certificate="", form_9_done=None, fitted_on=date(2026, 5, 1), subsidy="other"
+        )
+        test_guide_summary.GuideSummaryTests.make(self, (45,) * 4, (45,) * 4)
+        answers = {"certificate": rules.NONE, "elder": "no"}
+        self.client.post(reverse("guide_subsidy"), {"shown": "elder", **answers})
+        self.assertEqual(AidAndSubsidy.for_user(self.user).certificate, Certificate.NO_SUBSIDY)
 
     def test_someone_else_s_estimate_keeps_nothing(self):
         # The owner, 2026-12-22: 幫別人試算 leaves the user's own 我的進度 as it was.

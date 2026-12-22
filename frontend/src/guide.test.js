@@ -80,6 +80,8 @@ describe("setUpGuideSplit", () => {
     expect(document.querySelector(".guide-card-controls").hasAttribute("data-guide-split")).toBe(true);
     expect(cards.map((c) => c.hidden)).toEqual([true, false, true]);
     expect(buttons[0].hasAttribute("data-done")).toBe(true);
+    expect(buttons[0].querySelector(".guide-split-num").textContent).toBe("✓");
+    expect(buttons.map((b) => b.querySelector(".visually-hidden").textContent)).toEqual([" 已完成", " 還沒做", " 還沒做"]);
     expect(buttons[1].getAttribute("aria-current")).toBe("step");
   });
 
