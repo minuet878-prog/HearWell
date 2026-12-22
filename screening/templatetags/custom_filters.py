@@ -55,6 +55,6 @@ def asks_about_guest_results(url_name):
 
 
 @register.filter(name="page_lead")
-def page_lead_filter(key, name=""):
-    # bird_dialogue.html's lead (ADR 0076): "login"|page_lead, or with the account's name.
-    return page_lead(key, name)
+def page_lead_filter(key):
+    # bird_dialogue.html's lead (ADR 0076): "result"|page_lead.
+    return page_lead(key)

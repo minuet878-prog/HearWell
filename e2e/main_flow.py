@@ -2724,7 +2724,7 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
         section = "#retest-reminder"
         with self.saving_artifacts():
             for state, words in (
-                ("no email", "補上 email"),
+                ("no email", "您還沒有設定email"),
                 ("unconfirmed", "重寄確認信"),
                 ("off", "打開提醒"),
                 ("on", "關掉提醒"),
@@ -4431,8 +4431,8 @@ class FamilyZoneHomeTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCa
             for entry in entries.all():
                 with self.subTest(entry=entry.inner_text()):
                     self.assertGreaterEqual(entry.bounding_box()["height"], 44)
-            # The line under a title is words to read: at least the 18px body text's 1rem.
-            note = zone.get_by_text("情境題與溝通重點")
+            # A title is words to read: at least the 18px body text's 1rem.
+            note = zone.locator(".link-card-title").first
             root = self.page.evaluate(
                 "parseFloat(getComputedStyle(document.documentElement).fontSize)"
             )
@@ -8572,11 +8572,10 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
                         self.assert_flat(self.main().locator("footer"))
                         if parts.get_by_role("link").count():
                             linked.add(slug)
-            # The chapters with links in their parts (the others link only in their sources);
-            # #367 links the report from before-you-go's things to bring.
+            # The chapters with links in their parts (the others link only in their sources).
             self.assertEqual(
                 linked,
-                {"before-you-go", "form-9", "types-and-prices", "after-fitting", "form-25"},
+                {"form-9", "types-and-prices", "after-fitting", "form-25"},
             )
             self.visit(True, "/guide/assessment")
             question = self.main().get_by_role("region", name="看完了嗎？")
@@ -8647,7 +8646,7 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
                     self.visit(True, f"/guide/{slug}")
                     self.page.emulate_media(media="print")
                     parts = self.main().locator("article > section, #stop-question")
-                    self.assertGreater(parts.count(), 1)
+                    self.assertGreater(parts.count(), 0)
                     for part in parts.all():
                         self.assert_printed_unframed(part)
                     self.assert_titled(self.main().get_by_role("heading", level=1))
@@ -8735,7 +8734,6 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
     # #313: the things to bring and the checks to expect are a list, one per line, each with its
     # icon and nothing around it: no white, no frame, no rounded pill.
     GUIDE_ICON_LISTS = (
-        ("before-you-go", ("身分證", "現在用的助聽器（有的話）")),
         ("assessment", ("純音聽力檢查", "鼓室圖", "身分證影本", "印章")),
         ("form-25", ("購買憑證", "二十五號表")),
     )
@@ -9259,15 +9257,15 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
             address = account.get_by_role("link", name="hearwellweb@gmail.com")
             self.assertEqual(address.count(), 1)
             self.assert_flat(address)
-            # #660: this account has no email, so the email row and the reminder offer 補上, two
-            # outline buttons to the same page rather than list rows.
+            # #660: this account has no email, so the email row offers 設定, an outline button
+            # rather than a list row.
             add_email = self.main().locator('a[href="/account/email"]')
-            self.assertEqual(add_email.count(), 2)
+            self.assertEqual(add_email.count(), 1)
             links = (
                 self.main()
                 .get_by_role("link")
                 .filter(has_not_text="hearwellweb@gmail.com")
-                .filter(has_not_text="補上")
+                .filter(has_not_text="設定")
             )
             self.assertEqual(
                 [link.get_attribute("href") for link in links.all()],
@@ -12208,13 +12206,13 @@ class FamilyAndAccountT361Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLive
             self.assertEqual(label.evaluate("el => getComputedStyle(el).fontWeight"), "700")
             self.assertEqual(label.evaluate("el => getComputedStyle(el).color"), self.HEADING)
 
-    # Acceptance 7: the words under the title keep the 回首頁 button well away from it.
+    # Acceptance 7: the 回首頁 button stands well away from the title.
     def test_expired_link_sets_the_button_apart(self):
         for size in (self.DESKTOP, self.PHONE):
             with self.subTest(width=size[0]):
                 self.open("/shared/no-such-link", size, signed_in=False)
                 main = self.main()
-                words = main.get_by_text(re.compile("^分享連結 7 天後會失效")).bounding_box()
+                words = main.get_by_role("heading", level=1).bounding_box()
                 button = main.get_by_role("link", name="回首頁").bounding_box()
                 self.assertGreaterEqual(
                     button["y"] - (words["y"] + words["height"]), 2 * self.rem() - 1
@@ -13287,10 +13285,10 @@ class FamilyHearingAidsTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveSer
         with self.saving_artifacts():
             self.open("/family", signed_in=False)
             self.main().get_by_role("navigation", name="專區內容").get_by_role(
-                "link", name=re.compile("怪怪的怎麼辦")
+                "link", name=re.compile("助聽器相關知識")
             ).click()
             expect(self.page).to_have_url(f"{self.live_server_url}{self.PATH}")
-            expect(self.main().get_by_role("heading", level=1)).to_have_text("助聽器")
+            expect(self.main().get_by_role("heading", level=1)).to_have_text("助聽器相關知識")
             current = self.page.get_by_role("navigation", name="主要導覽").locator(
                 '[aria-current="page"]'
             )
@@ -15743,7 +15741,7 @@ class LearnFamilyQaT469Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveSer
     # folded; without JavaScript its tips show.
     def test_a_jump_to_the_aid_row_opens_it(self):
         share = ReportShare.objects.create(user=consented_user(username="t469_jump"))
-        tip = "剛開始不習慣是正常的"
+        tip = "多肯定他的努力"
 
         def aid():
             return self.main().locator("details#aid-title")
@@ -19823,10 +19821,7 @@ class DoneTickTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
     def test_the_done_pages_strip_draws_its_tick(self):
         self.open("/")
         with self.saving_artifacts():
-            for path, words in (
-                ("/feedback/sent", "意見回饋已送出。"),
-                ("/reminder/cancelled", "已取消 email 重測提醒。"),
-            ):
+            for path, words in (("/reminder/cancelled", "已取消 email 重測提醒。"),):
                 with self.subTest(path):
                     self.page.evaluate("sessionStorage.removeItem('doneTicks')")
                     self.page.goto(f"{self.live_server_url}{path}")

@@ -20,7 +20,7 @@
     {% if sign_in_methods %}<li>登入方式（{% for method in sign_in_methods %}{{ method.get_provider_display }}{% if not forloop.last %}、{% endif %}{% endfor %}）</li>{% endif %}
 </ul>
 {# #471 (mockup #470): in a 提示框 (P3), apart from the list above. #}
-<p class="tip-box text-center">想留一份紀錄的話，<span class="whitespace-nowrap">請先<a class="inline-link" href="{% url 'download_my_data' %}" download>下載我的資料</a>。</span></p>
+<p class="tip-box text-center">想留一份紀錄的話，<span class="inline-block">請先<a class="inline-link" href="{% url 'download_my_data' %}" download>下載我的資料</a>。</span></p>
 {% if confirm_error %}<div class="error-box" role="alert">{{ confirm_error }}</div>{% endif %}
 {% if not form and not confirmed %}
 {# Spec #505 acceptance 30 (the #507 mockup W17), #506 acceptance 20 (the #539 mockup 6): no password field; the red button comes after 確認本人. #}

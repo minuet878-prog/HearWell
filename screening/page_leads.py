@@ -3,7 +3,6 @@
 The one place for every page's lead. Keyed by the page's URL name; a page with more than one
 state (a link that no longer works, a form already sent) has a key of its own for each. The owner
 reviewed every line on 2026-11-21; a new or changed lead goes to the owner before it goes live.
-A lead with {name} takes the account's name.
 """
 
 LEADS = {
@@ -20,8 +19,6 @@ LEADS = {
     "audiogram_import": "用 iPhone 做過聽力測試嗎？",
     "audiogram_import_preview": "存起來之前，先看一眼。",
     "audiogram_speech_banana": "看看哪些說話的聲音聽得到。",
-    # 了解
-    # #775: a draft until the owner has reviewed it.
     # 帳號
     "add_email": "留個 email，忘記密碼時才找得回帳號。",
     "email_confirm": "還差一步。",
@@ -40,6 +37,6 @@ LEADS = {
 }
 
 
-def page_lead(key, name=""):
+def page_lead(key):
     """The lead for this key; a missing key fails loudly rather than show an empty bubble."""
-    return LEADS[key].format(name=name)
+    return LEADS[key]
