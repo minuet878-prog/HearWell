@@ -307,7 +307,7 @@ class FamilyQuestionPage:
     tip: str
     # True: the 提示框 comes before the parts (the signs page's 有下面的情況 speaks of them).
     tip_first: bool
-    # (heading, items) pairs.
+    # (heading, items, icon) each; the icon one of family/part_icon.html's.
     parts: tuple
     sources: tuple
     checked_on: date
@@ -341,6 +341,7 @@ SIGNS_PAGE = FamilyQuestionPage(
                 "電視機的聲音需要開得很大聲才聽得清楚，有時甚至影響到家人",
                 "在沒有字幕的狀況下容易無法理解電視內容",
             ),
+            "tv",
         ),
         (
             "講電話",
@@ -348,6 +349,7 @@ SIGNS_PAGE = FamilyQuestionPage(
                 "講電話都要開很大聲或是擴音",
                 "手機的聲音經過數位處理，有聽損的人更不容易聽清楚",
             ),
+            "phone",
         ),
         (
             "吃飯聊天與聚會",
@@ -355,6 +357,7 @@ SIGNS_PAGE = FamilyQuestionPage(
                 "聊天時常常發呆、加入不了對話（因為聽不清楚話題）",
                 "吃飯聚會是一個充滿噪音的場合，有聽損的長輩容易被噪音影響",
             ),
+            "meal",
         ),
         (
             "在家裡",
@@ -365,6 +368,7 @@ SIGNS_PAGE = FamilyQuestionPage(
                 "（這類高音的聲音通常最先聽不到）",
                 "家人說話時，要看著對方的臉才比較聽得懂（無意中在看嘴型幫忙）",
             ),
+            "home",
         ),
     ),
     sources=FAMILY_QUESTION_SOURCES,
@@ -385,6 +389,7 @@ LOUD_TV_PAGE = FamilyQuestionPage(
                 "電視節目常有背景音樂和音效，蓋過說話的聲音，聽損的人更難分辨。",
                 "聽力是慢慢變差的，自己不容易察覺，會覺得是電視的聲音太小。",
             ),
+            "sound",
         ),
         (
             "在家可以先試試",
@@ -392,6 +397,7 @@ LOUD_TV_PAGE = FamilyQuestionPage(
                 "開字幕：大部分電視和網路影音都可以開中文字幕，邊看邊讀比較不吃力。",
                 "坐近一點、面向電視，並把冷氣、電扇、抽油煙機等其他聲音關小。",
             ),
+            "home",
         ),
     ),
     sources=FAMILY_QUESTION_SOURCES,
@@ -413,6 +419,7 @@ HUH_PAGE = FamilyQuestionPage(
                 "電視、炒菜、好幾個人同時說話，聲音混在一起，聽損的人很難挑出要聽的那一句。",
                 "從背後、隔一個房間或戴口罩說話，少了嘴型和表情幫忙，就更容易聽錯。",
             ),
+            "ear",
         ),
     ),
     sources=FAMILY_QUESTION_SOURCES,

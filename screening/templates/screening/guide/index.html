@@ -5,14 +5,15 @@
 {% block extra_head %}
 <script type="module" src="{% static 'screening/frontend/guide.js' %}"></script>
 {% endblock %}
+{# Signed out, the page has a 登入 of its own under the bird: one is enough (the owner, 2026-12-22). #}
+{% block header_login %}{% endblock %}
 {% block body %}
 {# Wording finalised in #220; change it only after review (ADR 0013). #}
 <section class="band-tile band-tile-first band-tile-center">
 <div class="band-tile-in">
 {% if audiogram %}
-{# #780 (spec #774, the owner's pick of 2026-11-24): with an audiogram the bird sums it up in two 結論標籤 under it, pale blue for something to do, pale grey for how things are; not links. What they sum up is in the fold under the 章節磚. #}
-{% capture said %}<p class="bird-said">依您 {{ audiogram.tested_on|date:"Y/m/d" }} 的聽力圖，整理出兩個重點。</p>{% endcapture %}
-{% include "screening/bird_dialogue.html" with title="助聽器選配與補助" after=said %}
+{# #780 (spec #774, the owner's pick of 2026-11-24): with an audiogram, two 結論標籤 under the bird, pale blue for something to do, pale grey for how things are; not links. What they sum up is in the fold under the 章節磚. #}
+{% include "screening/bird_dialogue.html" with title="助聽器選配與補助" %}
 <ul class="guide-tags" role="list">
     {% for words, suggests in tags %}<li class="guide-tag{% if suggests %} is-suggestion{% endif %}">{{ words }}</li>{% endfor %}
 </ul>
@@ -20,7 +21,7 @@
 {% include "screening/bird_dialogue.html" with title="助聽器選配與補助" %}
 {% endif %}
 {% if not user.is_authenticated %}
-<p>登入後，這裡會依您的問卷和聽力圖，整理出要不要找聽力師評估，以及有沒有達到身障鑑定門檻。下面的章節不用登入也能看。</p>
+<p>登入以解鎖功能</p>
 <p><a class="btn btn-primary btn-lg" href="{% url 'login' %}?next={{ request.path|urlencode }}" rel="nofollow">登入</a></p>
 {% else %}
 {% if not audiogram %}<p>依您在聽伴最新的紀錄，整理出現在的狀況，和接下來可以看的章節。</p>{% endif %}
@@ -33,7 +34,7 @@
 {% endif %}
 </div>
 </section>
-{# #779 (spec #774, ADR 0083, the owner's 版 1 of the guided cards mockup): the five 引導卡 in a row that scrolls sideways and snaps to each card, without JavaScript; each a short title, one line and one button, 已完成 stamped by the 選配路線 stops behind it. They slide up once when in view (ADR 0077), not under reduced motion; nothing turns by itself. #}
+{# #779 (spec #774, ADR 0083, the owner's 版 1 of the guided cards mockup): the five 引導卡 in a row that scrolls sideways and snaps to each card, without JavaScript; each a short title and one button, 已完成 stamped by the 選配路線 stops behind it. They slide up once when in view (ADR 0077), not under reduced motion; nothing turns by itself. #}
 <section class="band-tile band-tile-white" data-jump-box aria-labelledby="contents-title">
 <div class="band-tile-in band-tile-wide">
     <h2 id="contents-title" class="h4 band-section-title">選配與補助，一步一步看</h2>
@@ -51,7 +52,6 @@
             </div>
             <span class="guide-card-art">{% include "screening/guide/card_icon.html" with icon=card.icon %}</span>
             <h3 id="card-{{ card.slug }}-title" class="guide-card-title">{{ card.title }}</h3>
-            <p class="guide-card-point">{{ card.point }}</p>
             <a class="btn btn-hero btn-lg guide-card-button" href="{{ card.button.1 }}">{{ card.button.0 }}</a>
         </li>
         {% endfor %}

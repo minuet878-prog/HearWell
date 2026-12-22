@@ -136,7 +136,7 @@
                 </div>
             </div>
             {% else %}
-            <a class="btn btn-outline-primary site-login" href="{% url 'login' %}">登入</a>
+            {% block header_login %}<a class="btn btn-outline-primary site-login" href="{% url 'login' %}">登入</a>{% endblock %}
             {% endif %}
             {% endblock %}
         </div>

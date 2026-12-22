@@ -3717,7 +3717,7 @@ class HearingAidGuideTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestC
                 expect(card).to_be_visible()
                 card.locator(".guide-card-button").scroll_into_view_if_needed()
                 with self.subTest(card=index + 1):
-                    for part in (".guide-card-title", ".guide-card-point", ".guide-card-button"):
+                    for part in (".guide-card-title", ".guide-card-button"):
                         box = card.locator(part).bounding_box()
                         self.assertGreaterEqual(box["x"], 0, part)
                         self.assertLessEqual(box["x"] + box["width"], 320, part)
@@ -8679,7 +8679,7 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
     def test_guide_note_and_buttons_stay_on_white_and_the_audiogram_part_is_titled(self):
         with self.saving_artifacts():
             self.visit(False, "/guide")
-            self.assert_on_white(self.main().get_by_text("登入後，這裡會依您的問卷"))
+            self.assert_on_white(self.main().get_by_text("登入以解鎖功能"))
             self.assert_on_white(self.main().get_by_role("link", name="登入", exact=True))
             self.visit(True, "/guide")
             self.assert_on_white(self.main().get_by_text("依您在聽伴最新的紀錄"))

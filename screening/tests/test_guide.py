@@ -11,20 +11,16 @@ from screening.views.guide import GUIDE_CHAPTERS
 
 # Wording finalised in #220 (draft comment and its follow-up).
 TITLE = "助聽器選配與補助"
-LOGIN_NOTE = (
-    "登入後，這裡會依您的問卷和聽力圖，整理出要不要找聽力師評估，"
-    "以及有沒有達到身障鑑定門檻。下面的章節不用登入也能看。"
-)
+LOGIN_NOTE = "登入以解鎖功能"
 CONTENTS_TITLE = "選配與補助，一步一步看"
 BACK = "回到助聽器選配與補助"
 # Shortened in the guide chapters tidy-up (2026-10-23, the owner's request): things to bring
-# as chips, the questions grouped under three labels. #467 (H2): the parts titled as questions,
-# the first question in sight before its group.
+# as chips, the questions grouped under three labels. #467 (H2): the parts titled as questions.
 BEFORE_YOU_GO = (
     "第一次去評估選配助聽器，先準備好下面這些，可以少跑一趟。",
     "可以問聽力師什麼？",
-    "我適合哪一種助聽器？為什麼？",
     "適不適合我",
+    "我適合哪一種助聽器？為什麼？",
     "可以先試戴嗎？試戴多久？要收費嗎？",
     "價格與保固",
     "價格包含哪些服務？之後回來調整要另外收費嗎？",
@@ -150,6 +146,8 @@ class GuideContentsTests(TestCase):
         content = response.content.decode()
         self.assertIn(f'<h1 class="bird-title">{TITLE}</h1>', content)
         self.assertIn(LOGIN_NOTE, content)
+        # One 登入, the page's own: none in the header (the owner, 2026-12-22).
+        self.assertNotIn("site-login", content)
         self.assertIn(CONTENTS_TITLE, content)
         # #779: the 引導卡 and 章節磚 in place of the route: test_guide_cards.
 

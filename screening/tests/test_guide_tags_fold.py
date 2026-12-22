@@ -14,7 +14,6 @@ from screening.tests.helpers import consented_user
 PTA_55 = test_guide_summary.PTA_55
 PTA_60 = test_guide_summary.PTA_60
 # The owner's picks of 2026-11-24 (#774 實作中本人補充).
-SAID = "依您 2026/10/01 的聽力圖，整理出兩個重點。"
 FOLD_TITLE = "看聽力圖數值與計算公式"
 TAG = re.compile(r'<li class="guide-tag( is-suggestion)?">(.*?)</li>')
 
@@ -45,12 +44,10 @@ class ConclusionTagsTests(TestCase):
     def page(self):
         return self.client.get(reverse("guide")).content.decode()
 
-    def test_the_bird_says_two_points_from_the_audiogram_and_two_tags_follow_it(self):
+    def test_two_tags_follow_the_bird(self):
         """#774 acceptance 8: under the bird, the two tags, then the cards."""
         self.make(PTA_55, PTA_55)
         content = self.page()
-        bubble = re.search(r'<div class="bird-bubble">(.*?)</div>', content, re.S).group(1)
-        self.assertRegex(bubble, rf"<p[^>]*>{SAID}</p>")
         self.assertEqual(tags(content), [("建議找聽力師評估", True), ("估算達到鑑定門檻", True)])
         self.assertLess(content.index("bird-bubble"), content.index('class="guide-tags"'))
         self.assertLess(content.index('class="guide-tags"'), content.index('class="guide-card'))
@@ -125,7 +122,6 @@ class ConclusionTagsTests(TestCase):
         newer = self.make((30,) * 4, (30,) * 4, tested_on=date(2026, 10, 1))
         Audiogram.objects.filter(pk=newer.pk).update(source=AudiogramSource.SELF_TEST)
         content = self.page()
-        self.assertIn(SAID, content)
         self.assertEqual(tags(content)[1], ("估算達到鑑定門檻", True))
 
     def test_without_an_audiogram_there_are_no_tags_and_no_fold(self):
@@ -143,7 +139,6 @@ class ConclusionTagsTests(TestCase):
                 self.assertNotIn('class="guide-tags"', content)
                 self.assertIsNone(test_guide.numbers_fold(content))
                 self.assertNotIn(FOLD_TITLE, content)
-                self.assertNotIn("整理出兩個重點", content)
 
 
 class AudiogramNumbersFoldTests(TestCase):

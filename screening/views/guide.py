@@ -183,11 +183,10 @@ def guide(request):
 
 @dataclass(frozen=True)
 class GuideCard:
-    """An 引導卡 (GLOSSARY, ADR 0083): a short title, one line, one button and an icon."""
+    """An 引導卡 (GLOSSARY, ADR 0083): a short title, one button and an icon."""
 
     slug: str
     title: str
-    point: str
     button: tuple[str, str]  # (wording, url)
     icon: str  # one of guide/card_icon.html's
     done: bool = False
@@ -211,7 +210,6 @@ def _guide_cards(state):
         GuideCard(
             AUDIOGRAM,
             "記錄聽力圖",
-            "把醫院給的聽力圖記下來，這裡就能幫您整理下一步。",
             audiogram,
             "audiogram",
             AUDIOGRAM in done,
@@ -219,7 +217,6 @@ def _guide_cards(state):
         GuideCard(
             "subsidy",
             "申請助聽器補助",
-            "有身障證明可以申請補助；一定要先拿到核定公文再買。",
             ("算算看可以補助多少", reverse("guide_subsidy")),
             "document",
             # The notice's stop, never done after 沒有: the 補助站 stay folded (ADR 0063).
@@ -228,7 +225,6 @@ def _guide_cards(state):
         GuideCard(
             "before-you-go",
             "去找助聽器公司之前",
-            "第一次去評估前，先看要帶什麼、可以問聽力師什麼。",
             ("看要準備什麼", chapter["before-you-go"]),
             "ear",
             "before-you-go" in done,
@@ -236,7 +232,6 @@ def _guide_cards(state):
         GuideCard(
             TYPES_AND_PRICES,
             "助聽器的種類與價格",
-            "看助聽器有哪些外型、補助分幾級，和去哪裡買。",
             ("看種類與價格", chapter[TYPES_AND_PRICES]),
             "aid",
             TYPES_AND_PRICES in done,
@@ -244,7 +239,6 @@ def _guide_cards(state):
         GuideCard(
             "after-fitting",
             "配戴與核銷",
-            "剛戴要慢慢適應；用身障補助的，之後還要做二十五號表、核銷補助。",
             ("看配戴之後", chapter["after-fitting"]),
             "calendar",
             "after-fitting" in done and form_25_passed,
