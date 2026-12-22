@@ -1,5 +1,5 @@
 {% extends "screening/layout.html" %}
-{% load static custom_filters %}
+{% load static %}
 
 {% block title %}登入｜聽伴{% endblock %}
 
@@ -15,7 +15,7 @@
 <div class="band-tile band-tile-first">
 <div class="band-tile-in">
 <div class="narrow-form">
-    {% include "screening/bird_dialogue.html" with lead="login"|page_lead title="登入" %}
+    {% include "screening/bird_dialogue.html" with title="登入" %}
     <div class="auth-form">
         {% if next %}
         <p class="text-black">請先登入，沒有帳號請按註冊。登入後會帶您回到剛剛的頁面。</p>

@@ -65,6 +65,12 @@ class Option:
     # Steps in titled groups, in place of steps (#502).
     step_groups: tuple = ()
 
+    @property
+    def avoid_parts(self):
+        """Each thing that tends to backfire, as (what is said, why it backfires)."""
+        parts = (words.partition("」") for words in self.avoid_saying)
+        return [(said + mark, why) for said, mark, why in parts]
+
 
 @dataclass(frozen=True)
 class PickExplain:
@@ -79,10 +85,10 @@ class PickExplain:
 COMMUNICATION_SCENARIOS = (
     PickExplain(
         code="dinner-question",
-        prompt="吃飯時，您問他一句話，他沒有回應。",
+        prompt="吃飯時，您問他一句話但他沒有回應。",
         options=(
             Option(
-                label="再說一次，大聲一點",
+                label="大聲一點再說一次",
                 explanation=(
                     "您是想讓他聽到。不過大喊會讓聲音變形，反而更難聽懂，也容易聽起來像在生氣。"
                     "可以試試說清楚、稍微放慢，不用加大音量。"
@@ -96,7 +102,7 @@ COMMUNICATION_SCENARIOS = (
                 ),
             ),
             Option(
-                label="算了，等一下再說",
+                label="馬上放棄，或是回一句「算了，不想說了」",
                 explanation=(
                     "吃飯時不急著說也沒關係。不過常常說「算了」，會讓他覺得被排除在對話外。"
                     "可以試試等他看向您，再問一次。"
@@ -106,20 +112,20 @@ COMMUNICATION_SCENARIOS = (
     ),
     PickExplain(
         code="tv-on",
-        prompt="他在看電視，聲音開得很大，您想跟他說話。",
+        prompt="他在看電視時聲音開得很大，這時您想跟他說話。",
         options=(
             Option(
-                label="提高音量，蓋過電視",
+                label="提高音量蓋過電視",
                 explanation=(
                     "背景聲音大的時候，大喊也不容易聽清楚，還可能聽起來像在生氣。"
                     "可以試試先把電視關小聲再說。"
                 ),
             ),
             Option(
-                label="先把電視關小聲，再跟他說",
+                label="先把電視關小聲再跟他說",
                 explanation=(
                     "這樣有幫助，因為背景噪音少了，比較容易聽清楚。"
-                    "可以先跟他說一聲，再把電視關小聲，等他看您再開口。"
+                    "可以先跟他說一聲再把電視關小聲，等他看您再開口。"
                 ),
             ),
             Option(
@@ -133,26 +139,26 @@ COMMUNICATION_SCENARIOS = (
     ),
     PickExplain(
         code="other-room",
-        prompt="您在廚房，想請在客廳的他來吃飯。",
+        prompt="您在廚房想請在客廳的他來吃飯。",
         options=(
             Option(
                 label="從廚房大聲叫他",
                 explanation=(
-                    "隔著房間，他看不到您的臉，聲音也不容易聽清楚。"
+                    "隔著房間時，他看不到您的臉，聲音也不容易聽清楚。"
                     "可以試試走到他看得到您的地方再說。"
                 ),
             ),
             Option(
-                label="走到他面前，叫他的名字再說",
+                label="走到他面前叫他的名字再說",
                 explanation=(
-                    "這樣有幫助，因為他看得到您的臉，表情和嘴型能幫助理解。"
-                    "站在光線照得到您臉的地方會更清楚。"
+                    "有幫助，因為他看得到您的臉，表情和嘴型能幫助理解。"
+                    "試著站在光線照得到您臉的地方會更清楚。"
                 ),
             ),
             Option(
-                label="走到他背後，直接開口說",
+                label="走到他背後直接開口說",
                 explanation=(
-                    "您已經走近了。不過從背後說話，他可能不知道您在跟他說，也看不到您的嘴型。"
+                    "您已經走近了。不過從背後說話時，他可能不知道您在跟他說話，也看不到您的嘴型。"
                     "可以試試輕拍他的肩膀，等他看您再說。"
                 ),
             ),
@@ -160,7 +166,7 @@ COMMUNICATION_SCENARIOS = (
     ),
     PickExplain(
         code="not-understood",
-        prompt="同一句話您說了兩次，他還是聽不懂。",
+        prompt="同一句話您說了兩次但他還是聽不懂。",
         options=(
             Option(
                 label="一樣的話再說一次",
@@ -169,8 +175,8 @@ COMMUNICATION_SCENARIOS = (
             Option(
                 label="換一種說法",
                 explanation=(
-                    "這樣有幫助，因為換個詞，他多一個機會聽懂。"
-                    "同時讓他看得到您的臉，說清楚、稍微放慢。"
+                    "有幫助，換個詞，他就多個機會能聽懂。"
+                    "同時試著讓他看得到您的臉，並說清楚、放慢語速。"
                 ),
             ),
             Option(
@@ -184,24 +190,22 @@ COMMUNICATION_SCENARIOS = (
     ),
     PickExplain(
         code="doctor-visit",
-        prompt="陪他看診時，醫師講得比較快，您發現他沒聽清楚。",
+        prompt="陪他看診時，醫師講得比較快，這時您發現他沒聽清楚。",
         options=(
             Option(
                 label="直接替他回答醫師",
                 explanation=(
-                    "您是想幫忙。不過替他回答，他就少了參與的機會，也可能更不想說話。"
-                    "可以試試換個說法告訴他，讓他自己回答。"
+                    "您是想幫忙，但替他回答會讓他少了參與的機會，也可能更不想說話。"
+                    "可以試試換個說法告訴他並讓他自己回答。"
                 ),
             ),
             Option(
-                label="請醫師面對他，說慢一點",
-                explanation=("這樣有幫助，因為看得到臉，加上說清楚、稍微放慢，都比較容易理解。"),
+                label="請醫師面對他並降低語速",
+                explanation=("有幫助，因為看得到臉加上說清楚、語速放慢有助於理解。"),
             ),
             Option(
                 label="把看診時間和吃藥方式寫下來，請他確認",
-                explanation=(
-                    "這樣有幫助，因為重要的事寫下來，他可以用看的，也可以確認有沒有弄清楚。"
-                ),
+                explanation=("有幫助，重要的事寫下來，他可以用看的，也可以確認有沒有弄清楚。"),
             ),
         ),
     ),
@@ -229,21 +233,21 @@ RELUCTANT_SITUATIONS = PickExplain(
     prompt="他現在的狀況，最接近哪一種？",
     options=(
         Option(
-            label="他不承認聽不到",
+            label="不承認聽不到",
             explanation="有些人自己沒有察覺聽力變了，會覺得是別人講話太小聲或不清楚。",
             try_saying=(
                 "「這幾次講電話，我發現有些話要講兩次。您自己有這種感覺嗎？」",
                 "「我想一直跟您好好聊天，所以才提這件事。」",
-                "「不急著決定。您想談的時候，再跟我說。」",
+                "「不急著決定。您想談的時候再跟我說。」",
             ),
             avoid_saying=(
                 "「您就是聽不到，還不承認。」他可能覺得被指責，反而不想談。",
                 "「是您聽不到，不是我講話太小聲。」他可能真的沒有察覺，爭對錯不容易談下去。",
             ),
-            next_steps=(("他願意的話，一起做一份問卷（要先註冊或登入）", "questionnaire_list"),),
+            next_steps=(("願意的話，請他一起做一份問卷", "questionnaire_list"),),
         ),
         Option(
-            label="他不想去檢查",
+            label="不想去檢查",
             explanation="有些人會覺得難為情，也需要時間接受別人注意到他的聽力。",
             try_saying=(
                 "「我陪您去。要不要我們一起做一次檢查？」",
@@ -255,12 +259,12 @@ RELUCTANT_SITUATIONS = PickExplain(
                 "「這有什麼好丟臉的，去就對了。」這樣像是在說他的感受不重要。",
             ),
             next_steps=(
-                ("還不想去檢查，可以先一起做問卷（要先註冊或登入）", "questionnaire_list"),
-                ("檢查完了，把聽力圖記下來（要先註冊或登入）", "audiogram_new"),
+                ("還不想去檢查，可以先請他一起做問卷", "questionnaire_list"),
+                ("若檢查完了在這裡記錄聽力圖（要先註冊或登入）", "audiogram_new"),
             ),
         ),
         Option(
-            label="他不想戴助聽器",
+            label="不想戴助聽器",
             explanation=("有些人擔心戴了顯老、跟別人不一樣，也有人是不喜歡戴起來的感覺或聲音。"),
             try_saying=(
                 "「您最想聽清楚什麼？孫子講話，還是講電話？」",
@@ -307,18 +311,15 @@ class FamilyQuestionPage:
     title: str
     intro: str
     tip: str
-    # True: the 提示框 comes before the parts (the signs page's 若有以下狀況 speaks of them).
+    # True: the 提示框 comes before the parts (the signs page's 有下面的情況 speaks of them).
     tip_first: bool
-    # (heading, items) pairs.
+    # (heading, items, icon) each; the icon one of family/part_icon.html's.
     parts: tuple
     sources: tuple
     checked_on: date
     # The 蛤 page only: the heading and lead above its rows to the simulator and to how to talk.
     listen_heading: str = ""
     listen_lead: str = ""
-    # 傳給他's heading, and True for the outline button of a page whose main way on is elsewhere.
-    send_heading: str = ""
-    send_outline: bool = False
 
 
 # One source for all three, opened on 2026-11-17 (its old asha.org address leads there). Each page
@@ -335,10 +336,9 @@ LOUD_TV_CHECKED_ON = date(2026, 11, 17)
 HUH_CHECKED_ON = date(2026, 11, 17)
 
 SIGNS_PAGE = FamilyQuestionPage(
-    title="怎麼知道爸媽的聽力變差了",
-    intro="聽力通常是慢慢變差的，長輩自己常常沒發現，反而是家人先注意到。"
-    "下面是日常生活裡常見的情況，可以對照看看。",
-    tip="若有以下狀況的話，請儘早就醫進行聽力檢查確認",
+    title="怎麼知道家人的聽力變差了",
+    intro="聽力通常是慢慢變差的，自己常常沒發現，反而是周遭的人先注意到。",
+    tip="有下面的情況，請儘早就醫檢查聽力。",
     tip_first=True,
     parts=(
         (
@@ -347,23 +347,26 @@ SIGNS_PAGE = FamilyQuestionPage(
                 "電視機的聲音需要開得很大聲才聽得清楚，有時甚至影響到家人",
                 "在沒有字幕的狀況下容易無法理解電視內容",
             ),
+            "tv",
         ),
         (
             "講電話",
             (
                 "講電話都要開很大聲或是擴音",
-                "由於手機是經過數位轉化的聲音，聽損會讓這樣的聲音更加聽不清楚",
+                "手機的聲音經過數位處理，有聽損的人更不容易聽清楚",
             ),
+            "phone",
         ),
         (
             "吃飯聊天與聚會",
             (
-                "聊天時常會有發呆加入不了的狀況(因為聽不清楚話題)",
+                "聊天時常常發呆、加入不了對話（因為聽不清楚話題）",
                 "吃飯聚會是一個充滿噪音的場合，有聽損的長輩容易被噪音影響",
             ),
+            "meal",
         ),
         (
-            "在家裡（門鈴、電話鈴、叫名字）",
+            "在家裡",
             (
                 "門鈴、電話響了常常沒聽到，要家人提醒才知道",
                 "從另一個房間或從背後叫他，常常沒有反應（看不到說話的人，只能靠耳朵）",
@@ -371,6 +374,7 @@ SIGNS_PAGE = FamilyQuestionPage(
                 "（這類高音的聲音通常最先聽不到）",
                 "家人說話時，要看著對方的臉才比較聽得懂（無意中在看嘴型幫忙）",
             ),
+            "home",
         ),
     ),
     sources=FAMILY_QUESTION_SOURCES,
@@ -378,8 +382,9 @@ SIGNS_PAGE = FamilyQuestionPage(
 )
 
 LOUD_TV_PAGE = FamilyQuestionPage(
-    title="爸媽看電視開很大聲，怎麼辦？",
-    intro="長輩把電視開很大聲，常常不是愛吵，而是開小聲聽不清楚。先了解為什麼，再一起想辦法。",
+    title="家人看電視開很大聲，怎麼辦？",
+    # The owner took its opening line out (2026-12-22): the first part says the same.
+    intro="",
     tip="這些方法只能讓看電視輕鬆一點，不能改善聽力；"
     "如果開了字幕、坐近了還是常聽不清楚，請儘早就醫進行聽力檢查確認。",
     tip_first=False,
@@ -391,6 +396,7 @@ LOUD_TV_PAGE = FamilyQuestionPage(
                 "電視節目常有背景音樂和音效，蓋過說話的聲音，聽損的人更難分辨。",
                 "聽力是慢慢變差的，自己不容易察覺，會覺得是電視的聲音太小。",
             ),
+            "sound",
         ),
         (
             "在家可以先試試",
@@ -398,6 +404,7 @@ LOUD_TV_PAGE = FamilyQuestionPage(
                 "開字幕：大部分電視和網路影音都可以開中文字幕，邊看邊讀比較不吃力。",
                 "坐近一點、面向電視，並把冷氣、電扇、抽油煙機等其他聲音關小。",
             ),
+            "home",
         ),
     ),
     sources=FAMILY_QUESTION_SOURCES,
@@ -405,48 +412,39 @@ LOUD_TV_PAGE = FamilyQuestionPage(
 )
 
 HUH_PAGE = FamilyQuestionPage(
-    title="跟他講話，他一直說「蛤」？",
-    intro="長輩一直說「蛤」，很多時候是聽到聲音、卻聽不清楚在說什麼。"
-    "這頁說明可能的原因，也帶您聽聽看他聽到的聲音。",
+    title="跟他講話一直「蛤」？",
+    intro="家人一直說「蛤」，很多時候是聽到聲音卻聽不清楚在說什麼。",
     tip="一直「蛤」不一定是聽力退化，耳垢太多、感冒耳朵悶住也可能；"
     "常常這樣的話，請儘早就醫進行聽力檢查確認。",
     tip_first=False,
     parts=(
         (
-            "為什麼聽得到、聽不清楚？",
+            "為什麼會這樣？",
             (
                 "說話裡的子音（像「ㄙ、ㄘ、ㄈ、ㄒ」）多半是高音，聽不到就像字少了一半："
                 "知道有人在說話，卻拼不出意思。",
                 "電視、炒菜、好幾個人同時說話，聲音混在一起，聽損的人很難挑出要聽的那一句。",
                 "從背後、隔一個房間或戴口罩說話，少了嘴型和表情幫忙，就更容易聽錯。",
             ),
+            "ear",
         ),
     ),
     sources=FAMILY_QUESTION_SOURCES,
     checked_on=HUH_CHECKED_ON,
     listen_heading="聽聽他聽到的聲音",
     listen_lead="戴上耳機，聽聽看聽損的人聽到的家常話。您會比較知道，為什麼大聲重講不一定有用。",
-    # Grill Q6: the simulator is the main way on, so 傳給他 is the outline kind under 也.
-    send_heading="也可以先在家做個簡單的篩檢",
-    send_outline=True,
 )
 
 # 傳給他 (spec #655, #674): the owner's words (#671, family-pages-skeleton.md). One message for
 # every page that has it (grill Q9); the address of the wizard's age step follows it. The heading
 # and the lead above the message box, as on page one, the owner also chose for the reluctant page.
-SEND_MESSAGE = (
-    "分享你一個聽力自我篩檢，回答幾個問題大約 3 分鐘，不用註冊。"
-    "做完會看到結果和建議，有空可以做做看。"
-)
-SEND_HEADING = "先在家做個簡單的篩檢"
-SEND_LEAD = (
-    "篩檢是回答幾個生活中聽的問題，大約 3 分鐘、不用註冊。"
-    "它不能取代聽力檢查，但可以幫他看看聽力對生活的影響，結果也會建議下一步。"
-)
+SEND_MESSAGE = "分享你一個聽力自我篩檢，回答幾個問題大約 3 分鐘，有空可以做做看。"
+SEND_HEADING = "先做個簡單的篩檢"
+SEND_LEAD = "它不能取代聽力檢查，但可以幫他看看聽力對生活的影響，結果也會建議下一步。"
 
 # Drafts for the owner's review (#430, batch-2-wording.md section 1), from the guide's
-# 去找聽力師之前 chapter. Its one sentence on the printed report is an item here, and its questions,
-# in the reader's own voice there, speak of 他 here (Q17).
+# 去找助聽器公司之前 chapter. Its questions, in the reader's own voice there,
+# speak of 他 here (Q17).
 VISIT_BRING = (
     "醫院的聽力檢查報告（聽力圖）",
     "身分證",
@@ -496,17 +494,16 @@ VISIT_CHECKED_ON = date(2026, 10, 22)
 # Drafts for the owner's review (#433, batch-3-wording.md section 1). General to every maker: no
 # brand names, amounts or laws (types and prices are the guide's). The one to see a doctor comes
 # first, so no one spends time checking the aid before it.
-_CHECK_FIRST = "可以先檢查"
-_SEE_AUDIOLOGIST = "該回去找聽力師"
+_CHECK_FIRST = "請先檢查"
+_SEE_AUDIOLOGIST = "以下情形請找聽力師"
 _URGENT_SECTION = "/family#urgent-title"
 HEARING_AID_PROBLEMS = PickExplain(
     code="hearing-aid-problem",
-    prompt="現在是什麼狀況？",
+    prompt="什麼情形？",
     options=(
         Option(
             label="耳朵痛、流膿或突然聽不到",
-            urgent="不用先檢查助聽器，請盡快到耳鼻喉科就醫。",
-            links=(("什麼時候要馬上就醫", _URGENT_SECTION),),
+            urgent="請盡快到耳鼻喉科就醫。",
         ),
         Option(
             label="沒聲音或變小聲",
@@ -515,10 +512,10 @@ HEARING_AID_PROBLEMS = PickExplain(
                 (
                     _CHECK_FIRST,
                     (
-                        "有沒有戴好、有沒有開機；有音量鍵的話，音量是不是太小。",
-                        "電池有沒有裝對方向、貼紙撕了沒。不確定就換一顆新的；"
-                        "充電式的看有沒有充飽。",
-                        "耳模或耳塞有沒有被耳垢或水氣堵住，導管有沒有折到或堵住。",
+                        "助聽器有沒有戴好？有沒有開機？如果有音量鍵的話，音量是不是太小？",
+                        "電池是不是裝反了？電池貼紙有撕掉嗎？不確定就直接換一顆新的，"
+                        "如果是充電款的看有沒有充飽電。",
+                        "耳模或耳塞有沒有被耳垢或水氣堵住，耳管或細管有沒有折到或堵住。",
                     ),
                 ),
                 (
@@ -529,25 +526,24 @@ HEARING_AID_PROBLEMS = PickExplain(
                     ),
                 ),
             ),
-            links=(("什麼時候要馬上就醫", _URGENT_SECTION),),
         ),
         Option(
-            label="一直嘯叫",
+            label="一直嘰嘰叫",
             sections=(
                 (
                     _CHECK_FIRST,
                     (
-                        "有沒有戴好，耳朵和助聽器之間有沒有縫。",
-                        "帽子、圍巾或耳機有沒有蓋到助聽器。",
-                        "耳模或耳塞有沒有太鬆或破損，導管有沒有裂開。",
-                        "有音量鍵的話，可以先暫時調小。",
+                        "助聽器有沒有戴好？耳朵和助聽器耳模/耳塞之間有沒有過大的縫隙？",
+                        "帽子、圍巾等有沒有蓋到助聽器？",
+                        "耳模或耳塞有沒有破損？細管/耳管有沒有裂開？",
+                        "有音量鍵的話可以先暫時調小。",
                     ),
                 ),
                 (
                     _SEE_AUDIOLOGIST,
                     (
-                        "檢查完還是一直叫，或耳模已經鬆了。",
-                        "耳朵裡可能有很多耳垢：不要自己挖，請耳鼻喉科或聽力師看看。",
+                        "檢查完還是一直叫，或耳模/耳塞形狀大小不合適。",
+                        "耳朵裡可能有很多耳垢，請不要自己挖（尤其是用棉花棒），到醫院耳鼻喉科請醫生幫忙處理。",
                     ),
                 ),
             ),
@@ -558,8 +554,8 @@ HEARING_AID_PROBLEMS = PickExplain(
                 (
                     _CHECK_FIRST,
                     (
-                        "是不是剛開始戴。前幾週可能覺得環境很吵、自己的聲音怪怪的，要時間適應。",
-                        "有音量鍵的話，音量是不是太大。",
+                        "如果是剛開始戴的話，前幾週可能會覺得環境很吵或是自己的聲音怪怪的，需要時間適應。",
+                        "如果有音量鍵的話，確認音量是不是調太大。",
                     ),
                 ),
                 (
@@ -567,7 +563,7 @@ HEARING_AID_PROBLEMS = PickExplain(
                     (
                         "太吵、太小聲或不舒服，都可以請聽力師調整，不用勉強忍耐。",
                         "助聽器沒辦法把想聽和不想聽的聲音完全分開。"
-                        "記下哪些場合最困擾，回診時告訴聽力師。",
+                        "記下哪些場合最困擾，回去調整時告訴聽力師。",
                     ),
                 ),
             ),
@@ -577,20 +573,19 @@ HEARING_AID_PROBLEMS = PickExplain(
             sections=(
                 (
                     _CHECK_FIRST,
-                    ("關機再開機，回到平常的設定。可能是不小心切到感應線圈（T）的設定。",),
+                    ("請先關機再開機讓機器回復原來設定。有可能是不小心切到其他的模式。",),
                 ),
                 (
                     _SEE_AUDIOLOGIST,
                     (
-                        "開關機之後還有雜音，或聲音變形。",
-                        "拿下助聽器還是聽得到，可能不是助聽器的問題，請問耳鼻喉科或聽力師。",
+                        "開關機之後還有雜音，或聲音變得很奇怪（扭曲音）。",
+                        "拿下助聽器還是聽得到，可能不是助聽器的問題，請洽詢購買處的聽力師。",
                     ),
                 ),
             ),
         ),
         Option(
             label="戴起來會磨、會緊",
-            urgent="如果是耳朵痛或流膿，請選第一項。",
             sections=(
                 (_CHECK_FIRST, ("有沒有戴對位置、左右耳有沒有戴反。",)),
                 (
@@ -618,7 +613,7 @@ HEARING_AID_STAGES = PickExplain(
                     (
                         "告訴他前幾週覺得自己的聲音怪、環境很吵是常見的，大腦需要時間適應。",
                         "照聽力師的建議，陪他從安靜的地方、短時間開始，再慢慢拉長。",
-                        "回診時一起學怎麼戴上、拿下、清潔和換電池，回家才幫得上忙。",
+                        "回去調整時一起學怎麼戴上、拿下、清潔和換電池，回家才幫得上忙。",
                     ),
                 ),
             ),
@@ -629,9 +624,9 @@ HEARING_AID_STAGES = PickExplain(
                 (
                     _YOU_CAN_DO,
                     (
-                        "一起記下哪些場合聽不清楚、哪裡不舒服，回診時告訴聽力師。",
-                        "陪他回去調整。適應可能要好幾個月，設定也可能要調整不只一次。",
-                        "在吵雜的餐廳、多人聊天時還是可能聽不清楚，說話的方法依然有用。",
+                        "一起記下哪些場合聽不清楚、哪裡不舒服，回去調整時告訴聽力師。",
+                        "適應可能要好幾個月，設定也可能要調整不只一次。",
+                        "在吵雜的餐廳、多人聊天時還是有可能聽不清楚，幫助溝通的方法依然有用。",
                     ),
                 ),
             ),
@@ -661,7 +656,7 @@ HEARING_AID_STAGES = PickExplain(
 # Drafts for the owner's review (#435, batch-3-wording.md section 3). General to every maker, like
 # the problems above; the drawings are the ones the owner went through (batch-3-drawings.html).
 _CARE_STORE_WORDS = (
-    "不戴的時候關機，放進盒子，遠離高溫和潮濕，也放在小孩和寵物拿不到的地方。充電式的照說明書充電。"
+    "不戴的時候關機，放進盒子，遠離高溫和潮濕，也放在小孩和寵物拿不到的地方。充電款的照說明書充電。"
 )
 HEARING_AID_CARE = PickExplain(
     code="hearing-aid-care",
@@ -751,16 +746,16 @@ _LEFT_RIGHT = CareStep(
     words="看助聽器上的顏色：紅色戴右耳、藍色戴左耳。沒有顏色的，問聽力師怎麼分。",
     drawing="wear_left_right",
 )
-_SWITCH_ON_WORDS = "裝電池的：關上電池門。充電的：長按按鍵幾秒，照說明書。"
+_SWITCH_ON_WORDS = "電池款：關上電池門。充電款：長按按鍵幾秒。"
 _BEHIND_EAR_SWITCH_ON = CareStep(
     title="開機", words=_SWITCH_ON_WORDS, drawing="behind_ear_switch_on"
 )
-_PUT_AWAY_WORDS = "裝電池的：打開電池門，放進盒子。充電的：插進充電座，照說明書。"
+_PUT_AWAY_WORDS = "電池款：打開電池門，放進盒子。充電款：插進充電座，照說明書。"
 _PUT_AWAY_LINK = Link("怎麼收，看「日常保養」", "#care-title")
-_HOOK_ON_WORDS = "把機身掛到耳朵上方，放在耳朵後面。"
+_HOOK_ON_WORDS = "把機身掛到耳朵上方，再往後放在耳朵後面。"
 _LIFT_OFF_WORDS = "把機身從耳朵後面拿下來。"
 _PUSH_IN_NOTE = LinkedSentence(
-    before="戴好後一直嘯叫（尖尖的叫聲），通常是沒推到位：拿出來再推一次，還是叫就看",
+    before="戴好後一直嘰嘰叫（尖尖的叫聲），通常是沒推到位，請拿出來再推一次，還是叫就看",
     link=Link("「助聽器怪怪的」", "#problems-title"),
     after="。",
 )
@@ -830,7 +825,7 @@ HEARING_AID_WEAR = PickExplain(
                         CareStep(
                             title="推進耳塞",
                             words=(
-                                "捏住細線靠近耳塞的地方，把耳塞輕輕推進耳道，細線貼著頭的側邊。"
+                                "捏住細管靠近耳塞的地方，把耳塞輕輕推進耳道，細管貼著頭的側邊。"
                             ),
                             drawing="behind_ear_dome_push_in",
                         ),
@@ -853,7 +848,7 @@ HEARING_AID_WEAR = PickExplain(
                         CareStep(
                             title="拉出耳塞",
                             words=(
-                                "捏住細線靠近耳塞的地方，輕輕拉出來。不要拉離耳塞遠的那段細線。"
+                                "捏住細管靠近耳塞的地方，輕輕拉出來。不要拉離耳塞遠的那段細管。"
                             ),
                             drawing="behind_ear_dome_pull_out",
                         ),
@@ -882,7 +877,7 @@ HEARING_AID_WEAR = PickExplain(
                         CareStep(title="開機", words=_SWITCH_ON_WORDS, drawing="in_ear_switch_on"),
                         CareStep(
                             title="對準耳道",
-                            words="拿著機身，拉線朝下、朝後，出聲的那一端對準耳道。",
+                            words="拿著機身，拉線朝外、朝後，出聲的那一端對準耳道。",
                             drawing="in_ear_line_up",
                         ),
                         CareStep(

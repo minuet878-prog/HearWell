@@ -1,5 +1,5 @@
 {% extends "screening/layout.html" %}
-{% load static custom_filters %}
+{% load static %}
 
 
 {% block main_class %}band-page band-doc-page{% endblock %}
@@ -10,7 +10,7 @@
 {% block body %}
 {# #432 (spec #426): the words are in family_deadlines.py, drafts until the owner has reviewed them. An ordinary POST form, so it works without JavaScript; the results come back in the same response and nothing is kept. #}
 <article class="family-guide family-visits wrap-anywhere">
-{% include "screening/bird_dialogue.html" with lead="family_deadlines"|page_lead title="期限試算" %}
+{% include "screening/bird_dialogue.html" with title="期限試算" %}
 <p class="no-print">{{ intro }}</p>
 
 {% if form.errors %}

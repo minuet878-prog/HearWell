@@ -14,7 +14,8 @@ from screening.tests import test_guide
 # (2026-10-23, the owner's request): the threshold as rows of numbers, the things to bring as chips.
 # #467 (H2): the parts titled as questions.
 ASSESSMENT = (
-    "要申請助聽器的身障補助，先要有聽覺機能的身心障礙證明。證明要到鑑定醫院做身障鑑定。",
+    # The owner's canvas of 2026-12-22: the opening, the exams and the two visits.
+    "要申請助聽器補助需先至合規醫院進行鑑定，取得聽覺機能的身心障礙證明。",
     "聽力要到多少才達到門檻？",
     "雙耳整體障礙比率",
     "45.0% 以上：第 1 級（輕度）",
@@ -23,21 +24,43 @@ ASSESSMENT = (
     "另外，一耳聽力 90 dB 以上、另一耳 48 dB 以上，也算第 1 級。",
     # Outside the dropdown: who the page does not apply to stays in sight.
     "未滿 6 歲的孩子門檻不同，本頁不適用，請直接問鑑定醫院。",
+    # The owner's calculator (2026-12-22), hidden until ratio-calculator.js shows it.
+    "算算看雙耳障礙比率",
+    "照聽力圖上氣導的數字填（dB）",
+    "右耳",
+    "左耳",
+    "45%",
+    "70%",
+    "90%",
+    "這是估算，實際以鑑定醫院的結果為準。",
     "比率怎麼算",
-    "用 500、1000、2000、4000 Hz 的聽力平均計算。",
+    "每一耳的平均聽力",
+    "（500 Hz ＋ 1000 Hz ＋ 2000 Hz ＋ 4000 Hz 的聽力）÷ 4",  # noqa: RUF001
+    "每一耳的障礙比率",
+    "（平均聽力 − 25）× 1.5%，超過 100% 以 100% 計算。",  # noqa: RUF001
+    "雙耳的障礙比率",
+    "（優耳比率 × 5 ＋ 劣耳比率）÷ 6，四捨五入到小數點後一位。優耳是比率較小的那一耳。",  # noqa: RUF001
     "鑑定時要做哪些檢查？",
     "耳鼻喉科專科醫師會做這三項，必要時再加做其他檢查：",
     "純音聽力檢查",
     "語音聽力檢查",
-    "鼓室圖",
+    "聽性腦幹反應檢查（俗稱腦波檢查）",
+    "鼓室圖（可能做）",
     "要怎麼申請鑑定？",
     "到公所申請",
     "戶籍所在縣市的任一區（鄉、鎮、市）公所，也可以線上申請。要帶：",
     "身分證影本",
     "一吋半身照片 3 張",
     "印章",
+    "線上申請鑑定",
     "帶公所給的鑑定表，到鑑定醫院",
-    "檢查費用由政府或健保支付。",
+    "通常要做兩次檢查：",
+    "第一次",
+    "鼓室圖（不一定有）",
+    "費用： 健保支付",
+    "第一次跟第二次不能隔超過 3 個月。",
+    "第二次",
+    "費用： 通常為自費 （約 3000 元，詳情請洽鑑定醫院）",
     "拿到證明",
     "鑑定完成後大約 35 天。",
     "去哪家醫院鑑定？",
@@ -61,6 +84,10 @@ SOURCES = (
     (
         "身心障礙者鑑定作業辦法附表一甲",
         "https://law.moj.gov.tw/LawClass/LawGetFile.ashx?FileId=0000399714&amp;lan=C",
+    ),
+    (
+        "身心障礙鑑定表（第 10 版）",
+        "https://health.tainan.gov.tw/lasthealthweb/warehouse/%7B931B75C5-2C6D-4C42-AE10-3A01958AD24C%7D/%E7%AC%AC10%E7%89%88%E9%91%91%E5%AE%9A%E8%A1%A8.pdf",
     ),
     (
         "身心障礙者權益保障法第 6 條",
@@ -156,9 +183,23 @@ class AssessmentChapterTests(TestCase):
         chips = re.findall(r"</svg>\s*([^<]+?)\s*</li>", items[0])
         self.assertEqual(chips, ["身分證影本", "一吋半身照片 3 張", "印章"])
         self.assertIn("帶公所給的鑑定表，到鑑定醫院", items[1])
-        self.assertIn("由政府或健保支付。", items[1])
-        tags = [re.findall(r'<span class="step-when"[^>]*>(.*?)</span>', item) for item in items]
-        self.assertEqual(tags, [[], [], ["約 35 天"]])
+        # The two visits, each with its three exams and what it costs.
+        self.assertEqual(
+            re.findall(r'<strong class="tint-subhead">(.*?)</strong>', items[1]),
+            ["第一次", "第二次"],
+        )
+        self.assertEqual(items[1].count("</span>純音聽力檢查</li>"), 2)
+        self.assertEqual(items[1].count("費用："), 2)
+        self.assertIn("鑑定完成後大約 35 天。", items[2])
+        self.assertNotIn("<details", section)
+
+    def test_the_step_and_the_sources_link_to_the_online_application(self):
+        content = self.client.get(self.url).content.decode()
+        self.assertRegex(
+            content,
+            r'<a class="btn [^"]*" href="https://dpws\.sfaa\.gov\.tw/online_apply_menu\.jsp">'
+            r"線上申請鑑定</a>",
+        )
 
     def test_chosen_county_lists_only_its_hearing_assessment_hospitals(self):
         with self.assertNumQueries(0):

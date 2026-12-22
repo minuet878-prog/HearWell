@@ -176,8 +176,8 @@
      audiogram result, and my guide's chapter tiles; the entry card's circle grows too. */
   @media (prefers-reduced-motion: no-preference) {
     .link-card:active, .btn:not(.btn-link, :disabled):active,
-    :is(a.journey-tile, .entry-card, .journey-audiogram, .chapter-tile):active { scale: 0.97; }
-    :is(.link-card, .entry-card) :is(.action-card-icon, .questionnaire-icon), .journey-audiogram {
+    :is(a.journey-tile, .entry-card, .journey-audiogram, .chapter-tile, .ratio-step):active { scale: 0.97; }
+    :is(.link-card, .entry-card) :is(.action-card-icon, .questionnaire-icon), .journey-audiogram, .ratio-step {
       transition: scale 0.1s;
     }
     :is(.link-card, .entry-card):active :is(.action-card-icon, .questionnaire-icon) { scale: 1.1; }
@@ -816,49 +816,6 @@
     line-height: 1.4;
   }
 
-  /* #293: the answer in short under a stop, in the muted grey, as the field help is. */
-  .route-answer {
-    margin: 0.5rem 0 0;
-    color: var(--color-muted);
-    font-size: 1rem;
-  }
-
-  /* #293: a stop's question at a chapter's foot. Each answer is a large button; long answers
-     wrap inside it rather than widening a phone page. */
-  .stop-question {
-    margin-top: 0.75rem;
-  }
-
-  .stop-answers {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 0.5rem;
-  }
-
-  .stop-answers .btn {
-    flex: 1 1 auto;
-    overflow-wrap: anywhere;
-  }
-
-  /* #367 (spec #354): a stop's single-choice answers, buttons or radio cards, as equal cells:
-     each a full row on a phone, one row shared equally on a desktop. The answer page's and the
-     wizard's groups are not in a stop's question, so they keep their own layout. */
-  .stop-question fieldset .stop-answers,
-  .stop-question div.choice-group {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  @media (min-width: 48em) {
-    .stop-question fieldset .stop-answers,
-    .stop-question div.choice-group {
-      grid-template-columns: none;
-      grid-auto-columns: minmax(0, 1fr);
-      grid-auto-flow: column;
-    }
-  }
-
   /* My guide's meters (#260): a bar per number, on a 0-120 dB HL scale with the normal limit's
      line, or 0-100% with the threshold's. The numbers sit beside them as text; the bars are
      hidden from screen readers. Ears in the audiogram's colours, the ratio in neutral blue. */
@@ -1045,14 +1002,16 @@
   }
 
   .step-when {
-    display: inline-block;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
     width: fit-content;
-    margin-top: 0.35rem;
-    padding: 0.15rem 0.75rem;
-    border-radius: var(--radius-pill);
-    background-color: var(--color-brand-soft);
+    margin-top: 0.6rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: var(--radius-small);
+    background-color: var(--color-brand-soft-deep);
     color: var(--color-primary);
-    font-size: 1rem;
+    font-size: var(--text-button);
     font-weight: 700;
   }
 

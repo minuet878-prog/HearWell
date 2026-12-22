@@ -1,18 +1,21 @@
 {% extends "screening/layout.html" %}
-{% load custom_filters %}
 {% block title %}補助引導與試算｜聽伴{% endblock %}
 {% block main_class %}band-page band-doc-page{% endblock %}
 {% block body %}
 {# #775 (spec #774, the owner's flow B): the questions, rules and words are in subsidy_estimate.py, drafts until the owner has reviewed them. One question a page by plain POST, so it works without JavaScript: the answers so far ride along as hidden fields, nothing is kept, and autocomplete="off" stops the browser putting answers back. After a press, autofocus puts focus on what is new with no script. #}
-<p class="mt-4 mb-0"><a class="inline-link" href="{% url 'guide' %}">回到助聽器選配與補助</a></p>
 <article class="guide-chapter wrap-anywhere">
-{% include "screening/bird_dialogue.html" with lead="guide_subsidy"|page_lead title="補助引導與試算" %}
-{% if not answers and not result %}<p>{{ intro }}</p>{% endif %}
+{% if for_other %}
+{% include "screening/bird_dialogue.html" with title="幫別人試算" %}
+<p>這次的結果不會改到您的進度。</p>
+{% else %}
+{% include "screening/bird_dialogue.html" with title="補助引導與試算" %}
+{% endif %}
 {# #846: the 九號表 chapter is the one page for 助聽器補助 in search, a tap away on every step. #}
 <p><a class="tap-link" href="{% url 'guide_chapter' 'form-9' %}">助聽器補助怎麼申請</a></p>
 
 <form method="post" action="{% url 'guide_subsidy' %}" autocomplete="off" class="mb-6">
     {% csrf_token %}
+    {% if for_other %}<input type="hidden" name="for" value="other">{% endif %}
     {% for name, value in answers.items %}<input type="hidden" name="{{ name }}" value="{{ value }}">
     {% endfor %}
 {% if result %}
@@ -33,7 +36,6 @@
         <p>{{ young_note }}</p>
         {% if result.next_step.link %}<a class="btn btn-hero btn-lg" href="{{ result.next_step.link.url }}">{{ result.next_step.link.words }}</a>{% endif %}
     </section>
-    <button class="btn btn-outline-primary btn-lg w-full" type="submit" name="back" value="result">上一題</button>
 {% else %}
     <input type="hidden" name="shown" value="{{ question.name }}">
     {% for field in form %}
@@ -48,7 +50,11 @@
     {% if answers %}<button class="btn btn-outline-primary btn-lg w-full mt-3" type="submit" name="back" value="{{ question.name }}">上一題</button>{% endif %}
 {% endif %}
 </form>
-{% if result %}<p class="mb-0"><a class="btn btn-outline-primary btn-lg w-full" href="{% url 'guide_subsidy' %}">重新試算</a></p>{% endif %}
+{# Signed in, whose estimate it is, chosen before the first answer: someone else's is not kept. #}
+{% if user.is_authenticated and question and not answers %}
+<p>{% if for_other %}<a class="tap-link" href="{% url 'guide_subsidy' %}">試算自己的</a>{% else %}<a class="tap-link" href="{% url 'guide_subsidy' %}?for=other">幫別人試算</a>{% endif %}</p>
+{% endif %}
+{% if result %}<p class="mb-0"><a class="btn btn-outline-primary btn-lg w-full" href="{% url 'guide_subsidy' %}{% if for_other %}?for=other{% endif %}">重新試算</a></p>{% endif %}
 
 <footer class="mt-6 wrap-anywhere guide-sources" aria-label="資料查核與來源">
     <details class="dropdown-box mb-2">

@@ -11,7 +11,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
-from screening.fitting_route import HOSPITAL_SEARCH
+from screening.fitting_route import HOSPITAL_SEARCH, SUBSIDY_ESTIMATE
 from screening.models import (
     AidAndSubsidy,
     Answer,
@@ -466,6 +466,14 @@ class ViewedChaptersExportTests(TestCase):
             [{"chapter": "查詢醫療院所", "first_viewed_at": "2026-11-02T09:30:00+08:00"}],
         )
 
+    def test_the_estimate_worked_out_is_exported_by_its_card_s_name(self):
+        taipei = timezone.get_default_timezone()
+        self.view(self.user, SUBSIDY_ESTIMATE, datetime(2026, 12, 22, 9, 30, tzinfo=taipei))
+        self.assertEqual(
+            self.exported()["viewed_chapters"],
+            [{"chapter": "試算補助", "first_viewed_at": "2026-12-22T09:30:00+08:00"}],
+        )
+
     def test_each_chapter_read_with_its_name_and_first_time_in_order(self):
         taipei = timezone.get_default_timezone()
         self.view(self.user, "types-and-prices", datetime(2026, 10, 20, 9, 30, tzinfo=taipei))
@@ -475,7 +483,7 @@ class ViewedChaptersExportTests(TestCase):
         self.assertEqual(
             self.exported()["viewed_chapters"],
             [
-                {"chapter": "去找聽力師之前", "first_viewed_at": "2026-10-19T21:05:00+08:00"},
+                {"chapter": "去找助聽器公司之前", "first_viewed_at": "2026-10-19T21:05:00+08:00"},
                 {
                     "chapter": "助聽器的種類與價格",
                     "first_viewed_at": "2026-10-20T09:30:00+08:00",

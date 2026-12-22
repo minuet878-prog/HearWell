@@ -432,6 +432,61 @@
     font-weight: 700;
   }
 
+  /* Step 5's list (ADR 0093): a green tick when done, a small grey dot when not, and an arrow;
+     the whole row one link. */
+  .journey-checks {
+    margin: 0.25rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .journey-checks li + li {
+    border-top: 1px solid var(--color-line);
+  }
+
+  .journey-check {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3.2rem;
+    padding: 0.5rem 0;
+    color: var(--color-body);
+    text-decoration: none;
+  }
+
+  .journey-check-mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.5rem;
+  }
+
+  .journey-check:not(.is-done) .journey-check-mark::before {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background-color: var(--color-line-strong);
+    content: "";
+  }
+
+  .journey-check-mark svg {
+    width: 100%;
+    fill: none;
+    stroke: var(--color-normal);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .journey-check-text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .journey-check-text .journey-when {
+    display: block;
+  }
+
   /* At large text on a narrow phone the words, then the arrow, wrap rather than spill. */
   .entry-card {
     display: flex;
@@ -522,9 +577,9 @@
     transform: rotate(-8deg);
   }
 
-  /* A closed step is not drawn, yet the browser would play its stamp or countdown arc there:
-     they wait for the step to open (care-journey.js keeps them from playing again). */
-  .journey-about:not([open]) :is(.play-once-stamp, .play-once-ring) {
+  /* A closed step is not drawn, yet the browser would play its stamp there: it
+     waits for the step to open (care-journey.js keeps it from playing again). */
+  .journey-about:not([open]) .play-once-stamp {
     animation: none;
   }
 

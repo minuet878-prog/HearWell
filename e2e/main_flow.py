@@ -76,7 +76,6 @@ from screening.tests.helpers import (
     line_on,
     register,
     submission_with_answers,
-    took_ioi_ha,
 )
 from screening.views.common import JUST_SAVED
 
@@ -585,7 +584,7 @@ class NewUserScreeningTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTest
             ).to_be_visible()
             self.main().get_by_role("button", name="放進聽力報告", exact=True).focus()
             self.page.keyboard.press("Enter")
-            expect(self.main().get_by_text("這一組已經在聽力報告裡", exact=True)).to_be_visible()
+            expect(self.main().get_by_role("button", name="從報告移除", exact=True)).to_be_visible()
             call_command("seed_questionnaires", verbosity=0)
             for hhi in Questionnaire.objects.filter(code__in=("hhie-s", "hhia-s")):
                 pair = []
@@ -603,7 +602,7 @@ class NewUserScreeningTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTest
                 self.main().get_by_role("button", name="查看比較", exact=True).click()
                 self.main().get_by_role("button", name="放進聽力報告", exact=True).click()
                 expect(
-                    self.main().get_by_text("這一組已經在聽力報告裡", exact=True)
+                    self.main().get_by_role("button", name="從報告移除", exact=True)
                 ).to_be_visible()
             self.page.goto(f"{self.live_server_url}/report")
             expect(self.page.locator("#report-ssq12")).to_contain_text("整體平均：8.0")
@@ -2120,7 +2119,6 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
             self.page.get_by_role("button", name="查看比較", exact=True).click()
             self.page.get_by_role("button", name="放進聽力報告", exact=True).focus()
             self.page.keyboard.press("Enter")
-            expect(self.page.get_by_text("這一組已經在聽力報告裡", exact=True)).to_be_visible()
             self.page.get_by_role("button", name="從報告移除", exact=True).click()
             expect(self.page.get_by_role("heading", name="聽力報告裡的組合")).to_have_count(0)
             expect(self.page.get_by_role("button", name="從報告移除")).to_have_count(0)
@@ -2370,7 +2368,6 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
                     preview = self.main().get_by_role("region", name="分數變化")
                     expect(preview).to_have_count(0)
                     saved = self.main().get_by_role("region", name="聽力報告裡的組合")
-                    expect(saved.get_by_text("這一組已經在聽力報告裡", exact=True)).to_be_visible()
                     expect(saved.get_by_text(card_texts[2], exact=True)).to_be_visible()
                     self.page.goto(f"{self.live_server_url}/report")
                     for text in report_texts:
@@ -2726,7 +2723,7 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
         section = "#retest-reminder"
         with self.saving_artifacts():
             for state, words in (
-                ("no email", "補上 email"),
+                ("no email", "您還沒有設定email"),
                 ("unconfirmed", "重寄確認信"),
                 ("off", "打開提醒"),
                 ("on", "關掉提醒"),
@@ -3681,50 +3678,49 @@ class HearingAidGuideTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestC
             )
             expect(self.main()).to_contain_text("沒核定就先買的不補助")
 
-    # #779 (spec #774 acceptance 1, 3, 10): my guide's five 引導卡 in a row that scrolls
-    # sideways within itself, and the six 章節磚. Reading 去找聽力師之前 from its card's button and
-    # 種類與價格 from its tile stamps those two cards 已完成. Tab reaches every card's button,
-    # scrolling the row to it; at 320px and 200% text every card's title, line and button show in
-    # full and the page never scrolls sideways.
-    def test_the_cards_stamp_the_chapters_read(self):
+    # #779 (spec #774 acceptance 1, 3, 10), ADR 0093: my guide's 引導卡 one at a time, over
+    # 全部步驟 on a phone, and the six 章節磚. Reading 去找助聽器公司之前 from its line there and
+    # 種類與價格 from its tile ticks those two. At 320px and 200% text the
+    # card and the open list fit.
+    CARD_TITLES = (
+        "記錄聽力圖",
+        "試算補助",
+        "身障證明",
+        "去找助聽器公司之前",
+        "助聽器的種類與價格",
+        "開始配戴助聽器",
+        "第一次助聽器效益問卷",
+    )
+
+    def test_the_steps_on_a_phone_tick_the_chapters_read(self):
         self.open(320, 640)
         with self.saving_artifacts():
-            self.page.goto(f"{self.live_server_url}/guide")
+            guide = f"{self.live_server_url}/guide"
+            self.page.goto(guide)
             cards = self.main().locator(".guide-card")
-            expect(cards).to_have_count(5)
-            titles = ["記錄聽力圖", "申請助聽器補助", "去找聽力師之前", "助聽器的種類與價格"]
-            expect(cards.locator(".guide-card-title")).to_have_text([*titles, "配戴與核銷"])
+            expect(cards.locator(".guide-card-title")).to_have_text(list(self.CARD_TITLES))
             expect(self.main().locator(".chapter-tile")).to_have_count(6)
-            # The setUp audiogram can tell, so 記錄聽力圖 alone is 已完成 so far.
-            stamped = self.main().locator(".guide-card:has(.done-stamp) .guide-card-title")
-            expect(stamped).to_have_text(["記錄聽力圖"])
-
-            steps = self.main().locator(".guide-split-btn")
-            expect(steps).to_have_count(5)
-            steps.nth(2).click()
-            expect(cards.nth(2)).to_be_visible()
-            cards.nth(2).get_by_role("link", name="看要準備什麼").click()
-            expect(self.main().get_by_role("heading", level=1)).to_have_text("去找聽力師之前")
-            self.page.goto(f"{self.live_server_url}/guide")
+            # The setUp audiogram can tell, so 記錄聽力圖 alone is done and 試算補助 is shown.
+            expect(self.main().locator(".guide-card:visible")).to_have_count(1)
+            expect(cards.nth(1)).to_be_visible()
+            fold = self.main().locator(".guide-steps")
+            expect(fold.locator("summary")).to_contain_text("做完 1 項，還有 6 項")
+            fold.locator("summary").click()
+            # The owner, 2026-12-22: the open fold's frame is a box, never a pill or an ellipse.
+            radius = float(fold.evaluate("el => parseFloat(getComputedStyle(el).borderRadius)"))
+            self.assertLessEqual(radius, 24)
+            fold.get_by_role("link", name="去找助聽器公司之前 還沒做").click()
+            expect(self.main().get_by_role("heading", level=1)).to_have_text("去找助聽器公司之前")
+            self.page.goto(guide)
             self.main().locator(".chapter-tile", has_text="種類與價格").click()
             expect(self.main().get_by_role("heading", level=1)).to_have_text("助聽器的種類與價格")
 
-            self.page.goto(f"{self.live_server_url}/guide")
-            expect(stamped).to_have_text(["記錄聽力圖", "去找聽力師之前", "助聽器的種類與價格"])
-
-            self.assert_fits_a_phone_at_double_text_size("/guide cards")
-            for index in range(5):
-                steps.nth(index).click()
-                card = cards.nth(index)
-                expect(card).to_be_visible()
-                card.locator(".guide-card-button").scroll_into_view_if_needed()
-                with self.subTest(card=index + 1):
-                    for part in (".guide-card-title", ".guide-card-point", ".guide-card-button"):
-                        box = card.locator(part).bounding_box()
-                        self.assertGreaterEqual(box["x"], 0, part)
-                        self.assertLessEqual(box["x"] + box["width"], 320, part)
-                        cut = card.locator(part).evaluate("el => el.scrollWidth - el.clientWidth")
-                        self.assertLessEqual(cut, 0, part)
+            self.page.goto(guide)
+            fold.locator("summary").click()
+            for name in ("記錄聽力圖", "去找助聽器公司之前", "助聽器的種類與價格"):
+                expect(fold.get_by_role("link", name=f"{name} 已完成")).to_be_visible()
+            expect(fold.locator("summary")).to_contain_text("做完 3 項，還有 4 項")
+            self.assert_fits_a_phone_at_double_text_size("/guide steps")
 
     def test_split_stepper_switches_panels_by_click_and_keyboard(self):
         self.open(1280)
@@ -3733,7 +3729,7 @@ class HearingAidGuideTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestC
             self.page.goto(guide)
             steps = self.main().locator(".guide-split-btn")
             cards = self.main().locator(".guide-card")
-            expect(steps).to_have_count(5)
+            expect(steps).to_have_count(len(self.CARD_TITLES))
             expect(steps.nth(1)).to_have_attribute("aria-current", "step")
             expect(cards.nth(1)).to_be_visible()
             expect(cards.nth(0)).to_be_hidden()
@@ -3752,7 +3748,7 @@ class HearingAidGuideTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestC
             expect(self.page).to_have_url(f"{guide}/subsidy")
 
     def test_visible_guide_stamp_plays_when_done_step_is_selected(self):
-        self.open(320, 640)
+        self.open(1280)
         self.page.emulate_media(reduced_motion="no-preference")
         with self.saving_artifacts():
             self.page.goto(f"{self.live_server_url}/guide")
@@ -3762,12 +3758,11 @@ class HearingAidGuideTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestC
             expect(stamp).to_be_visible()
             expect(stamp).to_have_css("scale", "1", timeout=2500)
 
-    # #293 (spec #291 e2e, acceptance 6, 7, 18, 27; no JavaScript, story 40): answer the
-    # certificate at the foot of its chapter and change it with 修改 there (#777); its button
-    # leads back to my guide (#779). The question card fits 320px at 200% text.
-    def test_answering_the_certificate_at_its_chapter(self):
-        user = User.objects.get(username="guide_e2e")
-        GuideChapterView.objects.create(user=user, chapter="before-you-go")
+    # ADR 0093: 我的進度 is the one place that asks how far the user has got; my guide's steps and
+    # the home page's step 5 both go by it. Without JavaScript each step still shows only what
+    # it asks; the page fits 320px at 200% text.
+    def test_my_progress_moves_the_guide_and_the_home_page(self):
+        self.my_guide_opened()
         self.context = self.browser.new_context(
             java_script_enabled=False, viewport={"width": 320, "height": 640}
         )
@@ -3775,163 +3770,107 @@ class HearingAidGuideTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestC
         self.context.tracing.start(screenshots=True, snapshots=True)
         self.addCleanup(self.context.close)
         self.page = self.context.new_page()
-        question = "您有聽覺機能的身心障礙證明嗎？"
+        guide = f"{self.live_server_url}/guide"
         with self.saving_artifacts():
-            self.page.goto(f"{self.live_server_url}/guide/assessment")
-            card = self.main().get_by_role("region", name="看完了嗎？")
-            expect(card.get_by_role("group", name=question)).to_be_visible()
-            self.assert_fits_a_phone_at_double_text_size("/guide/assessment question card")
-            card.get_by_role("button", name="正在申請").click()
-            expect(self.page).to_have_url(f"{self.live_server_url}/guide/assessment#stop-question")
-            expect(self.main().get_by_role("region", name="看完了嗎？")).to_have_count(0)
-            # #294: the card says what was kept, and its button goes back to the route.
-            kept = self.main().get_by_role("region", name="已記下：打算申請或正在申請鑑定")
-            expect(kept).to_be_in_viewport()
-            self.assert_fits_a_phone_at_double_text_size("/guide/assessment answered card")
-            # #777 (spec #774 acceptance 21): 修改 opens the question on the chapter itself,
-            # the current answer ticked, and 不用改了 closes it again.
-            kept.get_by_role("link", name="修改身障鑑定與鑑定醫院的回答").click()
-            expect(self.page).to_have_url(
-                f"{self.live_server_url}/guide/assessment?edit=1#stop-question"
+            self.page.goto(guide)
+            bar = self.main().locator('a[href="/guide/progress"]').first
+            expect(bar).to_contain_text("還沒填")
+            bar.click()
+            form = self.main().locator(".progress-form")
+            ears = form.get_by_role("group", name="核定的是單耳還是雙耳？")
+            level = form.get_by_role("group", name="補助的等級是？")
+            expect(ears).to_be_hidden()
+            expect(level).to_be_hidden()
+            form.get_by_role("radio", name="收到核定公文，還沒買").check()
+            ears.get_by_role("radio", name="雙耳").check()
+            level.get_by_role("radio", name="中階型").check()
+            self.assert_fits_a_phone_at_double_text_size("/guide/progress the notice")
+            self.double_text(False)
+            self.click_mid_screen(form.get_by_role("button", name="儲存"))
+
+            expect(self.page).to_have_url(guide)
+            expect(bar).to_contain_text("收到核定公文，還沒買")
+            ticked = self.main().locator(".guide-card:has(.done-stamp) .guide-card-title")
+            expect(ticked).to_have_text(["記錄聽力圖", "身障證明", "九號表", "收到核定公文"])
+            self.page.goto(f"{self.live_server_url}/")
+            expect(self.page.locator(".journey-check.is-done")).to_contain_text(
+                ["身障證明", "九號表", "收到核定公文"]
             )
-            kept = self.main().get_by_role("region", name="已記下：打算申請或正在申請鑑定")
-            group = kept.get_by_role("group", name=question)
-            expect(group.get_by_role("button", name="正在申請", pressed=True)).to_be_visible()
-            self.assert_fits_a_phone_at_double_text_size("/guide/assessment editing in place")
-            kept.get_by_role("link", name="不用改了").click()
-            expect(self.page).to_have_url(f"{self.live_server_url}/guide/assessment#stop-question")
-            expect(kept.get_by_role("group", name=question)).to_have_count(0)
-            kept.get_by_role("link", name="回到助聽器選配與補助").click()
+
+    # ADR 0093: 已經在戴助聽器 asks the date, the ear and the subsidy, the level and form 25 only
+    # once 用身障補助 is chosen; the guide then has the wearer's own steps.
+    def test_my_progress_wearing_leaves_the_wearer_s_steps(self):
+        self.open(320, 640)
+        fitted_on = timezone.localdate() - timedelta(days=10)
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/guide/progress")
+            form = self.main().locator(".progress-form")
+            form.get_by_role("radio", name="已經在戴助聽器").check()
+            level = form.get_by_role("group", name="補助的等級是？")
+            form.get_by_label("這副助聽器哪一天開始戴？").fill(fitted_on.isoformat())
+            form.get_by_role("radio", name="雙耳").check()
+            form.get_by_role("radio", name="用身障補助").check()
+            expect(level).to_be_visible()
+            self.assert_fits_a_phone_at_double_text_size("/guide/progress wearing")
+            self.double_text(False)
+            form.get_by_role("radio", name="自費或其他補助").check()
+            expect(level).to_be_hidden()
+            self.click_mid_screen(form.get_by_role("button", name="儲存"))
 
             expect(self.page).to_have_url(f"{self.live_server_url}/guide")
-            expect(self.main().locator(".guide-card")).to_have_count(5)
+            expect(self.main().locator(".guide-card .guide-card-title")).to_have_text(
+                ["記錄聽力圖", "試算補助", "開始配戴助聽器", "第一次助聽器效益問卷"]
+            )
+            ticked = self.main().locator(".guide-card:has(.done-stamp) .guide-card-title")
+            expect(ticked).to_have_text(["記錄聽力圖", "開始配戴助聽器"])
 
-    # #294 (spec #291 e2e, acceptance 8, 9, 27; no JavaScript, story 40): with a certificate,
-    # answer 九號表 at the foot of its chapter, then 等待核定公文 one question at a time there
-    # (#777; #779: my guide no longer draws the route). The 申請助聽器補助 card is then 已完成.
-    def test_answering_form_9_and_the_notice_at_form_9_s_chapter(self):
+    # The owner, 2026-12-22: 已收到 stamps the notice's card, then the page goes on to the next.
+    def test_received_stamps_the_notice_and_goes_on(self):
         user = User.objects.get(username="guide_e2e")
-        GuideChapterView.objects.create(user=user, chapter="before-you-go")
-        AidAndSubsidy.objects.create(user=user, certificate="yes")
-        self.context = self.browser.new_context(
-            java_script_enabled=False, viewport={"width": 320, "height": 640}
-        )
+        AidAndSubsidy.objects.create(user=user, certificate="yes", form_9_done=True)
+        self.open(320, 640)
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/guide")
+            title = self.main().locator(".guide-card:not([hidden]) .guide-card-title")
+            expect(title).to_have_text("收到核定公文")
+            self.main().get_by_role("button", name="已收到").click()
+            stamped = self.main().locator(".guide-card:not([hidden]):has(.done-stamp)")
+            expect(stamped).to_contain_text("收到核定公文")
+            expect(title).to_have_text("去找助聽器公司之前")
+            expect(self.main().locator('a[href="/guide/progress"]').first).to_contain_text(
+                "收到核定公文，還沒買"
+            )
+
+    # The owner's spec, 2026-12-22: the ratio calculator answers as the last number goes in, by
+    # typing and by the minus and plus beside each box, and fits 320px at 200% text.
+    def test_the_ratio_calculator(self):
+        self.context = self.browser.new_context()
         self.context.add_cookies([self.cookie])
         self.context.tracing.start(screenshots=True, snapshots=True)
         self.addCleanup(self.context.close)
         self.page = self.context.new_page()
         with self.saving_artifacts():
-            self.page.goto(f"{self.live_server_url}/guide/form-9")
-            card = self.main().get_by_role("region", name="看完了嗎？")
-            card.get_by_role("group", name="九號表完成了嗎？").get_by_role(
-                "button", name="完成了"
-            ).click()
-
-            expect(self.page).to_have_url(f"{self.live_server_url}/guide/form-9#stop-question")
-            card = self.main().get_by_role("region", name="已記下：九號表完成了")
-            card.get_by_role("button", name="收到了").click()
-
-            expect(self.page).to_have_url(f"{self.live_server_url}/guide/form-9#stop-notice")
-            expect(card.get_by_role("group", name="核定的是單耳還是雙耳？")).to_be_visible()
-            self.assert_fits_a_phone_at_double_text_size("/guide/form-9 the notice's ears")
-            card.get_by_role("button", name="雙耳").click()
-            expect(card.get_by_role("group", name="補助的等級是？")).to_be_visible()
-            self.assert_fits_a_phone_at_double_text_size("/guide/form-9 the notice's level")
-            card.get_by_role("button", name="中階型").click()
-            expect(card.get_by_role("heading", name="核定公文：雙耳、中階型")).to_be_visible()
-
-            self.page.goto(f"{self.live_server_url}/guide")
-            subsidy = self.main().locator('.guide-card[data-card="subsidy"]')
-            expect(subsidy.locator(".done-stamp")).to_have_text("已完成")
-
-            # #777 (spec #774 acceptance 22): 修改 opens the notice's three questions there;
-            # answering comes back to it.
-            self.page.goto(f"{self.live_server_url}/guide/form-9")
-            card = self.main().get_by_role("region", name="已記下：九號表完成了")
-            card.get_by_role("link", name="修改核定公文的回答").click()
-            expect(self.page).to_have_url(
-                f"{self.live_server_url}/guide/form-9?edit=notice#stop-notice"
-            )
-            for group in ("收到核定公文了嗎？", "核定的是單耳還是雙耳？", "補助的等級是？"):
-                expect(card.get_by_role("group", name=group)).to_be_visible()
-            self.assert_fits_a_phone_at_double_text_size("/guide/form-9 editing the notice")
-            card.get_by_role("button", name="單耳").click()
-            expect(self.page).to_have_url(f"{self.live_server_url}/guide/form-9#stop-notice")
-            expect(card.get_by_role("heading", name="核定公文：單耳、中階型")).to_be_visible()
-
-    # #295 (spec #291 e2e, acceptance 11, 12, 18, 27): the latest questionnaire answered
-    # wearing hearing aids; 配戴之後's chapter asks the date, the ear and the subsidy too, the
-    # level only once 用身障補助 is chosen. Then 修改 and 還沒開始戴 take it back, all at the
-    # chapter's foot (#777; #779: my guide no longer draws the route).
-    def test_answering_the_fitting_date_at_its_chapter(self):
-        Submission.objects.filter(user__username="guide_e2e").update(wearing_hearing_aid=True)
-        self.open(320, 640)
-        with self.saving_artifacts():
-            self.page.goto(f"{self.live_server_url}/guide/after-fitting")
-            card = self.main().get_by_role("region", name="看完了嗎？")
-            expect(card.get_by_role("group", name="有沒有用身障補助買？")).to_be_visible()
-            level = card.get_by_role("group", name="補助的等級是？")
-            expect(level).to_be_hidden()
-            card.get_by_label("這副助聽器哪一天開始戴？").fill("2026-05-01")
-            card.get_by_role("radio", name="雙耳").check()
-            card.get_by_role("radio", name="自費或其他補助").check()
-            expect(level).to_be_hidden()
-            card.get_by_role("radio", name="用身障補助").check()
-            expect(level).to_be_visible()
-            level.get_by_role("radio", name="中階型").check()
-            self.assert_fits_a_phone_at_double_text_size("/guide/after-fitting question card")
-            self.double_text(False)
-            self.click_mid_screen(card.get_by_role("button", name="儲存"))
-
-            expect(self.page).to_have_url(
-                f"{self.live_server_url}/guide/after-fitting#stop-question"
-            )
-            kept = self.main().get_by_role(
-                "region", name="已記下：2026/05/01 開始戴、雙耳、用身障補助、中階型"
-            )
-            kept.get_by_role("link", name="修改配戴助聽器之後的回答").click()
-
-            expect(kept.get_by_label("這副助聽器哪一天開始戴？")).to_have_value("2026-05-01")
-            expect(kept.get_by_role("group", name="補助的等級是？")).to_be_visible()
-            self.assert_fits_a_phone_at_double_text_size("/guide/after-fitting editing")
-            self.double_text(False)
-            self.click_mid_screen(kept.get_by_role("button", name="還沒開始戴"))
-
-            card = self.main().get_by_role("region", name="看完了嗎？")
-            expect(card.get_by_label("這副助聽器哪一天開始戴？")).to_have_value("")
-
-    # #296 (spec #291 e2e, acceptance 7, 15): not applying for the 身障補助 and paying for the
-    # pair. #779 (spec #774 acceptance 5, 7): my guide keeps its five cards, and once fitted
-    # with a first IOI-HA, 配戴與核銷 is 已完成, form 25 not applying to a pair paid otherwise.
-    def test_not_applying_for_the_subsidy_keeps_the_five_cards(self):
-        user = User.objects.get(username="guide_e2e")
-        Submission.objects.filter(user=user).update(wearing_hearing_aid=True)
-        AidAndSubsidy.objects.create(user=user, certificate="no_subsidy")
-        took_ioi_ha(user, timezone.localdate())  # 配戴之後 needs it (ADR 0074)
-        self.open(320, 640)
-        with self.saving_artifacts():
-            self.page.goto(f"{self.live_server_url}/guide")
-            expect(self.main().locator(".guide-card")).to_have_count(5)
-            stamped = self.main().locator(".guide-card:has(.done-stamp) .guide-card-title")
-            expect(stamped).to_have_text(["記錄聽力圖"])
-
-            self.page.goto(f"{self.live_server_url}/guide/after-fitting")
-            card = self.main().get_by_role("region", name="看完了嗎？")
-            fitted_on = timezone.localdate() - timedelta(days=10)
-            card.get_by_label("這副助聽器哪一天開始戴？").fill(fitted_on.isoformat())
-            card.get_by_role("radio", name="雙耳").check()
-            card.get_by_role("radio", name="自費或其他補助").check()
-            self.click_mid_screen(card.get_by_role("button", name="儲存"))
-            expect(self.page).to_have_url(
-                f"{self.live_server_url}/guide/after-fitting#stop-question"
-            )
-
-            self.page.goto(f"{self.live_server_url}/guide")
-            cards = self.main().locator(".guide-card")
-            expect(cards).to_have_count(5)
-            stamped = self.main().locator(".guide-card:has(.done-stamp) .guide-card-title")
-            expect(stamped).to_have_text(["記錄聽力圖", "配戴與核銷"])
-            self.assert_fits_a_phone_at_double_text_size("/guide without the subsidy")
+            self.page.goto(f"{self.live_server_url}/guide/assessment")
+            form = self.main().get_by_role("form", name="算算看雙耳障礙比率")
+            boxes = form.get_by_role("textbox")
+            expect(boxes).to_have_count(8)
+            for box in boxes.all()[:7]:
+                box.fill("55")
+            expect(form).to_contain_text("還有 1 格沒填")
+            boxes.nth(7).fill("555")
+            boxes.nth(7).blur()
+            expect(form.get_by_role("alert")).to_contain_text("左耳 4000 Hz 請填")
+            boxes.nth(7).fill("55")
+            expect(form.get_by_role("alert")).to_have_count(0)
+            expect(form).to_contain_text("45.0%")
+            expect(form).to_contain_text("達到第 1 級（輕度）的門檻")
+            minus = form.get_by_role("button", name="右耳 500 Hz 減 5 dB")
+            self.assertGreaterEqual(minus.bounding_box()["width"], 44)
+            minus.click()
+            expect(boxes.first).to_have_value("50")
+            expect(form).to_contain_text("未達到門檻")
+            self.page.set_viewport_size({"width": 320, "height": 640})
+            self.assert_fits_a_phone_at_double_text_size("/guide/assessment ratio calculator")
 
     # #231 (#218 acceptance 共通): my guide and the six chapters, 320px wide at 200% text,
     # with the worked steps open and a county's hospitals listed.
@@ -3939,6 +3878,7 @@ class HearingAidGuideTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestC
         self.open(320, 640)
         paths = [
             "/guide",
+            "/guide/progress",
             *(f"/guide/{slug}" for slug in self.CHAPTERS),
             f"/guide/assessment?county={self.COUNTY}",
         ]
@@ -4069,8 +4009,8 @@ class HearingAidGuideTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestC
 
     # #261 acceptance 8: the home page's 建議您下一步, 390px wide at 200% text; since #459 the
     # 現在這一步's card. The setUp user has answered nothing, so it is the assessment (ADR 0074)
-    # once my guide is opened (#744), its answer card since #745; 沒有, 去找聽力師之前; within 25
-    # and missing a frequency, nothing can tell.
+    # once my guide is opened (#744), its answer card since #745; 沒有, 去找助聽器公司之前;
+    # within 25 and missing a frequency, nothing can tell.
     def test_home_next_step_fits_a_phone_at_double_text_size(self):
         self.open(390, 640)
         points = AudiogramPoint.objects.filter(audiogram__user__username="guide_e2e")
@@ -4143,7 +4083,7 @@ class HearingAidGuideTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestC
     def test_answering_the_certificate_on_the_home_card(self):
         user = User.objects.get(username="guide_e2e")
         self.my_guide_opened()
-        answers = ((True, "有", "九號表"), (False, "沒有", "去找聽力師之前"))
+        answers = ((True, "有", "九號表"), (False, "沒有", "去找助聽器公司之前"))
         for javascript, answer, next_stop in answers:
             with self.subTest(javascript=javascript):
                 AidAndSubsidy.objects.filter(user=user).delete()
@@ -4205,8 +4145,8 @@ class HearingAidGuideTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestC
             expect(card.locator(".done-stamp")).to_have_text("已完成")
             chosen = card.get_by_role("button", name="中階型", exact=True)
             expect(chosen).to_have_attribute("aria-pressed", "true")
-            card.get_by_role("link", name="接著往下一站：去找聽力師之前").click()
-            expect(card.get_by_role("heading", level=2)).to_have_text("去找聽力師之前")
+            card.get_by_role("link", name="接著往下一站：去找助聽器公司之前").click()
+            expect(card.get_by_role("heading", level=2)).to_have_text("去找助聽器公司之前")
         aid = AidAndSubsidy.objects.get(user=user)
         self.assertEqual((aid.notice_received, aid.approved_ears, aid.level), (True, "both", "mid"))
 
@@ -4224,7 +4164,7 @@ class HearingAidGuideTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestC
                         "el => el.scrollIntoView({block: 'center', behavior: 'instant'})"
                     )
                     expect(cards).to_have_attribute("data-in-view", "")
-                    first = self.main().locator(".guide-card").first
+                    first = self.main().locator(".guide-card:visible")
                     expect(first).to_have_css("animation-name", animation)
                     initial_scroll = cards.evaluate("el => el.scrollLeft")
                     self.page.wait_for_timeout(1500)
@@ -4235,7 +4175,7 @@ class HearingAidGuideTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestC
         self.open(390, 640)
         with self.saving_artifacts():
             for anchor, heading in (
-                ("reapply", "用了幾年可以換新的？"),
+                ("reapply", "用幾年可以換新？"),
                 ("without-certificate", "沒有身障證明，長輩還有什麼補助？"),
             ):
                 with self.subTest(anchor=anchor):
@@ -4264,7 +4204,7 @@ class HearingAidGuideTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestC
             )
             # At the top, where the jump puts it, not just somewhere on screen: just under the
             # header, which stays there since #748 (the target's scroll-margin-top).
-            heading = self.main().get_by_role("heading", name="用了幾年可以換新的？")
+            heading = self.main().get_by_role("heading", name="用幾年可以換新？")
             margin = self.page.evaluate(
                 "parseFloat(getComputedStyle(document.getElementById('reapply')).scrollMarginTop)"
             )
@@ -4433,8 +4373,8 @@ class FamilyZoneHomeTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCa
             for entry in entries.all():
                 with self.subTest(entry=entry.inner_text()):
                     self.assertGreaterEqual(entry.bounding_box()["height"], 44)
-            # The line under a title is words to read: at least the 18px body text's 1rem.
-            note = zone.get_by_text("情境題與溝通重點")
+            # A title is words to read: at least the 18px body text's 1rem.
+            note = zone.locator(".link-card-title").first
             root = self.page.evaluate(
                 "parseFloat(getComputedStyle(document.documentElement).fontSize)"
             )
@@ -6439,43 +6379,57 @@ class StyleInBrowserTest(SavesFailureArtifacts, StaticLiveServerTestCase):
                     expect(stamp).to_be_visible()
                     self.assertEqual(self.page.evaluate(self.STAMP_ANIMATIONS), [])
 
-    # #746 (spec #741, ADR 0075, 0077): step 7's countdown semicircle draws when its step first
-    # opens, once, the days counting up; reduced motion shows both at rest. A screen reader hears
-    # 還有 N 天, the drawing itself hidden.
-    # #751: the 離下次篩檢 tile's semicircle is another, outside the journey.
+    # #746 (spec #741, ADR 0075, 0077): the 離下次篩檢 tile's countdown semicircle draws once, the
+    # days counting up; reduced motion shows both at rest. A screen reader hears 還有 N 天, the
+    # drawing itself hidden. Step 7 opens to the day alone (the owner, 2026-12-22).
     ARC_ANIMATIONS = """() => document.getAnimations()
-        .filter(a => a.effect.target.classList.contains('countdown-gauge-arc')
-                     && a.effect.target.closest('.journey-steps'))
+        .filter(a => a.effect.target.classList.contains('countdown-gauge-arc'))
         .map(a => a.animationName)"""
 
     def test_the_countdown_semicircle_draws_once_and_says_the_days(self):
         self.submission(self.hhie_s, (2,) * 10)  # the next screening 6 months from today
         today = timezone.localdate()
-        days = (add_months(today, 6) - today).days
+        next_day = add_months(today, 6)
+        days = (next_day - today).days
         for motion in (True, False):
             with self.subTest(motion=motion):
                 self.open(motion=motion, width=390)
                 with self.saving_artifacts():
                     self.page.goto(f"{self.live_server_url}/")
-                    pills = self.page.locator(".journey-pills .guide-split-btn")
-                    semicircle = self.page.locator(".journey-steps .countdown-gauge")
-                    expect(semicircle).to_be_hidden()
-                    pills.last.click()
-                    expect(semicircle).to_be_visible()
+                    semicircle = self.page.locator(".journey-tiles .countdown-gauge")
                     semicircle.evaluate(
                         "el => el.scrollIntoView({block: 'center', behavior: 'instant'})"
                     )
-                    played = self.page.evaluate(self.ARC_ANIMATIONS)
-                    self.assertEqual(played, ["play-once-draw"] if motion else [])
-                    expect(semicircle).to_match_aria_snapshot(f"- paragraph: 還有 {days} 天")
                     expect(semicircle.locator("[data-count-up]")).to_have_attribute(
                         "data-count-done", ""
                     )
-                    self.page.wait_for_timeout(1300)
-                    pills.first.click()
-                    pills.last.click()
-                    expect(semicircle).to_be_visible()
-                    self.assertEqual(self.page.evaluate(self.ARC_ANIMATIONS), [])
+                    expect(semicircle).to_match_aria_snapshot(f"- paragraph: 還有 {days} 天")
+                    played = self.page.evaluate(self.ARC_ANIMATIONS)
+                    self.assertEqual(played, ["play-once-draw"] if motion else [])
+                    self.page.locator(".journey-pills .guide-split-btn").last.click()
+                    step = self.page.locator(".journey-steps .journey-about-body:visible")
+                    expect(step).to_contain_text("半年後再做一次，看聽力有沒有變化。")
+                    expect(self.page.locator(".journey-steps .countdown-gauge")).to_have_count(0)
+
+    # ADR 0093: step 5 opens to its list; a line's row is one link, saying whether it is done.
+    def test_step_5_opens_to_its_list(self):
+        self.submission(self.hhie_s, (2,) * 10)
+        AidAndSubsidy.objects.create(user=self.user, certificate="yes", form_9_done=True)
+        self.open(width=320)
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/")
+            self.page.locator(".journey-pills .guide-split-btn").nth(4).click()
+            rows = self.page.locator(".journey-checks a")
+            expect(rows).to_have_count(7)
+            expect(rows.nth(1)).to_have_accessible_name("九號表 已完成")
+            expect(rows.nth(2)).to_have_accessible_name("收到核定公文 還沒做")
+            for row in rows.all():
+                self.assertGreaterEqual(row.bounding_box()["height"], 48)
+            self.page.add_style_tag(content=":root { font-size: 36px }")
+            wide = self.page.evaluate("document.documentElement.scrollWidth")
+            self.assertLessEqual(wide, 320)
+            rows.nth(2).click()
+            expect(self.page).to_have_url(re.compile(r"/guide/progress\?step=notice&next="))
 
     def test_reduced_motion_keeps_the_header_still(self):
         self.open()  # reduced motion
@@ -7510,14 +7464,7 @@ class ColourOnlyFeedbackTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTe
             ("web form", False, f"/questionnaire/{self.hhie_s.pk}", "#answer-form", None),
             ("comparison page", True, f"/comparisons/{self.hhie_s.pk}", "main", None),
             ("audiogram comparison", True, "/audiograms/compare", "main", open_first_pick),
-            # 戴哪一耳？ only: the question has others, hidden till the fitting needs them.
-            (
-                "route stop question",
-                True,
-                "/guide/after-fitting",
-                "#stop-question fieldset:has(input[name=ear])",
-                None,
-            ),
+            ("my progress", True, "/guide/progress", '[data-asks="step"]', None),
             ("family pick", True, "/family/reluctant", "[data-pick-explain]", None),
         )
 
@@ -7757,7 +7704,7 @@ WHITE_CARD_PAGES_RECORDS = (
     ("SSQ12-TW result", True, lambda test: test.result("ssq12-tw", 5)),
 )
 
-# #302: the learn pages. Signed in, each chapter that asks its stop's question ends with it.
+# #302: the learn pages.
 WHITE_CARD_PAGES_LEARN = (
     ("guide, signed out", False, "/guide"),
     ("guide, with records", True, lambda test: test.guide_with_records()),
@@ -7767,7 +7714,7 @@ WHITE_CARD_PAGES_LEARN = (
         (f"guide chapter {slug}, signed out", False, f"/guide/{slug}")
         for slug in HearingAidGuideTest.CHAPTERS
     ),
-    ("guide chapter answered", True, lambda test: test.answered_chapter()),
+    ("my progress", True, "/guide/progress"),
     ("guide, below the threshold", True, lambda test: test.guide_below_and_not_applicable()),
     ("family guide", False, "/family"),
     ("family guide, signed in", True, "/family"),
@@ -7866,7 +7813,7 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
     # My guide's 引導卡 (#779) scroll sideways within their own row, by design: the row and the
     # cards past its edge are left out here; HearingAidGuideTest checks each card scrolled to.
     CUT_OFF = """() => [...document.querySelectorAll("main *")]
-        .filter((el) => !el.closest(".guide-cards"))
+        .filter((el) => !el.closest(".guide-cards, .scroll-box"))
         .filter((el) => el.clientWidth > 1 || getComputedStyle(el).display === "inline")
         .filter((el) => el.getBoundingClientRect().right > document.documentElement.clientWidth
             || (getComputedStyle(el).overflowX !== "visible" && el.scrollWidth > el.clientWidth))
@@ -7969,11 +7916,6 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
         self.page.get_by_role("button", name="找答案").click()
         self.page.wait_for_url("**/qa/results")
         return "/qa/results"
-
-    def answered_chapter(self):
-        """The assessment chapter after its question: 已記下 and the button back to my guide."""
-        AidAndSubsidy.objects.create(user=self.user, certificate="yes")
-        return "/guide/assessment"
 
     def undecided(self):
         """The consent page, shown only to someone who has not agreed yet."""
@@ -8524,7 +8466,7 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
     def assert_cards_box(self):
         cards = self.main().get_by_role("region", name="選配與補助，一步一步看")
         expect(self.assert_titled_part(cards)).to_have_text("選配與補助，一步一步看")
-        expect(cards.locator(".guide-card")).to_have_count(5)
+        self.assertGreater(cards.locator(".guide-card").count(), 1)
         for button in cards.locator(".guide-card .guide-card-button").all():
             with self.subTest(button=button.inner_text()):
                 self.assertIn(self.style(button, "backgroundColor"), (self.WHITE, self.PRIMARY))
@@ -8549,8 +8491,7 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
 
     # #319 (#318 acceptance 1, 5, 6, 7): every titled part of every chapter, signed in or not, is a
     # titled part flat on the page (ADR 0043) with its links in it; outside the parts only the
-    # chapter's title, its lead and a tip of its own. The question at the foot and its answered
-    # form are titled parts with their buttons.
+    # chapter's title, its lead and a tip of its own.
     def test_guide_chapter_parts_are_titled_parts_with_their_links(self):
         linked = set()
         with self.saving_artifacts():
@@ -8574,37 +8515,22 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
                         self.assert_flat(self.main().locator("footer"))
                         if parts.get_by_role("link").count():
                             linked.add(slug)
-            # The chapters with links in their parts (the others link only in their sources);
-            # #367 links the report from before-you-go's things to bring.
+            # The chapters with links in their parts (the others link only in their sources).
             self.assertEqual(
                 linked,
-                {"before-you-go", "form-9", "types-and-prices", "after-fitting", "form-25"},
+                {"assessment", "form-9", "types-and-prices", "after-fitting", "form-25"},
             )
-            self.visit(True, "/guide/assessment")
-            question = self.main().get_by_role("region", name="看完了嗎？")
-            self.assert_titled_part(question)
-            for answer in ("有", "正在申請", "沒有"):
-                with self.subTest(answer=answer):
-                    expect(question.get_by_role("button", name=answer, exact=True)).to_be_visible()
-            self.visit(True, lambda test: test.answered_chapter())
-            answered = self.main().get_by_role("region", name="已記下：有身障證明")
-            self.assert_titled_part(answered)
-            expect(
-                answered.get_by_role("link", name="修改身障鑑定與鑑定醫院的回答")
-            ).to_be_visible()
-            again = answered.get_by_role("link", name="回到助聽器選配與補助", exact=True)
-            self.assertEqual(self.style(again, "backgroundColor"), self.PRIMARY)
 
     # #319: the parts stand apart; inside them the facts' labels, steps' titles and lists' leads
     # are still larger bold subheads, and the lines between labelled facts (and between a
     # county's hospitals) are the thin grey line (ADR 0043).
     GUIDE_SUBHEADS = (
         ("before-you-go", ("適不適合我",)),
-        ("assessment", ("雙耳整體障礙比率", "到公所申請")),
+        ("assessment", ("雙耳整體障礙比率", "到公所申請", "拿到證明")),
         ("form-9", ("補助上限，依助聽器等級", "做評估，拿到九號表", "縣市補助")),
         ("types-and-prices", ("耳掛型",)),
-        ("after-fitting", ("剛開始不習慣是正常的",)),
-        ("form-25", ("誰要做",)),
+        ("after-fitting", ("建立預期",)),
+        ("form-25", ("聽伴可以幫什麼？",)),
     )
 
     def test_guide_chapter_parts_stand_apart_with_subheads_and_thin_lines(self):
@@ -8620,7 +8546,9 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
                         # Alternating full-bleed bands touch edge-to-edge with padding.
                         self.assertGreaterEqual(below["y"], above["y"] + above["height"] - 1)
                     # #467: a part's text, not the key cards' label (a subhead itself).
-                    text_in_parts = article.locator(":scope > section p:not([class])").first
+                    text_in_parts = article.locator(
+                        ":scope > section :is(p:not([class]), dd)"
+                    ).first
                     body = float(self.style(text_in_parts, "fontSize")[:-2])
                     for text in subheads:
                         with self.subTest(subhead=text):
@@ -8648,8 +8576,8 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
                 with self.subTest(chapter=slug):
                     self.visit(True, f"/guide/{slug}")
                     self.page.emulate_media(media="print")
-                    parts = self.main().locator("article > section, #stop-question")
-                    self.assertGreater(parts.count(), 1)
+                    parts = self.main().locator("article > section")
+                    self.assertGreater(parts.count(), 0)
                     for part in parts.all():
                         self.assert_printed_unframed(part)
                     self.assert_titled(self.main().get_by_role("heading", level=1))
@@ -8682,7 +8610,7 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
     def test_guide_note_and_buttons_stay_on_white_and_the_audiogram_part_is_titled(self):
         with self.saving_artifacts():
             self.visit(False, "/guide")
-            self.assert_on_white(self.main().get_by_text("登入後，這裡會依您的問卷"))
+            self.assert_on_white(self.main().get_by_text("登入以解鎖功能"))
             self.assert_on_white(self.main().get_by_role("link", name="登入", exact=True))
             self.visit(True, "/guide")
             self.assert_on_white(self.main().get_by_text("依您在聽伴最新的紀錄"))
@@ -8713,8 +8641,7 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
 
     def test_guide_part_titles_wrap_in_their_parts_at_double_text_size(self):
         pages = [("guide", lambda test: test.guide_with_records(), "[data-jump-box]")] + [
-            (slug, f"/guide/{slug}", "article > section, #stop-question")
-            for slug in HearingAidGuideTest.CHAPTERS
+            (slug, f"/guide/{slug}", "article > section") for slug in HearingAidGuideTest.CHAPTERS
         ]
         with self.saving_artifacts():
             for name, path, parts in pages:
@@ -8737,9 +8664,8 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
     # #313: the things to bring and the checks to expect are a list, one per line, each with its
     # icon and nothing around it: no white, no frame, no rounded pill.
     GUIDE_ICON_LISTS = (
-        ("before-you-go", ("身分證", "現在用的助聽器（有的話）")),
-        ("assessment", ("純音聽力檢查", "鼓室圖", "身分證影本", "印章")),
-        ("form-25", ("購買憑證", "二十五號表")),
+        ("assessment", ("鼓室圖（可能做）", "身分證影本", "印章")),
+        ("form-25", ("購買憑證", "保固書影本")),
     )
 
     def test_guide_things_to_bring_are_plain_lists_with_icons(self):
@@ -9261,15 +9187,15 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
             address = account.get_by_role("link", name="hearwellweb@gmail.com")
             self.assertEqual(address.count(), 1)
             self.assert_flat(address)
-            # #660: this account has no email, so the email row and the reminder offer 補上, two
-            # outline buttons to the same page rather than list rows.
+            # #660: this account has no email, so the email row offers 設定, an outline button
+            # rather than a list row.
             add_email = self.main().locator('a[href="/account/email"]')
-            self.assertEqual(add_email.count(), 2)
+            self.assertEqual(add_email.count(), 1)
             links = (
                 self.main()
                 .get_by_role("link")
                 .filter(has_not_text="hearwellweb@gmail.com")
-                .filter(has_not_text="補上")
+                .filter(has_not_text="設定")
             )
             self.assertEqual(
                 [link.get_attribute("href") for link in links.all()],
@@ -10723,17 +10649,6 @@ class JumpHighlightTest(SavesFailureArtifacts, ScrollHelpersOnAPhone, StaticLive
                 self.page.get_by_role("link", name="什麼時候要馬上就醫").click()
                 self.assert_lights(self.samples(), reduced=motion == "reduce")
 
-    # Acceptance 15: a stop's 修改 lights its question (#779: at its chapter's foot, as my
-    # guide no longer draws the route to jump back to).
-    def test_a_stop_s_edit_lights_its_question(self):
-        AidAndSubsidy.objects.create(user=self.user, certificate="yes")
-        self.open("/guide/assessment")
-        with self.saving_artifacts():
-            self.sample_next_page("#stop-question")
-            self.main().get_by_role("link", name="修改身障鑑定與鑑定醫院的回答").click()
-            expect(self.page).to_have_url(re.compile(r"\?edit=1#stop-question$"))
-            self.assert_lights(self.samples())
-
     # Acceptance 17: the skip link and the answer page's error summary light nothing; the
     # question keeps only its red marking.
     def test_skip_link_and_error_summary_light_nothing(self):
@@ -11171,14 +11086,14 @@ class ContentAndContact576Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLive
         with self.saving_artifacts():
             self.open("/guide/assessment", self.PHONE, signed_in=False)
             # #760: signed out the 補助站 are folded, so 九號表 is passed by, as the route does.
-            row = self.main().get_by_role("link", name="下一章 去找聽力師之前", exact=True)
+            row = self.main().get_by_role("link", name="下一章 去找助聽器公司之前", exact=True)
             self.assertGreaterEqual(row.bounding_box()["height"], 44)
             back = self.main().get_by_role("link", name="回到助聽器選配與補助").last
             self.assertLess(row.bounding_box()["y"], back.bounding_box()["y"])
             self.assert_fits_a_phone_at_double_text_size("/guide/assessment next chapter", 390)
             self.double_text(False)
             row.click()
-            expect(self.main().get_by_role("heading", level=1)).to_have_text("去找聽力師之前")
+            expect(self.main().get_by_role("heading", level=1)).to_have_text("去找助聽器公司之前")
             self.open("/guide/form-25", self.PHONE, signed_in=False)
             expect(self.main().get_by_role("link", name=re.compile("^下一章"))).to_have_count(0)
 
@@ -11445,7 +11360,6 @@ class TypeSizesT357Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerT
     report = WhiteCardRuleTest.report
     shared_report = WhiteCardRuleTest.shared_report
     guide_with_records = WhiteCardRuleTest.guide_with_records
-    answered_chapter = WhiteCardRuleTest.answered_chapter
     trend_records = WhiteCardRuleTest.trend_records
     answering = WhiteCardRuleTest.answering
 
@@ -11458,13 +11372,6 @@ class TypeSizesT357Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerT
         self.audiogram()
         Audiogram.objects.create(user=self.user, tested_on=date(2026, 10, 20))
         return "/audiograms/compare"
-
-    def notice_halfway(self):
-        """Form 9's chapter with the notice received and its ears not yet answered, so what is
-        kept shows above the question (#777; #779: no longer on the route)."""
-        self.answered_chapter()
-        AidAndSubsidy.objects.filter(user=self.user).update(form_9_done=True, notice_received=True)
-        return "/guide/form-9"
 
     # Acceptance 2: the score bar's ends, IOI-HA's scale ends and the guide's meter label are
     # 1rem; on a narrow phone both ends stay whole under the bar (its level line went in
@@ -11502,7 +11409,7 @@ class TypeSizesT357Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerT
                     self.assertLessEqual(bar["x"] + bar["width"], 320)
 
     # Acceptance 3: the footer, the report's and the family's copy's two reminders (the
-    # audiogram's under it), form help and a stop's kept answer are at least 1rem;
+    # audiogram's under it), form help are at least 1rem;
     # so is the audiogram comparison's line legend, needed to read the chart (owner, #357).
     def test_text_to_read_is_at_least_1rem(self):
         audiogram_reminder = "#report-audiogram > p:last-child"
@@ -11527,7 +11434,6 @@ class TypeSizesT357Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerT
                 lambda test: test.two_audiograms(),
                 ".compare-legend",
             ),
-            ("notice's kept answer", True, lambda test: test.notice_halfway(), ".route-answer"),
         )
         for name, signed_in, path, selector in cases:
             with self.subTest(page=name):
@@ -11546,7 +11452,7 @@ class TypeSizesT357Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerT
         cases = (
             ("wizard", "/questionnaire_list?wizard=1"),
             ("answer page", lambda test: test.answering("hhie-s")),
-            ("guide chapter question", "/guide/assessment"),
+            ("my progress", "/guide/progress"),
             ("new audiogram", "/audiograms/new"),
         )
         for name, path in cases:
@@ -12088,19 +11994,12 @@ class FittingGuideT367Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServ
     # Acceptance 2: on a phone each answer fills its own row; on a desktop they share one row,
     # equally wide. The answer page keeps one answer a row.
     def test_single_choice_answers_are_equal_rows_on_a_phone_and_one_row_on_a_desktop(self):
-        cases = (
-            ("chapter", "/guide/assessment", "#stop-question fieldset .stop-answers", ".btn"),
-            (
-                "chapter radios",
-                "/guide/after-fitting",
-                "#stop-question fieldset:has(input[name=ear]) div.choice-group",
-                "label",
-            ),
-        )
+        cases = (("my progress", "/guide/progress", '[data-asks="ear"] div.choice-group', "label"),)
         for name, path, group, option in cases:
             for width in (self.PHONE[0], self.DESKTOP[0]):
                 with self.subTest(page=name, width=width):
                     self.visit(True, path, width=width)
+                    self.main().get_by_role("radio", name="已經在戴助聽器").check()
                     group_box = self.main().locator(group).bounding_box()
                     boxes = self.boxes(self.main().locator(group).locator(option))
                     self.assertGreater(len(boxes), 1)
@@ -12128,22 +12027,28 @@ class FittingGuideT367Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServ
                 open_guide_folds(self.page)
                 groups = self.main().locator(".fact-rows")
                 expect(groups.first).to_be_visible()
+                # The owner's canvas of 2026-12-22: 補助分哪幾級 has the meaning over its figure.
+                first, last = (
+                    ("meaning", "value") if slug == "types-and-prices" else ("value", "meaning")
+                )
+                parts = {"value": ".fact-rows-value", "meaning": "li > :not(.fact-rows-value)"}
                 for group in groups.all():
-                    values = self.boxes(group.locator(".fact-rows-value"))
-                    meanings = group.locator("li > :last-child")
+                    meanings = group.locator(parts["meaning"])
                     starts = {round(box["x"]) for box in self.boxes(meanings)}
                     self.assertEqual(len(starts), 1, starts)
-                    for value, meaning in zip(values, self.boxes(meanings), strict=True):
-                        # Stat cards stack the meaning cleanly under the large blue figure.
-                        self.assertGreaterEqual(meaning["y"], value["y"] + value["height"] - 1)
+                    uppers = self.boxes(group.locator(parts[first]))
+                    lowers = self.boxes(group.locator(parts[last]))
+                    for upper, lower in zip(uppers, lowers, strict=True):
+                        # Stat cards stack the figure and its meaning cleanly.
+                        self.assertGreaterEqual(lower["y"], upper["y"] + upper["height"] - 1)
                     for meaning in meanings.all():
                         self.assertGreater(meaning.evaluate(self.LAST_LINE_EMS), 2.5)
             with self.subTest(chapter=slug, double_text_size=True):
                 self.assert_fits_a_phone_at_double_text_size(slug, width=self.PHONE[0])
                 for row in self.main().locator(".fact-rows li").all():
-                    value = row.locator(".fact-rows-value").bounding_box()
-                    meaning = row.locator(":scope > :last-child").bounding_box()
-                    self.assertGreaterEqual(meaning["y"], value["y"] + value["height"] - 1)
+                    upper = row.locator(":scope > :first-child").bounding_box()
+                    lower = row.locator(":scope > :last-child").bounding_box()
+                    self.assertGreaterEqual(lower["y"], upper["y"] + upper["height"] - 1)
 
     # Acceptance 8: 1.5rem between 配戴之後's title and its first box (#467: the key cards).
     def test_after_fitting_keeps_its_title_off_the_first_box(self):
@@ -12210,13 +12115,13 @@ class FamilyAndAccountT361Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLive
             self.assertEqual(label.evaluate("el => getComputedStyle(el).fontWeight"), "700")
             self.assertEqual(label.evaluate("el => getComputedStyle(el).color"), self.HEADING)
 
-    # Acceptance 7: the words under the title keep the 回首頁 button well away from it.
+    # Acceptance 7: the 回首頁 button stands well away from the title.
     def test_expired_link_sets_the_button_apart(self):
         for size in (self.DESKTOP, self.PHONE):
             with self.subTest(width=size[0]):
                 self.open("/shared/no-such-link", size, signed_in=False)
                 main = self.main()
-                words = main.get_by_text(re.compile("^分享連結 7 天後會失效")).bounding_box()
+                words = main.get_by_role("heading", level=1).bounding_box()
                 button = main.get_by_role("link", name="回首頁").bounding_box()
                 self.assertGreaterEqual(
                     button["y"] - (words["y"] + words["height"]), 2 * self.rem() - 1
@@ -13154,7 +13059,7 @@ class FamilyReluctantTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServe
                     shown = self.group().get_by_text(words, exact=True).locator("visible=true")
                     expect(shown).to_have_count(1 if option is chosen else 0)
         # #469 (the #468 mockup): bold labels, not section titles.
-        for label in ("可以試的說法", "容易有反效果的說法", "下一步"):
+        for label in ("可以試看看的說法", "容易有反效果的說法", "下一步"):
             expect(self.live().get_by_text(label, exact=True)).to_be_visible()
         for words, _ in chosen.next_steps:
             expect(self.live().get_by_role("link", name=words)).to_be_visible()
@@ -13289,10 +13194,10 @@ class FamilyHearingAidsTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveSer
         with self.saving_artifacts():
             self.open("/family", signed_in=False)
             self.main().get_by_role("navigation", name="專區內容").get_by_role(
-                "link", name=re.compile("怪怪的怎麼辦")
+                "link", name=re.compile("助聽器相關知識")
             ).click()
             expect(self.page).to_have_url(f"{self.live_server_url}{self.PATH}")
-            expect(self.main().get_by_role("heading", level=1)).to_have_text("助聽器")
+            expect(self.main().get_by_role("heading", level=1)).to_have_text("助聽器相關知識")
             current = self.page.get_by_role("navigation", name="主要導覽").locator(
                 '[aria-current="page"]'
             )
@@ -13302,16 +13207,13 @@ class FamilyHearingAidsTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveSer
 
             self.group().get_by_label(self.NO_SOUND.label).check()
             self.assert_shows(self.NO_SOUND)
-            expect(self.live().get_by_role("link", name=self.NO_SOUND.links[0][0])).to_be_visible()
 
             self.group().get_by_label(self.URGENT.label).check()
             self.assert_shows(self.URGENT)
             expect(self.live().get_by_text(self.URGENT.urgent, exact=True)).to_be_visible()
             expect(self.live().locator(".part-label")).to_have_count(0)
-            self.live().get_by_role("link", name="什麼時候要馬上就醫").click()
-            expect(self.page).to_have_url(f"{self.live_server_url}/family#urgent-title")
+            expect(self.live().get_by_role("link")).to_have_count(0)
 
-            self.page.goto(f"{self.live_server_url}{self.PATH}")
             expect(self.main().get_by_text("內容查核於 2026/11/14。")).to_be_visible()
             self.main().get_by_role("link", name="回到家人專區").click()
             expect(self.page).to_have_url(f"{self.live_server_url}/family")
@@ -13352,7 +13254,6 @@ class FamilyHearingAidsTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveSer
                 rem = self.rem()
                 targets = (
                     *self.group().locator("label").all(),
-                    *self.live().get_by_role("link").all(),
                     self.main().get_by_role("link", name="「助聽器的種類與價格」"),
                     *self.main()
                     .get_by_role("navigation", name="這一頁的內容")
@@ -13368,7 +13269,6 @@ class FamilyHearingAidsTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveSer
                     self.group().locator("label").first,
                     self.live().locator(".part-label").first,
                     self.live().locator("li").first,
-                    self.live().get_by_role("link").first,
                 ):
                     self.assertGreaterEqual(self.font_size(words), rem)
 
@@ -13379,17 +13279,14 @@ class FamilyHearingAidsTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveSer
             for words in (
                 self.group().locator("label > span").first,
                 self.live().locator("li").first,
-                self.live().locator(".link-card-title").first,
             ):
                 self.assertGreaterEqual(words.bounding_box()["width"], 3 * self.font_size(words))
 
-    def test_urgent_words_and_link_fit_a_phone_at_double_text_size(self):
+    def test_urgent_words_fit_a_phone_at_double_text_size(self):
         with self.saving_artifacts():
             self.open(self.PATH, (320, 640), signed_in=False)
             self.group().get_by_label(self.URGENT.label).check()
             self.assert_fits_a_phone_at_double_text_size(f"{self.PATH} with the urgent one picked")
-            link = self.live().get_by_role("link")
-            self.assertGreaterEqual(link.bounding_box()["height"], 44)
             words = self.live().get_by_text(self.URGENT.urgent, exact=True)
             self.assertGreaterEqual(self.font_size(words), self.rem())
 
@@ -13418,10 +13315,9 @@ class FamilyVisitsTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTe
             self.main().get_by_role("link", name="看九號表的流程"),
             self.main().get_by_role("link", name=re.compile("補助檢核")),
             self.main().get_by_role("button", name="列印或存成 PDF"),
-            self.main().get_by_text("勾選不會留下，可以列印帶去。"),
         ):
             expect(bar).to_be_hidden()
-        expect(self.main().get_by_role("heading", level=1)).to_have_text("陪診與代辦")
+        expect(self.main().get_by_role("heading", level=1)).to_have_text("陪診與待辦")
         expect(self.main().get_by_text("一定要先拿到核定通知再買")).to_be_visible()
         expect(self.main().get_by_text("內容查核於 2026/10/22。")).to_be_visible()
 
@@ -13444,10 +13340,10 @@ class FamilyVisitsTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTe
         with self.saving_artifacts():
             self.open("/family", signed_in=False)
             self.main().get_by_role("navigation", name="專區內容").get_by_role(
-                "link", name=re.compile("陪診與代辦")
+                "link", name=re.compile("陪診與待辦")
             ).click()
             expect(self.page).to_have_url(f"{self.live_server_url}{self.PATH}")
-            expect(self.main().get_by_role("heading", level=1)).to_have_text("陪診與代辦")
+            expect(self.main().get_by_role("heading", level=1)).to_have_text("陪診與待辦")
             current = self.page.get_by_role("navigation", name="主要導覽").locator(
                 '[aria-current="page"]'
             )
@@ -13570,7 +13466,6 @@ class FamilyVisitsTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTe
                 for words in (
                     *self.main().locator("legend").all(),
                     *self.main().locator("label").all(),
-                    self.main().get_by_text("勾選不會留下，可以列印帶去。"),
                     self.main().locator(".tip-box"),
                 ):
                     self.assertGreaterEqual(self.font_size(words), rem)
@@ -14312,7 +14207,7 @@ class FamilyCareTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTest
             problems.get_by_label(problem).check()
             self.shape(self.IN_THE_EAR).check()
             expect(problems.get_by_label(problem)).to_be_checked()
-            expect(problems.locator('[aria-live="polite"]')).to_contain_text("可以先檢查")
+            expect(problems.locator('[aria-live="polite"]')).to_contain_text("請先檢查")
             expect(problems.get_by_role("checkbox")).to_have_count(0)
 
     # A screen reader hears the words: drawings load visibly, stay hidden from it, and say nothing.
@@ -14678,9 +14573,8 @@ class WearMotionTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTest
             tube_drawn = tube.bounding_box()
             expect(arrow).to_be_visible()
 
-            # From the step before's box, Tab reaches it.
-            before = self.live().locator("li", has=self.page.get_by_text("3. 先掛機身"))
-            before.get_by_role("checkbox").focus()
+            # From the step's own box, Tab reaches it.
+            step.get_by_role("checkbox").focus()
             self.page.keyboard.press("Tab")
             expect(button).to_be_focused()
             self.page.clock.pause_at(self.CLOCK + timedelta(hours=1))
@@ -15520,8 +15414,8 @@ class GuideRedesign467Test(SavesFailureArtifacts, OnAPhone, StaticLiveServerTest
         super().tearDownClass()
 
     def setUp(self):
-        # 55 dB in both ears and 去找聽力師之前 read: 記錄聽力圖 and it are done, 您在這裡 is the
-        # assessment, the second stop (ADR 0074).
+        # 55 dB in both ears and 去找助聽器公司之前 read: 記錄聽力圖 and it are done, 您在這裡 is
+        # the assessment, the second stop (ADR 0074).
         self.user = consented_user(username="guide_467")
         audiogram = Audiogram.objects.create(user=self.user, tested_on=date(2026, 10, 1))
         AudiogramPoint.objects.bulk_create(
@@ -15568,7 +15462,7 @@ class GuideRedesign467Test(SavesFailureArtifacts, OnAPhone, StaticLiveServerTest
         (
             "form-9",
             "steps-title",
-            "帶申請表、身分證正本和九號表，到戶籍所在地的公所，也可以線上申請。",
+            "到戶籍所在地的公所或輔具中心，也可以線上申請。",
         ),
         ("form-9", "issuer-title", "各縣市輔具中心"),
         ("form-9", "reapply", "再次申請簡易型，不需要重新評估。"),
@@ -15611,21 +15505,21 @@ class GuideRedesign467Test(SavesFailureArtifacts, OnAPhone, StaticLiveServerTest
             expect(section.locator("ol.step-list > li")).to_have_count(6)
             for words in (
                 "做評估，拿到九號表",
-                "到公所申請",
+                "到公所／輔具中心申請",
                 "等核定通知",
-                "購買並請款",
-                "使用效益驗證",
+                "購買助聽器",
+                "使用效益驗證（25 號表）",
                 "核銷",
                 "3 個月內有效",
                 "10 天內核定",
-                "6 個月內",
-                "配戴 1–3 個月內",
-                "1 個月內撥款",
+                "收到公文後 6 個月內",
+                "配戴 1–3 個月內完成",
+                "受理後 1 個月內撥款",
                 "先拿到核定通知再買，沒核定就先買的不補助。",
             ):
                 with self.subTest(words=words):
                     expect(section.get_by_text(words, exact=True)).to_be_visible()
-            words = section.get_by_text("找聽力師或縣市輔具中心。九號表 3 個月內有效。")
+            words = section.get_by_text("找合規醫院／聽力所或輔具中心開立九號表")
             expect(words).to_be_hidden()
             expect(section.get_by_text("身心障礙者輔具費用補助辦法").first).to_be_visible()
             section.get_by_text("看每一步的說明", exact=True).click()
@@ -15640,7 +15534,7 @@ class GuideRedesign467Test(SavesFailureArtifacts, OnAPhone, StaticLiveServerTest
             self.page.route("**/guide.js", lambda route: route.abort())
             self.page.goto(f"{self.live_server_url}/guide/form-9")
             expect(self.page.locator("html")).to_have_class(re.compile(r"\bguide-folds-pending\b"))
-            words = self.main().get_by_text("帶申請表、身分證正本和九號表")
+            words = self.main().get_by_text("到戶籍所在地的公所或輔具中心")
             expect(words).to_be_hidden()
             expect(self.main().get_by_text("做評估，拿到九號表", exact=True)).to_be_visible()
             expect(self.page.locator("html")).not_to_have_class(
@@ -15670,24 +15564,17 @@ class GuideRedesign467Test(SavesFailureArtifacts, OnAPhone, StaticLiveServerTest
                 with self.subTest(link=link.inner_text()):
                     self.assertGreaterEqual(link.bounding_box()["height"], 44)
 
-    # The owner's decision (2026-11-12, #463's --choice-border): a stop question's choices are
-    # framed in the fields' grey, 4.7:1 on white, at a chapter's foot (#779: no longer a route).
-    def test_stop_question_choices_have_the_fields_edge(self):
-        Submission.objects.create(
-            user=self.user,
-            questionnaire=Questionnaire.objects.create(questionnaire_name="HHIE-S", code="hhie-s"),
-            wearing_hearing_aid=True,
-        )
+    # The owner's decision (2026-11-12, #463's --choice-border): the route's choices are framed in
+    # the fields' grey, 4.7:1 on white; they are 我的進度's now (ADR 0093).
+    def test_my_progress_choices_have_the_fields_edge(self):
         self.open()
         with self.saving_artifacts():
-            for path, question in (("/guide/after-fitting", "#stop-question .stop-question"),):
-                with self.subTest(path=path):
-                    self.page.goto(f"{self.live_server_url}{path}")
-                    choices = self.main().locator(f"{question} div.choice-group label")
-                    self.assertGreater(choices.count(), 1)
-                    for choice in choices.all():
-                        colour = choice.evaluate("el => getComputedStyle(el).borderTopColor")
-                        self.assertEqual(colour, "rgb(108, 117, 125)")
+            self.page.goto(f"{self.live_server_url}/guide/progress")
+            choices = self.main().locator('[data-asks="step"] label')
+            self.assertEqual(choices.count(), 7)
+            for choice in choices.all():
+                colour = choice.evaluate("el => getComputedStyle(el).borderTopColor")
+                self.assertEqual(colour, "rgb(108, 117, 125)")
 
 
 class LearnFamilyQaT469Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTestCase):
@@ -15747,7 +15634,7 @@ class LearnFamilyQaT469Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveSer
     # folded; without JavaScript its tips show.
     def test_a_jump_to_the_aid_row_opens_it(self):
         share = ReportShare.objects.create(user=consented_user(username="t469_jump"))
-        tip = "剛開始不習慣是正常的"
+        tip = "多肯定他的努力"
 
         def aid():
             return self.main().locator("details#aid-title")
@@ -18472,13 +18359,13 @@ class ClinicCardPrintTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServe
             "elder": {
                 "title": ["花3分鐘，看看", "聽力對生活的影響"],
                 "sees": ["回答10題，", "馬上看到結果和建議"],
-                "free": ["不用註冊・免費"],
+                "free": ["免註冊・免費"],
                 "camera": ["用手機相機掃"],
             },
             "family": {
                 "title": ["陪家人一起", "面對聽力問題"],
                 "sees": ["怎麼跟他說話、陪他看診、", "助聽器怎麼照顧"],
-                "free": ["不用註冊・免費"],
+                "free": ["免註冊・免費"],
                 "camera": ["用手機相機掃"],
             },
         }
@@ -18646,7 +18533,7 @@ class FamilyDoorsAndSendTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTe
                     expect(box).to_contain_text(
                         f"{self.live_server_url}/questionnaire_list?via=send"
                     )
-                    for name in ("傳給他做篩檢", "複製訊息"):
+                    for name in ("傳給家人做篩檢", "複製訊息"):
                         expect(self.main().get_by_role("button", name=name)).to_be_hidden()
 
 
@@ -19827,10 +19714,7 @@ class DoneTickTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
     def test_the_done_pages_strip_draws_its_tick(self):
         self.open("/")
         with self.saving_artifacts():
-            for path, words in (
-                ("/feedback/sent", "意見回饋已送出。"),
-                ("/reminder/cancelled", "已取消 email 重測提醒。"),
-            ):
+            for path, words in (("/reminder/cancelled", "已取消 email 重測提醒。"),):
                 with self.subTest(path):
                     self.page.evaluate("sessionStorage.removeItem('doneTicks')")
                     self.page.goto(f"{self.live_server_url}{path}")

@@ -11,31 +11,46 @@ from screening.tests.helpers import consented_user
 # chapters tidy-up (2026-10-23, the owner's request): step titles, the amounts as rows of numbers.
 # #467 (H1 + H2): the parts titled as questions, read after the key cards.
 FORM_9 = (
-    "「九號表」是買助聽器前要做的輔具評估報告書（格式編號 9）。"
+    "「九號表」是買助聽器前要做的輔具評估報告書（格式編號 9）。",
     "有身心障礙證明的人，帶著它向戶籍所在地的公所申請助聽器補助。",
     "我可以申請嗎？",
     "有聽覺機能身心障礙證明（第二類 b230、s260，或舊制 02）的人。輕度也可以，不限年齡。",
     "中度以上視覺障礙，而且好的那一耳聽力損失大於 40 dB 的人。",
     "最近一年在國內住超過 183 天。",
     "要怎麼辦？",
-    # Readability batch 2 (the owner's A): the six steps in sight, their words behind
-    # 看每一步的說明, the warning once, in step 4.
+    # The owner's canvas of 2026-12-22 rewrote the steps, with what to bring to each.
     "做評估，拿到九號表",
-    "找聽力師或縣市輔具中心。九號表 3 個月內有效。",
-    "到公所申請",
-    "帶申請表、身分證正本和九號表，到戶籍所在地的公所，也可以線上申請。",
+    "找合規醫院／聽力所或輔具中心開立九號表",
+    "3 個月內有效",
+    "到公所／輔具中心申請",
+    "到戶籍所在地的公所或輔具中心，也可以線上申請。要帶：",
+    "補助申請表 臨櫃領表或縣市社會局網站下載",
+    "身分證正本 九號表 身心障礙證明 印章",
+    "中／低收入證明（有的話）",
+    "線上申請補助",
     "等核定通知",
-    "主管機關收到評估報告後，10 天內會核定。",
-    "購買並請款",
-    "收到核定通知後 6 個月內。",
+    "10 天內核定",
+    "購買助聽器",
     "先拿到核定通知再買，沒核定就先買的不補助。",
-    "使用效益驗證",
-    "買中階型、進階型或雙對側傳聲型的人，配戴滿 1 個月到 3 個月內要做，"
-    "拿到二十五號表。 看二十五號表",
+    "（若走代償墊付這一步不需付全額）",
+    "收到公文後 6 個月內",
+    "使用效益驗證（25 號表）",
+    "買中階型、進階型或雙對側傳聲型的人需做 25 號表",
+    "配戴 1–3 個月內完成",
+    "助聽器調整報告 調整日期需在購買日期之後",
     "核銷",
-    "帶購買憑證、保固書影本（和二十五號表）。受理後 1 個月內撥款。",
+    "自己先付全額，再請款",
+    "送到戶籍所在地的公所或縣市社會局（處），也可以線上上傳。要帶：",
+    "25 號表 簡易型不用",
+    "存摺影本 本人的帳戶",
+    "線上申請撥款",
+    "受理後 1 個月內撥款",
+    "審核通過後，補助款匯入您的帳戶。",
+    "找特約廠商，只付差額（代償墊付）",
+    "把 25 號表正本交給幫您選配的特約廠商門市，由廠商向政府請款。",
+    "買助聽器時，只付扣掉補助後的差額。",
     "九號表去哪裡開？",
-    "聽力師或縣市輔具中心的評估人員都可以開，例如醫院耳鼻喉科的聽力師。",
+    "特約醫院或縣市輔具中心的評估人員都可以開，例如特約醫院耳鼻喉科的聽力師。",
     "各縣市輔具中心",
     "看各縣市輔具中心電話",
     "可以補助多少錢？",
@@ -48,15 +63,16 @@ FORM_9 = (
     "100% 低收入戶",
     "75% 中低收入戶",
     "50% 一般戶",
-    "滿 65 歲以後才第一次鑑定為輕度的人，申請進階型另有總額上限："
-    "低收入戶 20,000 元、中低收入戶 15,000 元、一般戶 10,000 元。",
+    "滿 65 歲以後才第一次鑑定為輕度的人，申請進階型另有總額上限",
+    "20,000 元 低收入戶",
+    "15,000 元 中低收入戶",
+    "10,000 元 一般戶",
     "雙耳一起申請或分開申請，都算同一項。",
-    "用了幾年可以換新的？",
+    "用幾年可以換新？",
     "滿 4 年 可以再申請（最低使用年限）",
     "每 2 年 12 歲以下可以申請一次",
     "再次申請簡易型，不需要重新評估。",
     "沒有身障證明，長輩還有什麼補助？",
-    "不能申請上面的補助，但還有下面這些資源。",
     "低收入戶老人配戴助聽器補助",
     "5,500 元 每只最多，同一耳 4 年一次",
     "65 歲以上（原住民 55 歲以上）的低收入戶，經健保合約醫療院所診斷，"
@@ -109,6 +125,10 @@ CENTRES_SAMPLE = (
 CENTRES_SOURCE = "資料來源： 輔具資源入口網"
 
 
+STEP_NUMBER = r'<span class="step-list-number">\d+</span>'
+APPLY_ONLINE = "https://atonline.sfaa.gov.tw/"
+
+
 class Form9ChapterTests(TestCase):
     """#223: the form 9 subsidy chapter of the hearing-aid guide."""
 
@@ -128,8 +148,13 @@ class Form9ChapterTests(TestCase):
         # Spec #846 acceptance 8: the chapter is the one page for 助聽器補助; its two tools are a
         # tap away, the new line in the same words as the one before it.
         content = self.client.get(self.url).content.decode()
-        check = '<p>想知道還缺什麼？可以用<a class="tap-link" href="/family/visits/subsidy">'
-        estimate = '<p>想先算算可以拿多少？可以用<a class="tap-link" href="/guide/subsidy">'
+        check = (
+            '<p class="mb-0">想知道還缺什麼？可以用'
+            '<a class="tap-link" href="/family/visits/subsidy">'
+        )
+        estimate = (
+            '<p class="mb-0">想先算算可以拿多少？可以用<a class="tap-link" href="/guide/subsidy">'
+        )
         self.assertIn(f"{check}補助檢核</a>。</p>", content)
         self.assertIn(f"{estimate}補助試算</a>。</p>", content)
         self.assertGreater(content.index(estimate), content.index(check))
@@ -138,7 +163,7 @@ class Form9ChapterTests(TestCase):
         content = self.client.get(self.url).content.decode()
         # Each part's title is a section title (T1, ADR 0043), without a top margin.
         for anchor, title in (
-            ("reapply", "用了幾年可以換新的？"),
+            ("reapply", "用幾年可以換新？"),
             ("without-certificate", "沒有身障證明，長輩還有什麼補助？"),
         ):
             with self.subTest(anchor=anchor):
@@ -194,7 +219,14 @@ class Form9ChapterTests(TestCase):
         section = content[start : content.index("</section>", start)]
         values = re.findall(r'<span class="fact-rows-value">(.*?)</span>', section)
         self.assertEqual(
-            values, ["2,000 元", "10,000 元", "20,000 元", "30,000 元", "100%", "75%", "50%"]
+            values,
+            [
+                *("2,000 元", "10,000 元", "20,000 元", "30,000 元"),
+                *("100%", "75%", "50%"),
+                # Assessed for the first time after 65: the owner's canvas of 2026-12-22 made
+                # the sentence's three limits rows too.
+                *("20,000 元", "15,000 元", "10,000 元"),
+            ],
         )
 
     def test_steps_warn_against_buying_before_approval_and_link_to_form_25(self):
@@ -203,7 +235,7 @@ class Form9ChapterTests(TestCase):
         steps = content[start : content.index("</section>", start)]
         self.assertIn("先拿到核定通知再買，沒核定就先買的不補助。", steps)
         form_25 = reverse("guide_chapter", args=["form-25"])
-        self.assertIn(f'<a href="{form_25}">看二十五號表</a>', steps)
+        self.assertIn(f'<a href="{form_25}">25 號表</a>', steps)
 
     # Readability batch 2 (the owner's A, mockup-readability-batch2.html): one list of the six
     # steps in sight, each step's words shown while 看每一步的說明 over it is open (site.css; the
@@ -215,40 +247,49 @@ class Form9ChapterTests(TestCase):
         start = content.index('<h2 id="steps-title"')
         steps = content[start : content.index("</section>", start)]
         self.assertNotIn("tip-box", steps)
-        self.assertEqual(steps.count('<ol class="step-list"'), 1)
-        first = steps.index('<ol class="step-list" role="list">')
+        self.assertEqual(steps.count('<ol class="step-list mt-3"'), 1)
+        first = steps.index('<ol class="step-list mt-3" role="list">')
         last = steps.index("</ol>")
         toggle = re.search(r"<details([^>]*)><summary>看每一步的說明</summary></details>", steps)
         self.assertIsNotNone(toggle)
         self.assertIn("data-step-details", toggle.group(1))
         self.assertLess(toggle.end(), first)
         self.assertIn("來源：", steps[last:])
-        items = re.findall(r"<li>(.*?)</li>", steps[first:last], re.S)
-        self.assertEqual(len(items), 6)
+        # Each step from its number to the next: most hold a list of what to bring.
+        items = re.split(STEP_NUMBER, steps[first:last])[1:]
         # The circles carry the numbers for screen readers too: the list's own markers are off.
         numbers = re.findall(r'<span class="step-list-number">(\d+)</span>', steps)
         self.assertEqual(numbers, ["1", "2", "3", "4", "5", "6"])
+        self.assertEqual(len(items), 6)
+        # 等核定通知 has nothing to add to its title and its time limit.
         for number, item in enumerate(items, 1):
             with self.subTest(step=number):
-                self.assertEqual(item.count('<span class="step-detail">'), 1)
+                self.assertEqual("step-detail" in item, number != 3)
         self.assertEqual(steps.count("先拿到核定通知再買"), 1)
         self.assertIn("先拿到核定通知再買，沒核定就先買的不補助。", items[3])
+
+    # The owner's canvas of 2026-12-22: applying and claiming each have their link.
+    def test_applying_and_claiming_link_to_the_online_service(self):
+        content = self.client.get(self.url).content.decode()
+        links = re.findall(rf'<a class="btn [^"]*" href="{APPLY_ONLINE}">(.*?)</a>', content)
+        self.assertEqual(links, ["線上申請補助", "線上申請撥款"])
 
     def test_each_step_has_its_time_limit_tag(self):
         content = self.client.get(self.url).content.decode()
         start = content.index('<h2 id="steps-title"')
         steps = content[start : content.index("</section>", start)]
-        items = re.findall(r"<li>(.*?)</li>", steps, re.S)
+        items = re.split(STEP_NUMBER, steps)[1:]
         # Not hidden from screen readers: with the words folded, the tag is the time limit.
-        self.assertEqual(re.findall(r'<span class="step-when"([^>]*)>', steps), [""] * 5)
-        tags = [re.findall(r'<span class="step-when"[^>]*>(.*?)</span>', item) for item in items]
+        tag = r'<span class="step-when"><span class="line-icon">.*?</span>([^<]+)</span>'
+        self.assertEqual(steps.count('class="step-when"'), 5)
+        tags = [re.findall(tag, item, re.S) for item in items]
         expected = [
             ["3 個月內有效"],
             [],
             ["10 天內核定"],
-            ["6 個月內"],
-            ["配戴 1–3 個月內"],
-            ["1 個月內撥款"],
+            ["收到公文後 6 個月內"],
+            ["配戴 1–3 個月內完成"],
+            ["受理後 1 個月內撥款"],
         ]
         self.assertEqual(tags, expected)
 

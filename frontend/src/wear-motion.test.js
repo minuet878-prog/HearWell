@@ -73,7 +73,8 @@ describe("addMotionButtons", () => {
     expect(buttons()).toHaveLength(2);
     for (const button of buttons()) {
       expect(button.textContent).toContain("看動作");
-      expect(button.previousElementSibling.dataset.motion).toBeDefined();
+      expect(button.closest("li").querySelector("svg").dataset.motion).toBeDefined();
+      expect(button.previousElementSibling.matches("label")).toBe(true);
       expect(button.type).toBe("button");
     }
   });
@@ -107,7 +108,7 @@ describe("playing a motion", () => {
     serverPage();
     addMotionButtons(fakeWindow());
     [button] = buttons();
-    svg = button.previousElementSibling;
+    svg = button.closest("li").querySelector("svg");
   });
 
   afterEach(() => {
@@ -237,7 +238,7 @@ it("moves only the drawing whose button was pressed", () => {
   const [first, second] = buttons();
   second.click();
   vi.advanceTimersByTime(1000);
-  const still = first.previousElementSibling;
+  const still = first.closest("li").querySelector("svg");
   expect(pieces(still)[1].getAttribute("transform")).toBe("translate(846 628)");
   expect(arrowsGone(still)).toBe(false);
   expect(words(first)).toBe("看動作");

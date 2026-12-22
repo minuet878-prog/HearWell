@@ -48,14 +48,8 @@ def bird(response):
 
 
 class BirdDialogueTests(TestCase):
-    def test_login_title_is_in_the_bubble_under_the_canvas_lead(self):
-        self.assertEqual(bird(self.client.get(reverse("login"))), ("歡迎回來。", "登入"))
-
-    def test_account_lead_names_the_account(self):
-        # The canvas's ProAccount: 「jason，這裡可以管理您的帳號。」
-        self.client.force_login(consented_user(username="jason"))
-        lead, title = bird(self.client.get(reverse("account_settings")))
-        self.assertEqual((lead, title), ("jason，這裡可以管理您的帳號。", "帳號設定"))
+    def test_login_title_is_alone_in_the_bubble(self):
+        self.assertEqual(bird(self.client.get(reverse("login"))), (None, "登入"))
 
     def test_every_lead_is_a_short_line(self):
         for key, lead in LEADS.items():
@@ -100,6 +94,38 @@ ONE_LINE = {
     "health_report",
     "learn",
     "hhi_comparison",
+    # The title alone since the owner's wording review of 2026-12-21 (全刪，標題都跟小鳥同排).
+    "about",
+    "account_settings",
+    "add_to_home",
+    "audiogram_compare",
+    "confirm_identity",
+    "delete_account",
+    "family_deadlines",
+    "family_guide",
+    "family_hearing_aids",
+    "family_huh",
+    "family_loud_tv",
+    "family_reluctant",
+    "family_signs",
+    "family_subsidy_check",
+    "family_talk",
+    "family_visits",
+    "feedback",
+    "guide",
+    "guide_chapter",
+    "guide_subsidy",
+    "hearing_loss_simulator",
+    "login",
+    "password_reset",
+    "privacy",
+    "qa_home",
+    "qa_topic",
+    "share_report",
+    "shared_cover",
+    "shared_report",
+    # A page that does not exist.
+    None,
 }
 
 

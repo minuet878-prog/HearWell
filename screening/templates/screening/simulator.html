@@ -1,5 +1,5 @@
 {% extends "screening/layout.html" %}
-{% load static custom_filters %}
+{% load static %}
 
 
 {% block main_class %}band-page{% endblock %}
@@ -12,8 +12,7 @@
 {# #487 (spec #484, the #485 mockup E1 + V1, ADR 0053): the degrees, the dark player and the hint are React's; without JavaScript the sentences and the hint are here instead. #}
 <section class="band-tile band-tile-dark band-tile-center">
 <div class="band-tile-narrow">
-{% include "screening/bird_dialogue.html" with lead="hearing_loss_simulator"|page_lead title="聽損模擬" %}
-<p class="band-lead">聽聽看他聽到的聲音：選一種程度，按播放，播放時可以切到「正常聽」比一比。</p>
+{% include "screening/bird_dialogue.html" with title="聽損模擬" %}
 {{ data|json_script:"simulator-data" }}
 <div id="simulator"></div>
 <noscript>

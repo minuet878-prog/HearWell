@@ -105,28 +105,19 @@ describe("playOnceOpened", () => {
       <ol class="journey-steps">
         <li><details class="journey-about"><summary>1</summary>
           <span class="done-stamp play-once-stamp">已完成</span></details></li>
-        <li><details class="journey-about"><summary>7</summary>
-          <svg><path class="countdown-gauge-arc play-once-ring"/></svg></details></li>
       </ol>`;
     playOnceOpened(document, ".journey-steps");
   });
 
   const stamp = () => document.querySelector(".done-stamp");
-  const arc = () => document.querySelector(".countdown-gauge-arc");
 
   it("keeps the stamp at rest once it has pressed down", () => {
     stamp().dispatchEvent(new Event("animationend", { bubbles: true }));
     expect(stamp().classList.contains("play-once-stamp")).toBe(false);
   });
 
-  it("keeps the semicircle drawn once it has drawn", () => {
-    arc().dispatchEvent(new Event("animationend", { bubbles: true }));
-    expect(arc().classList.contains("play-once-ring")).toBe(false);
-  });
-
-  it("leaves them to play until then", () => {
+  it("leaves it to play until then", () => {
     expect(stamp().classList.contains("play-once-stamp")).toBe(true);
-    expect(arc().classList.contains("play-once-ring")).toBe(true);
   });
 });
 

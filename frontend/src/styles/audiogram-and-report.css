@@ -499,6 +499,7 @@
      both when the table fits. The cells let the box's background through, or their white would
      hide the shadows; the table's space below moves outside the box, so no shadow runs past it. */
   .scroll-box {
+    position: relative; /* keeps its visually-hidden words from widening the page */
     overflow-x: auto;
     margin-bottom: 1rem;
     background:

@@ -1,0 +1,29 @@
+{% extends "screening/layout.html" %}
+{% block title %}{{ only|default:"我的進度" }}｜聽伴{% endblock %}
+{% block main_class %}band-page band-doc-page{% endblock %}
+{% block body %}
+{# 我的進度 (ADR 0093): the one place that asks how far the user has got, in place of the questions at the chapters' feet. The step chosen shows its own questions by CSS (.progress-form), so it works without JavaScript; the form reads only those. `only`: opened for one step, whose choice stays checked out of sight. #}
+<div class="guide-chapter wrap-anywhere">
+{% include "screening/bird_dialogue.html" with title=only|default:"我的進度" %}
+<form method="post" class="progress-form" autocomplete="off" novalidate>
+    {% csrf_token %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    {% for field in form %}
+    {% if field.widget_type == "date" %}
+    <div class="mb-6" data-asks="{{ field.name }}">
+        <label for="{{ field.id_for_label }}" class="form-label font-bold text-xl/normal">{{ field.label }}</label>
+        {{ field }}
+        {% include "screening/field_messages.html" with help_class="field-help" %}
+    </div>
+    {% else %}
+    <fieldset class="mb-6" data-asks="{{ field.name }}"{% if only and field.name == "step" %} hidden{% endif %}{% if field.aria_describedby %} aria-describedby="{{ field.aria_describedby }}"{% endif %}>
+        <legend class="font-bold text-xl/normal">{{ field.label }}</legend>
+        {% include "screening/field_messages.html" with help_class="field-help" %}
+        {{ field }}
+    </fieldset>
+    {% endif %}
+    {% endfor %}
+    <button class="btn btn-primary btn-lg w-full" type="submit">儲存</button>
+</form>
+</div>
+{% endblock %}

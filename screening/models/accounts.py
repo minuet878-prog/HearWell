@@ -37,8 +37,9 @@ CONSENT_VERSION = 9
 # wording (the guide pages and the hospital search read, the to-do ticks gone) moved only the
 # date, to the day it goes live. Spec #794 (#796) names deleting single records and moves only
 # the date, to the day it goes live. Spec #829 (#835) points to the 管理紀錄 page and moves only
-# the date, to the day it goes live.
-PRIVACY_UPDATED_ON = date(2026, 12, 2)
+# the date, to the day it goes live. 是否算過補助 (ADR 0093) moves only the date, to the day it
+# goes live.
+PRIVACY_UPDATED_ON = date(2026, 12, 23)
 
 
 class User(AbstractUser):

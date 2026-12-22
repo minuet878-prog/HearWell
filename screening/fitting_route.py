@@ -5,6 +5,10 @@ along it."""
 from dataclasses import dataclass
 from datetime import date
 
+from django.db import models
+from django.utils import timezone
+
+from screening import subsidy_estimate
 from screening.audiogram import (
     FittingAdvice,
     assessment_estimate,
@@ -27,7 +31,7 @@ from screening.questionnaires.ioi_ha import CODE as IOI_HA
 # The route's first stop, recording an audiogram; the other stops are the guide's chapters,
 # but for 等待核定公文 and 等待補助發放, which have none.
 AUDIOGRAM = "audiogram"
-# The nine stops in route order (spec #291), 去找聽力師之前 after the notice (ADR 0074).
+# The nine stops in route order (spec #291), 去找助聽器公司之前 after the notice (ADR 0074).
 STOPS = (
     AUDIOGRAM,
     "assessment",
@@ -46,6 +50,9 @@ GUIDE_PAGE = "guide"
 # 點過查詢醫療院所 (spec #741's 實作中本人補充): the 照顧旅程's step 2 opened signed in, kept the
 # same way; the Q&A answer it opens is care_journey's WHERE_TO_TEST.
 HOSPITAL_SEARCH = "find-a-hospital"
+# 算過補助 (the owner, 2026-12-22, ADR 0093): 補助引導與試算 walked to its result signed in, kept
+# the same way. Of its answers only how far the application has got is, by keep_estimate.
+SUBSIDY_ESTIMATE = "subsidy-estimate"
 TYPES_AND_PRICES = "types-and-prices"  # 助聽器的種類與價格's stop and chapter
 # The stop the home page passes by (ADR 0074): a chapter to read, so the 照顧旅程 shows the one
 # after it while my guide is still here.
@@ -53,7 +60,7 @@ HOME_SKIPPED_STOP = TYPES_AND_PRICES
 # The stops a 看過 makes 已完成 (spec #291 Q4); the other chapters are done by an answer.
 DONE_BY_VIEWING = frozenset({"before-you-go", "types-and-prices"})
 # The certificate answers that finish 身障鑑定與鑑定醫院 (spec #291 Q2); 還沒有 stays.
-CERTIFICATE_DONE = frozenset({Certificate.YES, Certificate.NO_SUBSIDY})
+CERTIFICATE_DONE = frozenset({Certificate.YES, Certificate.NO_SUBSIDY, Certificate.BELOW})
 # The 補助站 (GLOSSARY, ADR 0063): folded away until the person answers that they have a
 # certificate or are applying, or answers one of them; 沒有 keeps them folded.
 SUBSIDY_STOPS = frozenset({"form-9", "notice", "form-25", "payout"})
@@ -64,7 +71,67 @@ BOUGHT_OTHERWISE = frozenset({"form-25", "payout"})
 WAITING_ADVICE = frozenset(
     {FittingAdvice.NORMAL, FittingAdvice.TRACK, FittingAdvice.QUESTIONNAIRE_FIRST}
 )
+# What 補助引導與試算's certificate answers are in 助聽器與補助資料, and the steps of its
+# application after form 9 is done (ADR 0093).
+ESTIMATE_CERTIFICATES = {
+    subsidy_estimate.HAS: Certificate.YES,
+    subsidy_estimate.PLANNING: Certificate.APPLYING,
+    subsidy_estimate.NONE: Certificate.NO_SUBSIDY,
+}
+ESTIMATE_FORM_9_DONE = (
+    subsidy_estimate.HAS_FORM,
+    subsidy_estimate.APPLIED,
+    subsidy_estimate.NOTICE,
+)
 REAPPLY_MONTHS = 48  # 身障補助 again 4 years on; #284 leaves out under-12s' 2 years
+
+
+class Progress(models.TextChoices):
+    """我的進度's one question (GLOSSARY, ADR 0093), in the order things happen: how far the user
+    has got, each step taking the ones before it as done."""
+
+    NO_CERTIFICATE = "no-certificate", "還沒開始辦"
+    BELOW = "below", "未達補助標準但想嘗試助聽器"
+    APPLYING = "applying", "正在申請身障證明"
+    CERTIFICATE = "certificate", "有證明，還沒做好九號表"
+    FORM_9 = "form-9", "九號表做好了，在等核定公文"
+    NOTICE = "notice", "收到核定公文，還沒買"
+    WEARING = "wearing", "已經在戴助聽器"
+
+
+# What each step before 已經在戴 keeps: certificate, form_9_done, notice_received. 還沒開始辦 keeps
+# form 9 as not done, by which progress tells it from 沒有 alone.
+PROGRESS_ANSWERS = {
+    Progress.NO_CERTIFICATE: (Certificate.NO_SUBSIDY, False, None),
+    Progress.BELOW: (Certificate.BELOW, None, None),
+    Progress.APPLYING: (Certificate.APPLYING, None, None),
+    Progress.CERTIFICATE: (Certificate.YES, False, None),
+    Progress.FORM_9: (Certificate.YES, True, False),
+    Progress.NOTICE: (Certificate.YES, True, True),
+}
+
+
+def progress(aid, wearing):
+    """我的進度 read off 助聽器與補助資料 (aid, or None), None while nothing is answered; one place
+    for my guide and the home page, so what either is told shows on both. Someone whose latest
+    questionnaire says they wear hearing aids is 已經在戴 until an answer says otherwise; 沒有 to
+    the certificate alone does not, 還沒開始辦 chosen here does."""
+    if _fitted(aid):
+        return Progress.WEARING
+    if aid is not None and aid.certificate == Certificate.BELOW:
+        return Progress.BELOW
+    if subsidy_declined(aid):
+        only_no_certificate = aid.form_9_done is None
+        return Progress.WEARING if wearing and only_no_certificate else Progress.NO_CERTIFICATE
+    if aid is not None and aid.notice_received:
+        return Progress.NOTICE
+    if aid is not None and aid.form_9_done:
+        return Progress.FORM_9
+    if aid is not None and aid.certificate == Certificate.YES:
+        return Progress.CERTIFICATE
+    if aid is not None and aid.certificate == Certificate.APPLYING:
+        return Progress.APPLYING
+    return Progress.WEARING if wearing else None
 
 
 def _fitted(aid):
@@ -99,6 +166,11 @@ class FittingState:
     home_stop: str | None  # the 目前這一站 on the home page, which passes by HOME_SKIPPED_STOP
     # 看過: each chapter the user opened signed in, GUIDE_PAGE among them, and when first.
     viewed: dict
+
+    @property
+    def progress(self):
+        """我的進度, None while nothing is answered."""
+        return progress(self.aid, self.wearing)
 
     @property
     def stops(self):
@@ -141,6 +213,28 @@ class FittingState:
         return add_months(self.aid.fitted_on, REAPPLY_MONTHS)
 
 
+# Nobody signed in: nothing answered, nothing done.
+NO_RECORDS = FittingState(
+    latest=None,
+    audiogram=None,
+    wearing=False,
+    advice=None,
+    threshold=None,
+    insufficient=False,
+    done=frozenset(),
+    not_applicable=frozenset(),
+    stop=None,
+    today=None,
+    aid=None,
+    waiting=False,
+    subsidy_shown=False,
+    assessment=None,
+    assessment_exam=None,
+    home_stop=None,
+    viewed={},
+)
+
+
 def latest_submission(user):
     """The newest submission of an offered questionnaire, None before one."""
     return (
@@ -156,6 +250,37 @@ def keep_view(user, chapter):
     privacy notice that covers it, nothing is kept."""
     if user.is_authenticated and user.has_consented():
         GuideChapterView.objects.get_or_create(user=user, chapter=chapter)
+
+
+def no_certificate(user):
+    """What 沒有 to the certificate question keeps (the owner, 2026-12-22): 未達補助標準 for
+    someone not wearing hearing aids whose exam estimates short of the threshold, or who said so
+    before; else 沒有."""
+    state = fitting_state(user, timezone.localdate())
+    short = state.assessment is not None and state.assessment["status"] == "not_reached"
+    if state.progress == Progress.BELOW or (short and state.progress != Progress.WEARING):
+        return Certificate.BELOW
+    return Certificate.NO_SUBSIDY
+
+
+def keep_estimate(user, answers):
+    """補助引導與試算 at its result (ADR 0093): that it was worked out, and in 助聽器與補助資料 the
+    certificate it was answered with, the newest answer standing, and form 9 and the notice once
+    done; a later estimate never unticks those two. The amount and the other answers are not
+    kept."""
+    if not (user.is_authenticated and user.has_consented()):
+        return
+    keep_view(user, SUBSIDY_ESTIMATE)
+    aid, _ = AidAndSubsidy.objects.get_or_create(user=user)
+    certificate = ESTIMATE_CERTIFICATES[answers["certificate"]]
+    if certificate == Certificate.NO_SUBSIDY:
+        certificate = no_certificate(user)
+    aid.certificate = certificate
+    if answers.get("progress") in ESTIMATE_FORM_9_DONE:
+        aid.form_9_done = True
+    if answers.get("progress") == subsidy_estimate.NOTICE:
+        aid.notice_received = True
+    aid.save()
 
 
 def ioi_ha_since(user, day):
@@ -232,8 +357,11 @@ def fitting_state(user, today):
     started = aid is not None and not aid.unanswered
     waiting = not wearing and advice in WAITING_ADVICE and not started
     passed = done | not_applicable | (frozenset() if shown else SUBSIDY_STOPS)
-    stop = _stop(wearing, passed, waiting)
-    home_stop = _stop(wearing, passed | {HOME_SKIPPED_STOP}, waiting)
+    # By 我的進度, so someone wearing hearing aids who is applying for the next pair goes through
+    # the application's stops (ADR 0093).
+    worn = progress(aid, wearing) == Progress.WEARING
+    stop = _stop(worn, passed, waiting)
+    home_stop = _stop(worn, passed | {HOME_SKIPPED_STOP}, waiting)
     return FittingState(
         latest,
         audiogram,
@@ -261,9 +389,9 @@ def stops_on_route(subsidy_shown):
 
 
 def subsidy_declined(aid):
-    """沒有 to the certificate question (aid, or None): the 補助站 stay folded, whatever else
-    is answered, and their chapters do not ask their questions."""
-    return aid is not None and aid.certificate == Certificate.NO_SUBSIDY
+    """沒有 to the certificate question, 未達補助標準 among it (aid, or None): the 補助站 stay
+    folded, whatever else is answered, and their chapters do not ask their questions."""
+    return aid is not None and aid.certificate in (Certificate.NO_SUBSIDY, Certificate.BELOW)
 
 
 def subsidy_stops_shown(aid):
@@ -279,7 +407,7 @@ def subsidy_stops_shown(aid):
 
 def not_applicable_stops(aid):
     """The 補助站 that do not apply by the user's 助聽器與補助資料 (aid, or None), shown or
-    not: a chapter of one asks nothing at its foot; the route marks them only while shown."""
+    not; the route marks them only while shown."""
     not_applicable = set()
     if aid is not None and aid.subsidy == Subsidy.OTHER:
         not_applicable |= BOUGHT_OTHERWISE  # #296: no 身障補助 to verify or pay out
@@ -288,10 +416,10 @@ def not_applicable_stops(aid):
     return frozenset(not_applicable)
 
 
-def _stop(wearing, passed, waiting):
+def _stop(worn, passed, waiting):
     # Spec #291 (in place of #284's and #257 Q18's rules): the first stop neither done nor
     # 不適用, from 配戴之後 on for someone wearing hearing aids; none while the route waits.
-    if wearing:
+    if worn:
         stops = WEARING_STOPS
     elif waiting:
         return None

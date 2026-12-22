@@ -74,7 +74,8 @@ class AccountSettingsTests(TestCase):
         self.user.birth_year = None
         self.user.save()
         text = test_layout._text(self._main())
-        self.assertEqual(text.count("未填"), 2)
+        # The email says 未設定, beside its 設定 link.
+        self.assertEqual((text.count("未設定"), text.count("未填")), (1, 1))
 
     # 5
     def test_shows_nothing_of_other_users(self):
@@ -148,7 +149,7 @@ class AccountSettingsTests(TestCase):
             "您是否有聽覺困擾？",
             "想了解自己的聽力？",
             "大約 3 分鐘",
-            "不用註冊",
+            "免註冊",
             "開始",
             "擔心家人的聽力",
             "想了解助聽器",
@@ -283,7 +284,7 @@ class AccountSettingsT361Tests(TestCase):
         )
 
     def test_a_blank_says_how_to_change_it_once_under_the_details(self):
-        # #660: a blank email is added on the page (補上), so only the birth year says to write.
+        # #660: a blank email is added on the page (設定), so only the birth year says to write.
         for email, birth_year in (("a@example.com", None), ("", None)):
             with self.subTest(email=email, birth_year=birth_year):
                 self.user.email = email
@@ -293,7 +294,7 @@ class AccountSettingsT361Tests(TestCase):
                 self.assertNotIn(self.NOTE, "".join(rows.values()))
                 for name, blank in (("email", not email), ("出生年", birth_year is None)):
                     if blank:
-                        self.assertEqual(rows[name], "未填 補上" if name == "email" else "未填")
+                        self.assertEqual(rows[name], "未設定 設定" if name == "email" else "未填")
                 group = self._group()
                 self.assertEqual(group.count(self.NOTE), 1)
                 # #580: 複製信箱 follows the sentence, the last thing under the details.

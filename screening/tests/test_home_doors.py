@@ -65,7 +65,7 @@ class SignedOutHomeTests(TestCase):
         card = hero_card(self.main)
         self.assertIn('<h2 class="hero-card-title text-center">想了解自己的聽力？</h2>', card)
         chips = re.findall(r'<span class="hero-chip">(.*?)</span>', card, re.S)
-        self.assertEqual([words(chip) for chip in chips], ["大約 3 分鐘", "不用註冊"])
+        self.assertEqual([words(chip) for chip in chips], ["大約 3 分鐘", "免註冊"])
         start = re.findall(
             r'<a class="btn btn-hero btn-lg" href="([^"]+)" data-door="([^"]+)">(.*?)</a>',
             card,

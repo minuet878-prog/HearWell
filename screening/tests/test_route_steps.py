@@ -271,7 +271,7 @@ class CertificateStopTests(TestCase):
         self.assertEqual(state.stop, "assessment")
 
 
-# ADR 0074: 去找聽力師之前 after the notice.
+# ADR 0074: 去找助聽器公司之前 after the notice.
 FIVE_STOPS = ("audiogram", "assessment", "before-you-go", "types-and-prices", "after-fitting")
 NINE_STOPS = (
     "audiogram",

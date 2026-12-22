@@ -329,7 +329,7 @@ class RedesignLayoutTests(TestCase):
         self.client.logout()
         expected.update(
             {
-                reverse("index"): "聽伴｜3 分鐘聽力自我篩檢，不用註冊",  # noqa: RUF001
+                reverse("index"): "聽伴｜3 分鐘聽力自我篩檢，免註冊",  # noqa: RUF001
                 reverse("login"): "登入" + suffix,
                 reverse("register"): "註冊" + suffix,
                 reverse("password_reset"): "忘記密碼" + suffix,
@@ -555,7 +555,7 @@ class PageFlowTests(TestCase):
         "您是否有聽覺困擾？",
         "想了解自己的聽力？",
         "大約 3 分鐘",
-        "不用註冊",
+        "免註冊",
         "擔心家人的聽力",
         "想了解助聽器",
         "加到手機主畫面",
@@ -812,11 +812,11 @@ class PwaTests(TestCase):
     PWA_DIR = Path(__file__).resolve().parent.parent / "static" / "screening" / "pwa"
     STATIC = "/static/screening/pwa/"
     GUIDE_ORDER = (
-        "把聽伴加到手機主畫面",
-        "加到主畫面後，聽伴會像其他 app 一樣出現在手機桌面上，點一下就能打開，不用每次輸入網址。",
+        "加到手機主畫面",
         "我用 iPhone",
         "用 Safari 打開聽伴網站。",
-        "點畫面下方的「分享」按鈕（一個方框，上面有向上的箭頭）。如果沒看到，先點「⋯」再點「分享」。",
+        "點畫面下方的「分享」按鈕",
+        "如果沒看到，先點「⋯」再點「分享」。",
         "往下滑，點「加入主畫面」。",
         "點右上角的「加入」。",
         "第一次從主畫面打開時，需要再登入一次。",

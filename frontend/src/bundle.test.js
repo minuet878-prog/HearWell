@@ -23,7 +23,10 @@ const LIMIT = 80 * 1024;
 // #839's hearing aid drawings, merged beside it, compress with it to 2 bytes more (29,293).
 // The glow's fade moved to --glow-fade, off the compositor, where it made scrolling stick on Linux
 // (the owner, 2026-12-20; ADR 0092), 24 bytes more (29,293 -> 29,317).
-const CSS_BUDGET = 29_317;
+// The owner's canvas layouts and the ratio calculator (2026-12-22), 911 bytes more
+// (29,317 -> 30,228). Step 5's list, 我的進度 and 全部步驟 (ADR 0093), 201 bytes more
+// (30,228 -> 30,429).
+const CSS_BUDGET = 30_429;
 // Until #181 every page also loaded Google Fonts' Noto Sans TC stylesheet, 20,405 bytes measured
 // the same way; its @font-face rules now ship inside site.css (ADR 0014).
 const FONT_CSS_LIMIT = 20_405;

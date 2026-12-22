@@ -11,27 +11,16 @@ from screening.views.guide import GUIDE_CHAPTERS
 
 # Wording finalised in #220 (draft comment and its follow-up).
 TITLE = "助聽器選配與補助"
-LOGIN_NOTE = (
-    "登入後，這裡會依您的問卷和聽力圖，整理出要不要找聽力師評估，"
-    "以及有沒有達到身障鑑定門檻。下面的章節不用登入也能看。"
-)
+LOGIN_NOTE = "登入以解鎖功能"
 CONTENTS_TITLE = "選配與補助，一步一步看"
 BACK = "回到助聽器選配與補助"
 # Shortened in the guide chapters tidy-up (2026-10-23, the owner's request): things to bring
-# as chips, the questions grouped under three labels. #467 (H2): the parts titled as questions,
-# the first question in sight before its group.
+# as chips, the questions grouped under three labels. #467 (H2): the parts titled as questions.
 BEFORE_YOU_GO = (
     "第一次去評估選配助聽器，先準備好下面這些，可以少跑一趟。",
-    "要帶什麼去？",
-    "醫院的聽力檢查報告（聽力圖）",
-    "身分證",
-    "身心障礙證明（有的話）",
-    "現在用的助聽器（有的話）",
-    "也可以在聽伴印出聽力報告一起帶去。",
-    "要申請身障補助，一定要有身心障礙證明。",
     "可以問聽力師什麼？",
-    "我適合哪一種助聽器？為什麼？",
     "適不適合我",
+    "我適合哪一種助聽器？為什麼？",
     "可以先試戴嗎？試戴多久？要收費嗎？",
     "價格與保固",
     "價格包含哪些服務？之後回來調整要另外收費嗎？",
@@ -151,12 +140,15 @@ class GuideContentsTests(TestCase):
         self.url = reverse("guide")
 
     def test_logged_out_visitor_sees_the_contents_and_the_login_note(self):
-        with self.assertNumQueries(0):
+        # The questionnaires, for the benefit card's link (ADR 0093), and nobody's records.
+        with self.assertNumQueries(1):
             response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
         content = response.content.decode()
         self.assertIn(f'<h1 class="bird-title">{TITLE}</h1>', content)
         self.assertIn(LOGIN_NOTE, content)
+        # One 登入, the page's own: none in the header (the owner, 2026-12-22).
+        self.assertNotIn("site-login", content)
         self.assertIn(CONTENTS_TITLE, content)
         # #779: the 引導卡 and 章節磚 in place of the route: test_guide_cards.
 
@@ -186,9 +178,9 @@ class GuideChapterTests(TestCase):
             response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
         self.assertContains(
-            response, "<title>第一次配助聽器要準備什麼？去找聽力師之前\uff5c聽伴</title>"
+            response, "<title>第一次配助聽器要準備什麼？去找助聽器公司之前\uff5c聽伴</title>"
         )
-        self.assertContains(response, '<h1 class="bird-title">去找聽力師之前</h1>')
+        self.assertContains(response, '<h1 class="bird-title">去找助聽器公司之前</h1>')
         text = article_text(response)
         positions = [text.index(sentence) for sentence in BEFORE_YOU_GO]
         self.assertEqual(positions, sorted(positions))
@@ -228,48 +220,25 @@ class ChapterTidyT367Tests(TestCase):
     def chapter(self, slug, **query):
         return self.client.get(reverse("guide_chapter", args=[slug]), query).content.decode()
 
-    def test_a_chapter_without_an_answer_ends_with_the_way_back_before_its_sources(self):
+    def test_every_chapter_asks_nothing_and_ends_with_the_way_back_before_its_sources(self):
+        # ADR 0093: how far the user has got is asked on 我的進度 alone, answered here or not.
         signed_in = consented_user(username="chapter_back_user")
-        for user in (None, signed_in):
+        answered = consented_user(username="chapter_back_answered")
+        AidAndSubsidy.objects.create(user=answered, certificate="yes", form_9_done=True)
+        for user in (None, signed_in, answered):
             if user:
                 self.client.force_login(user)
             for chapter in GUIDE_CHAPTERS:
-                with self.subTest(chapter=chapter.slug, signed_in=bool(user)):
+                with self.subTest(chapter=chapter.slug, user=user and user.username):
                     content = self.chapter(chapter.slug)
                     self.assertEqual(content.count(self.BACK_BUTTON), 1)
                     at = content.index(self.BACK_BUTTON)
                     self.assertGreater(at, content.index("</article>"))
                     self.assertLess(at, content.index("<footer"))
-                    if 'id="stop-question"' in content:
-                        self.assertGreater(at, content.index('id="stop-question"'))
-
-    def test_an_answered_chapter_leads_back_by_its_card_only(self):
-        user = consented_user(username="chapter_back_answered")
-        AidAndSubsidy.objects.create(user=user, certificate="yes")
-        self.client.force_login(user)
-        content = self.chapter("assessment")
-        self.assertIn("已記下：有身障證明", content)
-        self.assertNotIn(self.BACK_BUTTON, content)
-
-    def test_before_you_go_links_the_report_from_its_printing_sentence(self):
-        bring = part(
-            self.client.get(reverse("guide_chapter", args=["before-you-go"])), "要帶什麼去？"
-        )
-        self.assertIn(
-            "<p>也可以在聽伴印出聽力報告一起帶去。"
-            f'<a href="{reverse("health_report")}">看／印聽力報告</a></p>',
-            bring,
-        )
-
-    def test_form_25_tags_its_when_as_form_9_does(self):
-        who_how = part(
-            self.client.get(reverse("guide_chapter", args=["form-25"])), "誰要做？什麼時候做？"
-        )
-        self.assertIn(
-            '<dd>配戴滿 1 個月後、3 個月內。<span class="step-when" aria-hidden="true">'
-            "配戴 1–3 個月內</span></dd>",
-            who_how,
-        )
+                    foot = content[content.index("</article>") : content.index("<footer")]
+                    self.assertNotIn("<form", foot)
+                    self.assertNotIn("btn-primary", foot)
+                    self.assertNotIn("已記下", foot)
 
 
 # #760: the chapters in the fitting route's order (ADR 0074), with the 補助站 shown, and
@@ -277,15 +246,15 @@ class ChapterTidyT367Tests(TestCase):
 ROUTE_CHAPTERS = (
     ("assessment", "身障鑑定與鑑定醫院"),
     ("form-9", "九號表：申請助聽器補助"),
-    ("before-you-go", "去找聽力師之前"),
+    ("before-you-go", "去找助聽器公司之前"),
     ("types-and-prices", "助聽器的種類與價格"),
     ("after-fitting", "配戴助聽器之後"),
     ("form-25", "二十五號表：使用效益驗證"),
 )
 FOLDED_NEXT = {
-    "assessment": ("before-you-go", "去找聽力師之前"),
+    "assessment": ("before-you-go", "去找助聽器公司之前"),
     # Folded, 九號表 is off the route: on from where it would be, as the route goes.
-    "form-9": ("before-you-go", "去找聽力師之前"),
+    "form-9": ("before-you-go", "去找助聽器公司之前"),
     "before-you-go": ("types-and-prices", "助聽器的種類與價格"),
     "types-and-prices": ("after-fitting", "配戴助聽器之後"),
     "after-fitting": None,
@@ -362,39 +331,3 @@ class NextChapterTests(TestCase):
         self.assertLess(main.index("</article>"), self.row_at(main))
         self.assertLess(self.row_at(main), main.index(self.BACK_BUTTON))
         self.assertLess(main.index(self.BACK_BUTTON), main.index("<summary>資料來源</summary>"))
-
-    # Acceptance 14: the stop's question first, so the row never passes over what to answer.
-    def test_with_a_question_the_row_is_between_it_and_the_way_back(self):
-        self.client.force_login(consented_user(username="next_with_question"))
-        main = self.main("assessment")
-        question = main.index('id="stop-question"')
-        self.assertIn("看完了嗎？", main[question:])
-        self.assertLess(main.index("答了之後，首頁的照顧旅程會跟著往下走。"), self.row_at(main))
-        self.assertLess(self.row_at(main), main.index(self.BACK_BUTTON))
-
-    # Acceptance 15: answered, the solid button leads back to my guide (#779: no longer to the
-    # route); the row is one more way on.
-    def test_answered_the_row_follows_the_card_and_is_no_second_solid_button(self):
-        user = consented_user(username="next_answered")
-        AidAndSubsidy.objects.create(user=user, certificate="yes")
-        self.client.force_login(user)
-        main = self.main("assessment")
-        solid = main.index('class="btn btn-primary btn-lg w-full mt-2"')
-        self.assertIn(f'href="/guide">{BACK}</a>', main[solid:])
-        self.assertLess(solid, self.row_at(main))
-        # The chapter's end has the one solid button (this chapter has its own above, 查詢).
-        self.assertEqual(main[main.index("</article>") :].count("btn-primary"), 1)
-        self.assertLess(self.row_at(main), main.index("<summary>資料來源</summary>"))
-        # Acceptance 13: well along the route, the next chapter is still the next on the route
-        # (#760), not the 目前這一站.
-        self.assertEqual(next_rows(main), [("/guide/form-9", "下一章 九號表：申請助聽器補助")])
-
-    # Acceptance 15 on a chapter with no button of its own: one solid button on the page.
-    def test_answered_a_chapter_without_its_own_button_has_one_solid_button(self):
-        user = consented_user(username="next_one_solid")
-        AidAndSubsidy.objects.create(user=user, certificate="yes", form_9_done=True)
-        self.client.force_login(user)
-        main = self.main("form-9")
-        self.assertIn("已記下：九號表完成了", main)
-        self.assertEqual(main.count("btn-primary"), 1)
-        self.assertEqual(next_rows(main), [("/guide/before-you-go", "下一章 去找聽力師之前")])

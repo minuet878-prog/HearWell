@@ -21,8 +21,8 @@ LEFT_RIGHT = (
     "看助聽器上的顏色：紅色戴右耳、藍色戴左耳。沒有顏色的，問聽力師怎麼分。",
     "wear_left_right",
 )
-SWITCH_ON = "裝電池的：關上電池門。充電的：長按按鍵幾秒，照說明書。"
-PUT_AWAY = "裝電池的：打開電池門，放進盒子。充電的：插進充電座，照說明書。"
+SWITCH_ON = "電池款：關上電池門。充電款：長按按鍵幾秒。"
+PUT_AWAY = "電池款：打開電池門，放進盒子。充電款：插進充電座，照說明書。"
 STEPS = {
     MOULD: (
         [
@@ -33,7 +33,11 @@ STEPS = {
                 "拿著耳模，把伸進耳道的那一端對準耳道，輕輕轉著推進去，直到貼平。",
                 "behind_ear_mould_twist_in",
             ),
-            ("機身掛到耳後", "把機身掛到耳朵上方，放在耳朵後面。", "behind_ear_mould_hook_on"),
+            (
+                "機身掛到耳後",
+                "把機身掛到耳朵上方，再往後放在耳朵後面。",
+                "behind_ear_mould_hook_on",
+            ),
         ],
         [
             ("先拿下機身", "把機身從耳朵後面拿下來。", "behind_ear_mould_lift_off"),
@@ -45,10 +49,10 @@ STEPS = {
         [
             LEFT_RIGHT,
             ("開機", SWITCH_ON, "behind_ear_switch_on"),
-            ("先掛機身", "把機身掛到耳朵上方，放在耳朵後面。", "behind_ear_dome_hook_on"),
+            ("先掛機身", "把機身掛到耳朵上方，再往後放在耳朵後面。", "behind_ear_dome_hook_on"),
             (
                 "推進耳塞",
-                "捏住細線靠近耳塞的地方，把耳塞輕輕推進耳道，細線貼著頭的側邊。",
+                "捏住細管靠近耳塞的地方，把耳塞輕輕推進耳道，細管貼著頭的側邊。",
                 "behind_ear_dome_push_in",
             ),
             (
@@ -65,7 +69,7 @@ STEPS = {
             ),
             (
                 "拉出耳塞",
-                "捏住細線靠近耳塞的地方，輕輕拉出來。不要拉離耳塞遠的那段細線。",
+                "捏住細管靠近耳塞的地方，輕輕拉出來。不要拉離耳塞遠的那段細管。",
                 "behind_ear_dome_pull_out",
             ),
             ("拿下機身", "把機身從耳朵後面拿下來。", "behind_ear_dome_lift_off"),
@@ -76,7 +80,7 @@ STEPS = {
         [
             LEFT_RIGHT,
             ("開機", SWITCH_ON, "in_ear_switch_on"),
-            ("對準耳道", "拿著機身，拉線朝下、朝後，出聲的那一端對準耳道。", "in_ear_line_up"),
+            ("對準耳道", "拿著機身，拉線朝外、朝後，出聲的那一端對準耳道。", "in_ear_line_up"),
             (
                 "轉著推進去",
                 "輕輕轉著推進去，推到不鬆、也不痛。另一手可以把耳朵往後上拉一點。",
@@ -91,7 +95,7 @@ STEPS = {
 }
 # Acceptance 8 as #502's comment of 2026-11-13 changed it.
 SQUEAL = (
-    "戴好後一直嘯叫（尖尖的叫聲），通常是沒推到位：拿出來再推一次，還是叫就看「助聽器怪怪的」。"
+    "戴好後一直嘰嘰叫（尖尖的叫聲），通常是沒推到位，請拿出來再推一次，還是叫就看「助聽器怪怪的」。"
 )
 
 
@@ -259,7 +263,7 @@ class FamilyWearTests(test_family_zone.SignsInWithARecord, TestCase):
 
     # The whole page keeps its one title and its levels with the two group titles in it.
     def test_page_has_one_main_heading_and_levels_never_skip(self):
-        self.assertEqual(re.findall(r"<h1[^>]*>([^<]*)</h1>", self.content), ["助聽器"])
+        self.assertEqual(re.findall(r"<h1[^>]*>([^<]*)</h1>", self.content), ["助聽器相關知識"])
         levels = [int(level) for level in re.findall(r"<h([1-6])[\s>]", self.main)]
         for previous, level in pairwise(levels):
             self.assertLessEqual(level, previous + 1)

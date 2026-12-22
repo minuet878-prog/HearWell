@@ -37,7 +37,7 @@ STEPS = {
         (
             "5. 關機收好（每天）",
             "不戴的時候關機，放進盒子，遠離高溫和潮濕，也放在小孩和寵物拿不到的地方。"
-            "充電式的照說明書充電。",
+            "充電款的照說明書充電。",
         ),
     ],
     IN_THE_EAR: [
@@ -47,7 +47,7 @@ STEPS = {
         (
             "4. 關機收好（每天）",
             "不戴的時候關機，放進盒子，遠離高溫和潮濕，也放在小孩和寵物拿不到的地方。"
-            "充電式的照說明書充電。",
+            "充電款的照說明書充電。",
         ),
     ],
 }
@@ -197,7 +197,7 @@ class FamilyCareTests(test_family_zone.SignsInWithARecord, TestCase):
 
     # Acceptance 37: the whole page keeps its one title and its levels with this section in it.
     def test_page_has_one_main_heading_and_levels_never_skip(self):
-        self.assertEqual(re.findall(r"<h1[^>]*>([^<]*)</h1>", self.content), ["助聽器"])
+        self.assertEqual(re.findall(r"<h1[^>]*>([^<]*)</h1>", self.content), ["助聽器相關知識"])
         levels = [int(level) for level in re.findall(r"<h([1-6])[\s>]", self.main)]
         for previous, level in pairwise(levels):
             self.assertLessEqual(level, previous + 1)

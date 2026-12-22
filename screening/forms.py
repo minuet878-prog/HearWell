@@ -22,6 +22,7 @@ from django.utils.html import format_html, format_html_join
 from rest_framework.throttling import BaseThrottle
 
 from screening import family_deadlines
+from screening.fitting_route import PROGRESS_ANSWERS, Progress, progress
 from screening.models import (
     FEEDBACK_MAX_LENGTH,
     AidAndSubsidy,
@@ -52,13 +53,12 @@ ROC_OFFSET = 1911  # 民國 year + 1911 = Western year
 PASSWORD_RULES = ("至少 8 個字", "不要全部是數字", "不要跟您的使用者名稱太像", "不要用太常見的密碼")
 # The site's own words in place of Django's username help; its validator and 150 limit stay.
 USERNAME_HELP = "登入時要輸入的名字，可以用中文、英文或數字，不要有空格。不用寫真實姓名。"
-# The help under a new password and its second typing: the register page and, since #527, the
+# The help under a new password: the register page and, since #527, the
 # page that sets a new password from a 重設密碼信.
 PASSWORD_HELP = format_html(
-    "設定密碼時，請您注意：<ul>{}</ul>",
+    "<ul>{}</ul>",
     format_html_join("", "<li>{}</li>", ((rule,) for rule in PASSWORD_RULES)),
 )
-PASSWORD_AGAIN_HELP = "請再輸入一次同樣的密碼。"
 
 
 def this_roc_year():
@@ -113,7 +113,7 @@ class RegisterForm(NoLabelSuffix, UserCreationForm):
         self.fields["username"].widget.attrs.pop("autofocus", None)
         self.fields["username"].help_text = USERNAME_HELP
         self.fields["password1"].help_text = PASSWORD_HELP
-        self.fields["password2"].help_text = PASSWORD_AGAIN_HELP
+        self.fields["password2"].help_text = ""
         give_birth_year_checks(self.fields["roc_birth_year"])
 
     def focus_first_error(self):
@@ -380,7 +380,6 @@ class SetNewPasswordForm(NoLabelSuffix, SetPasswordForm):
         for field in self.fields.values():
             field.widget.attrs["class"] = "form-control"
         self.fields["new_password1"].help_text = PASSWORD_HELP
-        self.fields["new_password2"].help_text = PASSWORD_AGAIN_HELP
 
 
 def answer_choices(question):
@@ -590,11 +589,12 @@ class HhiComparisonForm(NoLabelSuffix, forms.Form):
 
 
 class CertificateForm(NoLabelSuffix, forms.ModelForm):
-    # 身障鑑定與鑑定醫院's question (spec #291 Q2): one press of an answer sends it.
+    # The certificate question (spec #291 Q2): one press of an answer sends it. 未達補助標準 is
+    # 我的進度's to choose (ADR 0093).
     certificate = forms.ChoiceField(
         label="您有聽覺機能的身心障礙證明嗎？",
         help_text="第二類 b230、s260，或舊制 02",
-        choices=Certificate.choices,
+        choices=[choice for choice in Certificate.choices if choice[0] != Certificate.BELOW],
     )
 
     class Meta:
@@ -641,54 +641,53 @@ class ApprovedLevelForm(NoLabelSuffix, forms.ModelForm):
         fields = ("level",)
 
 
-def _radios(label, choices, **kwargs):
-    # Optional: a question left unchosen keeps what was there (#295 only writes what is given).
+def _radios(label, choices, css="choice-group"):
+    # Not required for the browser: only the ones the chosen step asks count (clean).
     return forms.ChoiceField(
         label=label,
         choices=choices,
         required=False,
-        widget=forms.RadioSelect(attrs={"class": "choice-group"}),
-        **kwargs,
+        widget=forms.RadioSelect(attrs={"class": css}),
     )
 
 
-class FittingForm(NoLabelSuffix, forms.ModelForm):
-    # 配戴之後's questions (#295, spec #291 Q6): the date, then only what is not known yet. The
-    # notice's 單耳 asks which ear, its 雙耳 none; without the notice, the ear, the subsidy and
-    # its level. Saved with one button; the date picker is the one recording an audiogram uses.
+class ProgressForm(NoLabelSuffix, forms.Form):
+    """我的進度 (ADR 0093): how far the user has got, then only what that step asks, the notice's
+    ears and level or the hearing aids'. The page's CSS shows the questions by the step chosen;
+    what is sent with any other step is not read."""
+
+    step = forms.ChoiceField(
+        label="您現在到哪一步？",
+        choices=Progress.choices,
+        error_messages={"required": "請選擇現在到哪一步"},
+        widget=forms.RadioSelect(attrs={"class": "choice-group choice-stack"}),
+    )
+    approved_ears = _radios("核定的是單耳還是雙耳？", ApprovedEars.choices)
     fitted_on = forms.DateField(
         label="這副助聽器哪一天開始戴？",
         help_text="可以看購買收據或保固書上的日期",
+        required=False,
         widget=forms.DateInput(
             format="%Y-%m-%d", attrs={"type": "date", "class": "form-control form-control-lg"}
         ),
     )
     ear = _radios("戴哪一耳？", AidEar.choices)
     subsidy = _radios("有沒有用身障補助買？", Subsidy.choices)
-    # fitting-level.js shows it only with 用身障補助; without JavaScript it stays (#287).
-    level = _radios("補助的等級是？", AidLevel.choices, help_text="選了用身障補助才需要填")
-    save_label = "儲存"
-    # 修改 offers to clear the pair (spec #291 acceptance 18) instead of the date field's own.
-    NOT_FITTED = "not_fitted"
+    level = _radios("補助的等級是？", AidLevel.choices, "choice-group choice-stack")
+    form_25_done = _radios("二十五號表完成了嗎？", ((True, "完成了"), (False, "還沒")))
 
-    class Meta:
-        model = AidAndSubsidy
-        fields = ("fitted_on", "ear", "subsidy", "level")
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    def __init__(self, *args, aid, wearing, step=None, **kwargs):
+        self.aid = aid
+        initial = {
+            name: getattr(aid, name)
+            for name in ("approved_ears", "fitted_on", "ear", "subsidy", "level", "form_25_done")
+        }
+        if aid.notice_received and not aid.subsidy:
+            initial["subsidy"] = Subsidy.DISABILITY  # what the notice says
+        super().__init__(
+            *args, initial=initial | {"step": step or progress(aid, wearing)}, **kwargs
+        )
         self.fields["fitted_on"].widget.attrs["max"] = timezone.localdate().isoformat()
-        self.answered = self.instance.fitted_on is not None
-        self.not_fitted = self.NOT_FITTED in self.data
-        aid = self.instance
-        if aid.notice_received:
-            del self.fields["subsidy"], self.fields["level"]  # the notice's answers stand
-            if aid.approved_ears == ApprovedEars.ONE:
-                self.fields["ear"].choices = AidEar.choices[:2]  # 左耳 or 右耳
-            elif aid.approved_ears == ApprovedEars.BOTH:
-                del self.fields["ear"]
-        if self.not_fitted:
-            self.fields["fitted_on"].required = False
 
     def clean_fitted_on(self):
         fitted_on = self.cleaned_data["fitted_on"]
@@ -697,29 +696,43 @@ class FittingForm(NoLabelSuffix, forms.ModelForm):
         return fitted_on
 
     def clean(self):
-        # The instance is set here, as construct_instance leaves an unsent radio's field as it
-        # was; the model's clean then drops a level without 用身障補助.
-        aid = self.instance
-        if self.not_fitted:
-            # 還沒開始戴: what 配戴之後 asked goes, and form 25, which the next pair is done
-            # again; the notice's answers stay.
+        cleaned_data = super().clean()
+        step = cleaned_data.get("step")
+        asked = {
+            Progress.NOTICE: {
+                "approved_ears": "請選擇單耳或雙耳",
+                "level": "請選擇補助的等級",
+            },
+            Progress.WEARING: {
+                "fitted_on": "請選擇開始戴的日期",
+                "subsidy": "請選擇有沒有用身障補助",
+            },
+        }.get(step, {})
+        for name in set(self.errors) - {"step"}:
+            if step != Progress.WEARING and name not in asked:
+                del self.errors[name]  # left in a question this step does not show
+        for name, words in asked.items():
+            if name not in self.errors and not cleaned_data.get(name):
+                self.add_error(name, words)
+        return cleaned_data
+
+    def save(self):
+        data, aid = self.cleaned_data, self.aid
+        step = data["step"]
+        if step == Progress.WEARING:
+            aid.fitted_on, aid.ear, aid.subsidy = data["fitted_on"], data["ear"], data["subsidy"]
+            if aid.subsidy == Subsidy.DISABILITY:
+                aid.certificate = Certificate.YES  # it is only given to someone with one
+                aid.form_25_done = {"True": True, "False": False}.get(data["form_25_done"])
+            else:
+                aid.notice_received = aid.form_25_done = None
+        else:
+            aid.certificate, aid.form_9_done, aid.notice_received = PROGRESS_ANSWERS[step]
+            aid.approved_ears = data["approved_ears"]
             aid.fitted_on, aid.ear, aid.subsidy, aid.form_25_done = None, "", "", None
-            return {}
-        if aid.notice_received and aid.approved_ears == ApprovedEars.BOTH:
-            aid.ear = AidEar.BOTH
-        # Spec #291 Q16: without the notice the subsidy must be answered. Checked here, not
-        # as a required radio, so 還沒開始戴 still goes through on an older record without it.
-        if "subsidy" in self.fields and not self.cleaned_data.get("subsidy"):
-            self.add_error("subsidy", "請選擇有沒有用身障補助")
-        return super().clean()
-
-
-class Form25Form(NoLabelSuffix, forms.ModelForm):
-    form_25_done = _done_or_not_yet("二十五號表完成了嗎？", "完成了")  # #296
-
-    class Meta:
-        model = AidAndSubsidy
-        fields = ("form_25_done",)
+        aid.level = data["level"]
+        aid.clean()  # drops the ears and level that go with neither the notice nor the subsidy
+        aid.save()
 
 
 def _deadline_date(label):
@@ -757,14 +770,12 @@ class DeadlineForm(NoLabelSuffix, forms.Form):
         return cleaned_data
 
 
-# The stops asked on the 選配路線 and at the foot of their chapters (#293), by slug: each
-# stop's questions in the order they are asked, one at a time (#294: the notice's three).
+# The stops the home page's card asks (#293, #745), by slug: each stop's questions in the order
+# they are asked, one at a time (#294: the notice's three). 我的進度 (ProgressForm) asks the rest.
 STOP_QUESTIONS = {
     "assessment": (CertificateForm,),
     "form-9": (Form9Form,),
     "notice": (NoticeForm, ApprovedEarsForm, ApprovedLevelForm),
-    "after-fitting": (FittingForm,),
-    "form-25": (Form25Form,),
 }
 
 
@@ -826,7 +837,7 @@ class FeedbackForm(NoLabelSuffix, forms.Form):
     email = forms.EmailField(
         label="Email（選填）",
         required=False,
-        help_text="想收到回覆才填。不填也可以送出。",
+        help_text="想收到回覆才填。",
         error_messages={"invalid": "Email 格式不對，請檢查，或清空不填"},
     )
     # Spec #633 Q9: a box people never see and screen readers skip (feedback.html); only a robot

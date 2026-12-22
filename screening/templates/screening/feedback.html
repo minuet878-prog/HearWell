@@ -1,5 +1,5 @@
 {% extends "screening/layout.html" %}
-{% load static custom_filters %}
+{% load static %}
 
 {% block title %}意見回饋｜聽伴{% endblock %}
 
@@ -14,7 +14,7 @@
 <div class="band-tile band-tile-first">
 <div class="band-tile-in">
 <div class="narrow-form">
-    {% include "screening/bird_dialogue.html" with lead="feedback"|page_lead title="意見回饋" %}
+    {% include "screening/bird_dialogue.html" with title="意見回饋" %}
     <p class="text-(--color-muted) mb-4">內容匿名保存 90 天</p>
     <div class="band-form-box">
     {# #637: refused, in the login page's red box above the form; the words stay in the box. #}

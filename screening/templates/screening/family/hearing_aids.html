@@ -1,5 +1,5 @@
 {% extends "screening/layout.html" %}
-{% load static custom_filters %}
+{% load static %}
 
 
 {% block main_class %}band-page band-doc-page{% endblock %}
@@ -12,7 +12,7 @@
 {% block body %}
 {# #433 (spec #426): the problems' words are in family_zone.py, drafts until the owner has reviewed them. #}
 <article class="family-guide wrap-anywhere">
-{% include "screening/bird_dialogue.html" with lead="family_hearing_aids"|page_lead title="助聽器" %}
+{% include "screening/bird_dialogue.html" with title="助聽器相關知識" %}
 <p>各廠牌的按鍵、電池和清潔工具不一樣，操作請看說明書或問聽力師。想了解外型和價格，看選配指引的<a class="tap-link" href="{% url 'guide_chapter' 'types-and-prices' %}">「助聽器的種類與價格」</a>。</p>
 
 <nav aria-label="這一頁的內容">
@@ -56,10 +56,6 @@
     <details id="aid-title" class="result-details" data-jump-box data-guide-fold open>
         {% include "screening/result_details_summary.html" with icon="ear" title="陪伴配戴助聽器" note="剛開始不習慣、回診和保養時可以怎麼陪" %}
         <div class="result-details-body"><ul class="tips divided-rows">
-            <li><strong class="tip-point tint-subhead">剛開始不習慣是正常的</strong>前幾週可能覺得自己的聲音怪怪的、環境的聲音很吵，大腦需要時間重新適應聲音。</li>
-            <li><strong class="tip-point tint-subhead">鼓勵每天戴</strong>照聽力師建議，從安靜的地方、短時間開始，再慢慢拉長；戴得越規律，越容易適應。</li>
-            <li><strong class="tip-point tint-subhead">陪他回診調整</strong>覺得太吵、太小聲或不舒服，都可以回去請聽力師調整，不用勉強忍耐。可以一起記下哪些場合聽不清楚，回診時告訴聽力師。</li>
-            <li><strong class="tip-point tint-subhead">助聽器不是「戴上就跟以前一樣」</strong>在吵雜的餐廳、多人聊天時還是可能聽不清楚，<a class="tap-link" href="{% url 'family_talk' %}">「怎麼跟他說話」</a>裡的方法依然有用。</li>
             <li><strong class="tip-point tint-subhead">幫忙注意日常保養</strong>電池或充電、清潔、收納，長輩手指不靈活時特別需要幫忙。</li>
             <li><strong class="tip-point tint-subhead">多肯定他的努力</strong>願意配戴本身就不容易，注意到他聽得比較好時，可以告訴他。</li>
         </ul></div>
@@ -77,7 +73,6 @@
 {# #435: native checkboxes in no form, as on 陪診清單: a tick stays on this page in this browser until it reloads or another shape is picked; autocomplete="off" stops the browser putting ticks back. #}
 <section class="mb-6" data-jump-box aria-labelledby="care-title">
     <h2 id="care-title" class="h4">日常保養</h2>
-    <p>勾選不會留下，換外型也會清掉。</p>
     {% include "screening/family/pick_explain.html" with pick=care %}
     <h3 class="tint-subhead mt-4">兩種都適用的提醒</h3>
     <ul class="pick-explain-list">{% for words in care_reminders %}<li>{{ words }}</li>{% endfor %}</ul>

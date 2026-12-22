@@ -7,15 +7,16 @@ from django.views.defaults import server_error
 from screening.models import User
 
 NOT_FOUND_TITLE = "找不到這一頁"
-NOT_FOUND_TEXT = "網址可能打錯了，或這一頁已經搬家。請回首頁再找一次。"
+NOT_FOUND_TEXT = (
+    "很抱歉，查詢的網址可能已經移除、改名或暫時無法使用，請檢查輸入的網址，或按回上一頁。"
+)
 NOT_FOUND_MAIL = "一直找不到的話，請寫信到"
 ERROR_TITLE = "網站出了一點問題"
-ERROR_TEXT = (
-    "不是您做錯了什麼。我們已經收到錯誤通知，會盡快修好。"
-    "您剛剛填的資料可能沒有存起來，請稍後再試一次。"
-)
+ERROR_TEXT = "我們已經收到錯誤通知，會盡快修好，請稍後再試一次。"
 ERROR_MAIL = "一直出現這個畫面的話，請寫信到"
 HOME_BUTTON = '<a class="btn btn-primary btn-lg w-full" href="/">回首頁</a>'
+# Wording review 2026-12-07: 回上一頁, which goes home when there is no page before (back-link.js).
+BACK_BUTTON = '<a class="btn btn-primary btn-lg w-full" href="/" data-back-link>回上一頁</a>'
 
 
 @override_settings(DEBUG=False)
@@ -27,8 +28,8 @@ class NotFoundPageTests(TestCase):
         self.assertTemplateUsed(response, "404.html")
         self.assertContains(response, NOT_FOUND_TITLE, status_code=404)
         self.assertContains(response, NOT_FOUND_TEXT, status_code=404)
-        self.assertContains(response, NOT_FOUND_MAIL, status_code=404)
-        self.assertContains(response, HOME_BUTTON, html=True, status_code=404)
+        self.assertNotContains(response, NOT_FOUND_MAIL, status_code=404)
+        self.assertContains(response, BACK_BUTTON, html=True, status_code=404)
         self.assertNotContains(response, "Not Found", status_code=404)
 
     def test_a_page_that_raises_not_found_shows_it_too(self):
@@ -59,8 +60,9 @@ class ServerErrorPageTests(TestCase):
         self.assertEqual(response.status_code, 500)
         self.assertTemplateUsed(response, "500.html")
         content = response.content.decode()
-        for text in (ERROR_TITLE, ERROR_TEXT, ERROR_MAIL):
+        for text in (ERROR_TITLE, ERROR_TEXT):
             self.assertIn(text, content)
+        self.assertNotIn(ERROR_MAIL, content)
         self.assertInHTML(HOME_BUTTON, content)
         self.assertNotIn("Server Error", content)
 

@@ -28,6 +28,7 @@
     line-height: 1.4;
   }
 
+  #key-points-title,
   .result-level-short {
     margin: 0;
     font-size: var(--text-page-title);
@@ -413,10 +414,6 @@
     border: 1px solid var(--color-line);
     border-radius: var(--radius-large);
     background-color: #fff;
-  }
-
-  .result-rows-note {
-    margin: 1rem 0 0.5rem;
   }
 
   .result-details > summary {

@@ -422,7 +422,7 @@ class SubsidyCheckPageTests(test_family_zone.SignsInWithARecord, TestCase):
         unanswered = self._main(self.client.get(self.url))
         answered = self._main(self._post(**_answers()))
         self.assertIn(link, unanswered)
-        self.assertLess(unanswered.index(link), unanswered.index('id="questions-title"'))
+        self.assertLess(unanswered.index(link), unanswered.index("<form"))
         self.assertIn(link, answered)
         self.assertLess(answered.index(link), answered.index('id="result-title"'))
 
@@ -443,8 +443,7 @@ class SubsidyCheckPageTests(test_family_zone.SignsInWithARecord, TestCase):
         response = self.client.get(self.url)
         main = self._main(response)
         self.assertIn(
-            "回答幾題，看申請助聽器補助還缺什麼。這裡不判斷能不能拿到補助，"
-            "是否補助以主管機關核定為準。回答不會留下來。",
+            "看申請助聽器補助還缺什麼。這裡不判斷能不能拿到補助，是否補助以主管機關核定為準。",
             main,
         )
         self.assertEqual(main.count("<fieldset"), 5)
@@ -674,8 +673,8 @@ class SubsidyCheckEntriesTests(TestCase):
         )
         self.assertRegex(
             main,
-            r"帶著它向戶籍所在地的公所申請助聽器補助。</p>\s*"
-            r'<p>想知道還缺什麼？可以用<a [^>]*href="/family/visits/subsidy"[^>]*>'
+            r"(?s)帶著它向戶籍所在地的公所申請助聽器補助。</p></li>\s*<li>.*?</span>"
+            r'<p class="mb-0">想知道還缺什麼？可以用<a [^>]*href="/family/visits/subsidy"[^>]*>'
             r"補助檢核</a>。</p>",
         )
 

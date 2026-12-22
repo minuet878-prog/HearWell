@@ -293,7 +293,7 @@ class AidAndSubsidyDeletionTests(TestCase):
         response = self.client.get(self.url)
         self.assertContains(
             response,
-            "<li>助聽器與補助資料（您在選配路線上的回答，以及看過哪些選配指引頁面、是否查過醫療院所）</li>",
+            "<li>助聽器與補助資料（您在選配路線上的回答，以及看過哪些選配指引頁面、是否查過醫療院所、是否算過補助）</li>",
             html=True,
         )
 

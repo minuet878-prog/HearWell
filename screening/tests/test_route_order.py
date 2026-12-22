@@ -24,7 +24,6 @@ from screening.models import (
 from screening.questionnaires import hhie_s, ioi_ha
 from screening.tests import test_guide_summary
 from screening.tests.helpers import consented_user
-from screening.tests.test_route_answers import answer_buttons
 
 PTA_55 = test_guide_summary.PTA_55
 TODAY = date(2026, 11, 21)
@@ -117,7 +116,7 @@ class HomeSkipsTypesAndPricesTests(RouteOrderTestCase):
     # Acceptance 17
     def test_the_notice_done_both_are_at_before_you_go(self):
         self.notice_done()
-        self.assertEqual(care_journey(self.user, TODAY).card.title, "去找聽力師之前")
+        self.assertEqual(care_journey(self.user, TODAY).card.title, "去找助聽器公司之前")
         self.assertEqual(self.guide_here(), ["before-you-go"])
 
     # Acceptance 18
@@ -161,21 +160,6 @@ class AfterFittingNeedsIoiHaTests(RouteOrderTestCase):
         self.aid(fitted_on=None)
         self.submit(self.ioi_ha, date(2026, 11, 1))
         self.assertNotIn("after-fitting", self.state().done)
-
-
-class CertificateWordingTests(RouteOrderTestCase):
-    # Acceptance 32
-    def test_the_chapter_offers_yes_applying_and_no_and_keeps_the_values(self):
-        page = self.client.get(reverse("guide_chapter", args=["assessment"])).content.decode()
-        self.assertEqual(
-            answer_buttons(page, "certificate"),
-            [("yes", "有", False), ("applying", "正在申請", False), ("no_subsidy", "沒有", False)],
-        )
-        self.client.post(
-            reverse("route_answer"),
-            {"stop": "assessment", "certificate": "applying", "next": "/guide/assessment"},
-        )
-        self.assertEqual(AidAndSubsidy.for_user(self.user).certificate, "applying")
 
 
 class GuidePageViewedTests(RouteOrderTestCase):

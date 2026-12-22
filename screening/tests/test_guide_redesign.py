@@ -122,8 +122,8 @@ class ChapterRedesignTests(TestCase):
         text = test_guide.text_of(self.client.get(reverse("guide_chapter", args=["form-9"])))
         for words in (
             # Readability batch 2: the big line says the first half; the small one the rest.
-            "先核定，再買 沒核定就先買的不補助。",
-            "3 個月內有效 找聽力師或縣市輔具中心。九號表 3 個月內有效。",
+            "先核定再買 沒核定就先買的不補助。",
+            "3 個月內有效 找特約醫院或縣市輔具中心。九號表 3 個月內有效。",
         ):
             with self.subTest(words=words):
                 self.assertIn(words, text)
@@ -135,7 +135,7 @@ class ChapterRedesignTests(TestCase):
             ("steps-title", "要怎麼辦？"),
             ("issuer-title", "九號表去哪裡開？"),
             ("amount-title", "可以補助多少錢？"),
-            ("reapply", "用了幾年可以換新的？"),
+            ("reapply", "用幾年可以換新？"),
             ("without-certificate", "沒有身障證明，長輩還有什麼補助？"),
         ):
             with self.subTest(anchor=anchor):

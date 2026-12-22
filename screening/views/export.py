@@ -8,8 +8,8 @@ from django.utils.http import content_disposition_header
 from django.views.decorators.http import require_http_methods
 
 from screening import models
-from screening.fitting_route import GUIDE_PAGE, HOSPITAL_SEARCH
-from screening.forms import Form9Form, Form25Form, NoticeForm, answer_choices
+from screening.fitting_route import GUIDE_PAGE, HOSPITAL_SEARCH, SUBSIDY_ESTIMATE
+from screening.forms import Form9Form, NoticeForm, ProgressForm, answer_choices
 from screening.models import Answer, AudiogramPoint, Questionnaire
 from screening.scoring import FIND_A_HOSPITAL
 from screening.views.common import health_data_page
@@ -69,6 +69,7 @@ def download_my_data(request):
     chapter_titles = {chapter.slug: chapter.title for chapter in GUIDE_CHAPTERS}
     chapter_titles[GUIDE_PAGE] = "助聽器選配與補助"  # 看過指引頁, by my guide's heading
     chapter_titles[HOSPITAL_SEARCH] = FIND_A_HOSPITAL  # step 2's 查詢醫療院所 opened
+    chapter_titles[SUBSIDY_ESTIMATE] = "試算補助"  # worked out to its result, by its card
     reminder = models.RetestReminder.objects.filter(user=user).first()
     data = {
         "account": {
@@ -150,7 +151,7 @@ def download_my_data(request):
             "ear": (aid and aid.get_ear_display()) or None,
             "subsidy": (aid and aid.get_subsidy_display()) or None,
             "level": (aid and aid.get_level_display()) or None,
-            "form_25_done": _offered(Form25Form, "form_25_done", aid and aid.form_25_done),
+            "form_25_done": _offered(ProgressForm, "form_25_done", aid and aid.form_25_done),
             # Spec #291 acceptance 23: the chapters read, by name, first read first.
             "viewed_chapters": [
                 {

@@ -12,51 +12,51 @@ from screening.models import User
 from screening.tests import test_family_zone, test_pages
 from screening.views import family
 
-CHECK_FIRST = "可以先檢查"
-SEE_AUDIOLOGIST = "該回去找聽力師"
+CHECK_FIRST = "請先檢查"
+SEE_AUDIOLOGIST = "以下情形請找聽力師"
 URGENT_LINK = "/family#urgent-title"
 # Words of batch-3-wording.md section 1, written out so a slip in the definition shows.
 PROBLEMS = {
     "沒聲音或變小聲": {
         CHECK_FIRST: [
-            "有沒有戴好、有沒有開機；有音量鍵的話，音量是不是太小。",
-            "電池有沒有裝對方向、貼紙撕了沒。不確定就換一顆新的；充電式的看有沒有充飽。",
-            "耳模或耳塞有沒有被耳垢或水氣堵住，導管有沒有折到或堵住。",
+            "助聽器有沒有戴好？有沒有開機？如果有音量鍵的話，音量是不是太小？",
+            "電池是不是裝反了？電池貼紙有撕掉嗎？不確定就直接換一顆新的，如果是充電款的看有沒有充飽電。",
+            "耳模或耳塞有沒有被耳垢或水氣堵住，耳管或細管有沒有折到或堵住。",
         ],
         SEE_AUDIOLOGIST: [
             "檢查完還是沒聲音，或聲音變形。",
             "聽力慢慢變差，助聽器需要調整。",
         ],
     },
-    "一直嘯叫": {
+    "一直嘰嘰叫": {
         CHECK_FIRST: [
-            "有沒有戴好，耳朵和助聽器之間有沒有縫。",
-            "帽子、圍巾或耳機有沒有蓋到助聽器。",
-            "耳模或耳塞有沒有太鬆或破損，導管有沒有裂開。",
-            "有音量鍵的話，可以先暫時調小。",
+            "助聽器有沒有戴好？耳朵和助聽器耳模/耳塞之間有沒有過大的縫隙？",
+            "帽子、圍巾等有沒有蓋到助聽器？",
+            "耳模或耳塞有沒有破損？細管/耳管有沒有裂開？",
+            "有音量鍵的話可以先暫時調小。",
         ],
         SEE_AUDIOLOGIST: [
-            "檢查完還是一直叫，或耳模已經鬆了。",
-            "耳朵裡可能有很多耳垢：不要自己挖，請耳鼻喉科或聽力師看看。",
+            "檢查完還是一直叫，或耳模/耳塞形狀大小不合適。",
+            "耳朵裡可能有很多耳垢，請不要自己挖（尤其是用棉花棒），到醫院耳鼻喉科請醫生幫忙處理。",
         ],
     },
     "太吵或聲音太大": {
         CHECK_FIRST: [
-            "是不是剛開始戴。前幾週可能覺得環境很吵、自己的聲音怪怪的，要時間適應。",
-            "有音量鍵的話，音量是不是太大。",
+            "如果是剛開始戴的話，前幾週可能會覺得環境很吵或是自己的聲音怪怪的，需要時間適應。",
+            "如果有音量鍵的話，確認音量是不是調太大。",
         ],
         SEE_AUDIOLOGIST: [
             "太吵、太小聲或不舒服，都可以請聽力師調整，不用勉強忍耐。",
-            "助聽器沒辦法把想聽和不想聽的聲音完全分開。記下哪些場合最困擾，回診時告訴聽力師。",
+            "助聽器沒辦法把想聽和不想聽的聲音完全分開。記下哪些場合最困擾，回去調整時告訴聽力師。",
         ],
     },
     "有嗡嗡聲": {
         CHECK_FIRST: [
-            "關機再開機，回到平常的設定。可能是不小心切到感應線圈（T）的設定。",
+            "請先關機再開機讓機器回復原來設定。有可能是不小心切到其他的模式。",
         ],
         SEE_AUDIOLOGIST: [
-            "開關機之後還有雜音，或聲音變形。",
-            "拿下助聽器還是聽得到，可能不是助聽器的問題，請問耳鼻喉科或聽力師。",
+            "開關機之後還有雜音，或聲音變得很奇怪（扭曲音）。",
+            "拿下助聽器還是聽得到，可能不是助聽器的問題，請洽詢購買處的聽力師。",
         ],
     },
     "戴起來會磨、會緊": {
@@ -69,7 +69,7 @@ PROBLEMS = {
     },
 }
 EAR_TROUBLE = "耳朵痛、流膿或突然聽不到"
-SEE_A_DOCTOR = "不用先檢查助聽器，請盡快到耳鼻喉科就醫。"
+SEE_A_DOCTOR = "請盡快到耳鼻喉科就醫。"
 # Common makers' names, so none slips in from a source or a how-to.
 BRANDS = (
     "Phonak",
@@ -98,7 +98,7 @@ class FamilyHearingAidsTests(test_family_zone.SignsInWithARecord, TestCase):
         self.assertEqual(self.url, "/family/hearing-aids")
 
     def test_page_has_one_heading_its_title_and_the_learn_tab(self):
-        self.assertEqual(re.findall(r"<h1[^>]*>([^<]*)</h1>", self.content), ["助聽器"])
+        self.assertEqual(re.findall(r"<h1[^>]*>([^<]*)</h1>", self.content), ["助聽器相關知識"])
         self.assertRegex(
             self.content,
             r"<title>\s*爸媽的助聽器怪怪的、戴不習慣怎麼辦？｜聽伴\s*</title>",  # noqa: RUF001
@@ -123,7 +123,7 @@ class FamilyHearingAidsTests(test_family_zone.SignsInWithARecord, TestCase):
 
     # The one to see a doctor comes first, so no one spends time checking the aid before it.
     def test_the_question_and_its_options_with_the_urgent_one_first(self):
-        self.assertIn("現在是什麼狀況？", self.main)
+        self.assertIn("什麼情形？", self.main)
         self.assertEqual(
             re.findall(
                 r'<input type="radio" name="hearing-aid-problem" autocomplete="off">'
@@ -139,14 +139,11 @@ class FamilyHearingAidsTests(test_family_zone.SignsInWithARecord, TestCase):
             with self.subTest(label=label):
                 self.assertEqual(self._groups(options[label]), groups)
 
-    # Acceptance 31: no checking first; the doctor, in bold, and where /family says when.
+    # Acceptance 31: no checking first; the doctor, in bold. The owner, 2026-12-22: no link.
     def test_ear_trouble_sends_them_to_a_doctor_with_nothing_to_check(self):
         chunk = self._options()[EAR_TROUBLE]
         self.assertIn(f"<strong>{SEE_A_DOCTOR}</strong>", chunk)
-        self.assertRegex(
-            chunk,
-            rf'<a [^>]*href="{URGENT_LINK}"[^>]*>.*?什麼時候要馬上就醫.*?</a>',
-        )
+        self.assertNotIn("<a ", chunk)
         self.assertEqual(self._groups(chunk), {})
         self.assertNotIn(CHECK_FIRST, chunk)
         self.assertNotIn(SEE_AUDIOLOGIST, chunk)
@@ -157,14 +154,8 @@ class FamilyHearingAidsTests(test_family_zone.SignsInWithARecord, TestCase):
         urgent = "如果是幾小時到幾天內突然聽不到或聽力變差，不用先檢查，請盡快到耳鼻喉科就醫。"
         self.assertIn(f"<strong>{urgent}</strong>", chunk)
         self.assertLess(chunk.index(urgent), chunk.index(CHECK_FIRST))
-        self.assertRegex(chunk, rf'<a [^>]*href="{URGENT_LINK}"[^>]*>.*?什麼時候要馬上就醫.*?</a>')
+        self.assertNotIn("<a ", chunk)
         self.assertNotIn("助聽器都正常", chunk)
-
-    def test_rubbing_says_first_to_pick_the_ear_trouble_option(self):
-        chunk = self._options()["戴起來會磨、會緊"]
-        words = "如果是耳朵痛或流膿，請選第一項。"
-        self.assertIn(f"<strong>{words}</strong>", chunk)
-        self.assertLess(chunk.index(words), chunk.index(CHECK_FIRST))
 
     def test_the_urgent_link_lands_on_its_section(self):
         path, _, anchor = URGENT_LINK.partition("#")

@@ -3,15 +3,18 @@ Walking it in a real browser is in e2e.main_flow.SubsidyEstimateTest."""
 
 import inspect
 import re
+from datetime import date
 from itertools import pairwise
 
 from django.test import Client, SimpleTestCase, TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from screening import subsidy_estimate as rules
+from screening.care_journey import care_journey
 from screening.models import AidAndSubsidy, Certificate, Consent, GuideChapterView, User
 from screening.subsidy_estimate import Question, Result, estimate
-from screening.tests import test_family_zone, test_pages
+from screening.tests import test_family_zone, test_guide_summary, test_pages
 from screening.tests.helpers import consented_user
 from screening.views import guide
 
@@ -376,7 +379,6 @@ class SubsidyEstimatePageTests(TestCase):
     # Spec #774 acceptance 11, 20: one question, a group of radios its title names.
     def test_opening_it_shows_the_first_question_alone_without_a_way_back(self):
         main = self._main(self.client.get(self.url))
-        self.assertIn(rules.INTRO, main)
         self.assertEqual(main.count("<fieldset"), 1)
         self.assertEqual(self._legend(main), "第 1 題 有聽覺機能的身心障礙證明嗎？")
         self.assertEqual(
@@ -442,11 +444,6 @@ class SubsidyEstimatePageTests(TestCase):
         given = {"certificate": rules.HAS, "progress": rules.APPLIED, "grade": rules.MID}
         main = self._main(self._post("grade", **given, back="grade"))
         self.assertEqual(self._legend(main), "第 2 題 補助申請辦到哪一步了？")
-
-    def test_back_from_the_result_shows_the_last_question(self):
-        main = self._main(self._post("household", **_answers(), back="result"))
-        self.assertEqual(self._legend(main), "第 5 題 戶籍的福利身分是哪一種？")
-        self.assertEqual(self._checked(main), [rules.GENERAL])
 
     def test_back_to_the_first_question_has_no_way_further_back(self):
         main = self._main(self._post("progress", certificate=rules.HAS, back="progress"))
@@ -613,7 +610,8 @@ class SubsidyEstimatePageTests(TestCase):
         main = self._result()
         self.assertEqual(main.count('class="hero-card"'), 1)
         self.assertNotIn("btn-primary", main)
-        self.assertIn("上一題", main)
+        # The owner's call, 2026-12-22: only 重新試算 under the result.
+        self.assertNotIn("上一題", main)
         self.assertRegex(main, rf'<a class="btn btn-outline-primary[^"]*" href="{self.url}">')
 
     def test_headings_never_skip_a_level(self):
@@ -676,15 +674,18 @@ class SubsidyEstimatePageTests(TestCase):
         sitemap = self.client.get("/sitemap.xml").content.decode()
         self.assertIn("<loc>https://testserver/guide/subsidy</loc>", sitemap)
 
-    # Reads no one's data, so it can stay public: nothing in the view touches request.user.
+    # Reads no one's data, so it can stay public: the view only hands request.user to
+    # keep_estimate, which keeps how far the application has got (ADR 0093).
     def test_view_never_reads_the_user(self):
         source = inspect.getsource(guide.guide_subsidy)
-        self.assertNotIn("request.user", source)
+        self.assertEqual(source.count("request.user"), 1)
+        self.assertIn("keep_estimate(request.user, answers)", source)
         self.assertNotIn("login_required", source)
 
 
 class SubsidyEstimateSignedInTests(TestCase):
-    """Spec #774 acceptance 18: an estimate signed in changes none of the user's records."""
+    """Spec #774 acceptance 18, ADR 0093: an estimate signed in keeps that its result was reached
+    and how far the application has got, so 我的進度 moves with it; no other answer."""
 
     def setUp(self):
         self.user = consented_user(username="estimate_private")
@@ -699,28 +700,116 @@ class SubsidyEstimateSignedInTests(TestCase):
             list(Consent.objects.filter(user=self.user).values()),
         )
 
-    def _home(self):
-        token = re.compile(r'name="csrfmiddlewaretoken" value="[^"]+"')
-        main = test_family_zone._main(self.client.get(reverse("index")).content.decode())
-        return token.sub("", main)
+    def _checklist(self):
+        """The home page's step 5 list."""
+        return care_journey(self.user, timezone.localdate()).steps[4].checklist
 
-    def test_walking_it_through_changes_no_record_and_not_the_home_page(self):
-        before, home = self._records(), self._home()
-        url = reverse("guide_subsidy")
-        self.assertEqual(self.client.get(url).status_code, 200)
-        answers = _given(
-            _answers(certificate=rules.PLANNING, grade=rules.ADVANCED, household=rules.LOW)
-        )
+    def _walk(self, **answers):
+        """Each answer sent one at a time to the result."""
         given = {}
-        for name, value in answers.items():
+        for name, value in _given(_answers(**answers)).items():
             given[name] = value
-            response = self.client.post(url, {"shown": name, **given})
+            response = self.client.post(reverse("guide_subsidy"), {"shown": name, **given})
             self.assertEqual(response.status_code, 200)
         self.assertContains(response, "預估最高補助")
-        self.assertEqual(self.client.post(url, {**answers, "back": "result"}).status_code, 200)
+        return given
+
+    def test_walking_it_through_keeps_the_certificate_and_no_other_answer(self):
+        before = self._records()
+        given = self._walk(certificate=rules.PLANNING, grade=rules.ADVANCED, household=rules.LOW)
+        url = reverse("guide_subsidy")
+        self.assertEqual(self.client.post(url, {**given, "back": "household"}).status_code, 200)
+        after = self._records()
+        changed = {name for name, value in after[0][0].items() if value != before[0][0][name]}
+        self.assertLessEqual(changed, {"certificate", "updated_at"})
+        self.assertEqual(after[0][0]["certificate"], Certificate.APPLYING)
+        self.assertEqual(after[2], before[2])
+        views = self.user.guide_views.order_by("id").values_list("chapter", flat=True)
+        self.assertEqual(list(views), ["before-you-go", "subsidy-estimate"])
+
+    def test_before_the_result_nothing_is_kept(self):
+        before = self._records()
+        sent = {"shown": "certificate", "certificate": rules.PLANNING}
+        self.client.post(reverse("guide_subsidy"), sent)
         self.assertEqual(self._records(), before)
-        self.assertEqual(self._home(), home)
+
+    def test_the_application_s_step_ticks_form_9_and_the_notice(self):
+        for step, form_9, notice in (
+            (rules.HAS_FORM, True, None),
+            (rules.APPLIED, True, None),
+            (rules.NOTICE, True, True),
+        ):
+            with self.subTest(step=step):
+                AidAndSubsidy.objects.filter(user=self.user).update(
+                    form_9_done=None, notice_received=None
+                )
+                self._walk(certificate=rules.HAS, progress=step)
+                aid = AidAndSubsidy.for_user(self.user)
+                self.assertEqual((aid.certificate, aid.form_9_done), (Certificate.YES, form_9))
+                self.assertEqual(aid.notice_received, notice)
+
+    def test_an_earlier_step_answered_later_unticks_neither(self):
+        AidAndSubsidy.objects.filter(user=self.user).update(form_9_done=True, notice_received=True)
+        self._walk(certificate=rules.HAS, progress=rules.HAS_FORM)
+        aid = AidAndSubsidy.for_user(self.user)
+        self.assertEqual((aid.form_9_done, aid.notice_received), (True, True))
+
+    def test_form_9_not_made_yet_answered_later_leaves_it_ticked(self):
+        # guide-completion-spec acceptance 12, on my guide and the home page's step 5.
+        AidAndSubsidy.objects.filter(user=self.user).update(form_9_done=True)
+        self._walk(certificate=rules.HAS, progress=rules.NO_FORM)
+        self.assertIs(AidAndSubsidy.for_user(self.user).form_9_done, True)
+        done = {item.text for item in self._checklist() if item.done}
+        self.assertLessEqual({"身障證明", "九號表"}, done)
+
+    def test_a_certificate_answered_brings_form_9_to_the_guide_and_step_5(self):
+        # guide-completion-spec acceptance 10.
+        AidAndSubsidy.objects.filter(user=self.user).delete()
+        self.assertNotIn("九號表", [item.text for item in self._checklist()])
+        self._walk(certificate=rules.HAS, progress=rules.NO_FORM)
+        done = {item.text: item.done for item in self._checklist()}
+        self.assertEqual((done["身障證明"], done["九號表"]), (True, False))
+        self.assertContains(self.client.get(reverse("guide")), 'data-card="form-9"')
+
+    def test_someone_wearing_hearing_aids_is_never_below_the_standard(self):
+        AidAndSubsidy.objects.filter(user=self.user).update(
+            certificate="", form_9_done=None, fitted_on=date(2026, 5, 1), subsidy="other"
+        )
+        test_guide_summary.GuideSummaryTests.make(self, (45,) * 4, (45,) * 4)
+        answers = {"certificate": rules.NONE, "elder": "no"}
+        self.client.post(reverse("guide_subsidy"), {"shown": "elder", **answers})
+        self.assertEqual(AidAndSubsidy.for_user(self.user).certificate, Certificate.NO_SUBSIDY)
+
+    def test_someone_else_s_estimate_keeps_nothing(self):
+        # The owner, 2026-12-22: 幫別人試算 leaves the user's own 我的進度 as it was.
+        url = reverse("guide_subsidy")
+        self.assertContains(self.client.get(url), f'href="{url}?for=other">幫別人試算</a>')
+        page = self.client.get(url, {"for": "other"})
+        self.assertContains(page, "這次的結果不會改到您的進度。")
+        before = self._records()
+        given = {"for": "other"}
+        for name, value in _given(_answers(certificate=rules.HAS, progress=rules.NOTICE)).items():
+            self.assertContains(page, '<input type="hidden" name="for" value="other">')
+            given[name] = value
+            page = self.client.post(url, {"shown": name, **given})
+        self.assertContains(page, "預估最高補助")
+        self.assertContains(page, f'href="{url}?for=other">重新試算</a>')
+        self.assertEqual(self._records(), before)
+
+    def test_no_certificate_short_of_the_threshold_is_below_the_standard(self):
+        url = reverse("guide_subsidy")
+        answers = {"certificate": rules.NONE, "elder": "no"}
+        self.client.post(url, {"shown": "elder", **answers})
+        self.assertEqual(AidAndSubsidy.for_user(self.user).certificate, Certificate.NO_SUBSIDY)
+        test_guide_summary.GuideSummaryTests.make(self, (45,) * 4, (45,) * 4)
+        self.client.post(url, {"shown": "elder", **answers})
+        self.assertEqual(AidAndSubsidy.for_user(self.user).certificate, Certificate.BELOW)
 
     def test_a_user_who_has_not_agreed_yet_can_use_it(self):
-        self.client.force_login(User.objects.create_user(username="estimate_old"))
-        self.assertEqual(self.client.get(reverse("guide_subsidy")).status_code, 200)
+        user = User.objects.create_user(username="estimate_old")
+        self.client.force_login(user)
+        answers = _answers()
+        response = self.client.post(reverse("guide_subsidy"), {"shown": "household", **answers})
+        self.assertContains(response, "預估最高補助")
+        self.assertFalse(user.guide_views.exists())
+        self.assertIsNone(AidAndSubsidy.for_user(user))

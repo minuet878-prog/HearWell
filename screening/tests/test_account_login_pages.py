@@ -76,7 +76,7 @@ class AccountSettingsLookTests(TestCase):
 
         self.assertIn(
             f'<a class="btn btn-outline-primary btn-pill" href="{reverse("add_email")}" '
-            'aria-label="補上 email">補上</a>',
+            'aria-label="設定 email">設定</a>',
             main,
         )
         self.assertIn(
@@ -118,10 +118,10 @@ class LoginLookTests(TestCase):
         self.assertIn("使用 LINE 帳號登入", main)
         self.assertIn("使用 Google 帳戶登入", main)
 
-    def test_the_bird_says_welcome_back(self):
+    def test_the_bird_says_the_title_alone(self):
         main = _main(self.client.get(reverse("login")))
 
-        self.assertIn('<p class="bird-lead">歡迎回來。</p>', main)
+        self.assertNotIn('class="bird-lead"', main)
 
     def test_each_field_has_its_icon_inside(self):
         main = _main(self.client.get(reverse("login")))

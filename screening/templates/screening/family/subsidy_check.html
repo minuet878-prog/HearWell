@@ -1,5 +1,5 @@
 {% extends "screening/layout.html" %}
-{% load static custom_filters %}
+{% load static %}
 
 
 {% block main_class %}band-page band-doc-page{% endblock %}
@@ -10,7 +10,7 @@
 {% block body %}
 {# #431 (spec #426): the questions, rules and words are in subsidy_check.py, drafts until the owner has reviewed them. A plain POST form: it works without JavaScript, the result comes back on this page and nothing is kept; autocomplete="off" stops the browser putting answers back. #}
 <article class="family-guide family-visits wrap-anywhere">
-{% include "screening/bird_dialogue.html" with lead="family_subsidy_check"|page_lead title="補助檢核" %}
+{% include "screening/bird_dialogue.html" with title="補助檢核" %}
 <p>{{ intro }}</p>
 {# #846: the 九號表 chapter is the one page for 助聽器補助 in search, a tap away before and after. #}
 <p><a class="tap-link" href="{% url 'guide_chapter' 'form-9' %}">助聽器補助怎麼申請</a></p>
@@ -48,8 +48,7 @@
     {% include "screening/result_details_summary.html" with icon="clipboard" title="改答案，再檢核一次" %}
     <div class="result-details-body">
 {% else %}
-<section class="mb-6 no-print" aria-labelledby="questions-title">
-    <h2 id="questions-title" class="h4">回答這幾題</h2>
+<section class="mb-6 no-print">
 {% endif %}
     <form method="post" action="{% url 'family_subsidy_check' %}" autocomplete="off">
         {% csrf_token %}

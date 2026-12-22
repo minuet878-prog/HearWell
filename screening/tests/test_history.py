@@ -320,10 +320,7 @@ class HistoryTabsTests(TestCase):
         self._hhie_s(40, True, days_ago=1)
         text = self._difference(self._main_html(self.client.get(self.url)))
         self.assertIn("配戴狀態比較", text)
-        self.assertIn(f"未配戴（{self._date(unaided)}）：28 分", text)
-        self.assertIn(f"配戴（{self._date(aided)}）：12 分", text)
-        self.assertIn("少了 16 分", text)
-        self.assertIn("不一定是開始使用助聽器前後", text)
+        self.assertIn("沒戴 28 分、有戴 12 分，少了 16 分", text)
 
     def test_difference_ignores_order(self):
         aided = self._hhie_s(12, True, days_ago=10)
@@ -1079,25 +1076,6 @@ class MyRecordsTidyT364Tests(TestCase):
             [re.sub(r'<span class="visually-hidden">[^<]*</span>', "", code) for code in codes],
             ["HHIE-S（65 歲以上）", "HHIA-S（65 歲以下）", "SSQ12-TW", "IOI-HA"],
         )
-
-    def test_saved_comparison_lists_its_two_records_one_per_line(self):
-        # Acceptance 3: 「報告保留的兩筆：」, then 未配戴 and 配戴 each on a line of its own.
-        unaided = self._submit("hhie-s", [4] * 7 + [0] * 3, days_ago=40)  # 28, 2026/09/12
-        aided = self._submit("hhie-s", [4] * 3 + [0] * 7, days_ago=10, wearing_hearing_aid=True)
-        response = self.client.post(
-            f"/comparisons/{unaided.questionnaire_id}",
-            {"unaided": unaided.pk, "aided": aided.pk, "action": "save"},
-        )
-        self.assertEqual(response.status_code, 302)
-        main = self._main("hhie-s")
-        start = main.index("配戴狀態比較")
-        box = re.search(r"(.*?)</details>", main[start:], re.S)
-        lines = re.findall(r"<(?:p|li)[^>]*>(.*?)</(?:p|li)>", box.group(1), re.S)
-        self.assertEqual(
-            lines[:3],
-            ["報告保留的兩筆：", "未配戴（2026/09/12）：28 分", "配戴（2026/10/12）：12 分"],
-        )
-        self.assertRegex(box.group(1), r'<ul class="list-none p-0" role="list">\s*<li>未配戴')
 
     def test_hhia_s_and_hhie_s_say_since_last_in_the_one_score_block(self):
         # Acceptance 4, #465 (the #464 mockup 1A): with or without a trend chart, 和上一次比 is

@@ -8,6 +8,7 @@ from django.utils.cache import add_never_cache_headers
 
 from screening import questionnaires
 from screening.care_journey import care_journey
+from screening.models import RetestReminder
 from screening.views.answering import continue_notice
 
 # Page grill P12: a longer account name and the bird says its greeting alone.
@@ -61,6 +62,10 @@ def index(request):
             "journey": journey,
             "greeting": greeting(timezone.localtime().hour, user.username),
             "continue_notice": continue_notice(user),
+            # Step 7 offers to turn the email 重測提醒 on.
+            "retest_reminder": {
+                "on": RetestReminder.objects.filter(user=user, enabled=True).exists()
+            },
         },
     )
     # The home page shows this account's own records (ticket #159): never cached.

@@ -6,7 +6,7 @@ import SimulatorApp from "./SimulatorApp.jsx";
 afterEach(cleanup);
 
 const FREQUENCIES = [250, 500, 1000, 2000, 4000, 8000];
-const HIGH_NOTE = "選的是高頻下降：檢查報告上的平均可能只寫「輕度」…";
+const HIGH_NOTE = "聽損集中在高頻尖細的聲音…";
 const DATA = {
   frequencies: FREQUENCIES,
   levels: [
@@ -22,7 +22,7 @@ const DATA = {
     { text: "孫子說下禮拜六要回來吃飯。", voice: "女", audio: "/static/s3.m4a" },
     { text: "謝謝你送的水果，很新鮮。", voice: "男", audio: "/static/s4.m4a" },
   ],
-  limits: ["這是典型的程度，不是誰真正的聽力。", "聽不到聲音？先關掉手機的靜音。"],
+  limits: ["模擬只把聲音變小聲。", "若聽不到聲音建議先關掉手機靜音。"],
   restaurant: { audio: "/static/restaurant.m4a", snr: 5 },
 };
 

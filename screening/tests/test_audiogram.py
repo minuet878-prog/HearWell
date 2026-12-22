@@ -1487,7 +1487,7 @@ class AudiogramComparePickerTests(TestCase):
                 checked = " checked" if audiogram == chosen else ""
                 self.assertIn(f'name="{name}" value="{audiogram.id}"{checked}>', choices)
             self.assertIn('<div class="choice-group choice-stack">', choices)
-            button = '<button type="submit" class="btn btn-primary btn-lg">比較</button>'
+            button = '<button type="submit" class="btn btn-primary btn-lg mt-3">比較</button>'
             self.assertIn(button, choices)
         self.assertIn('<input type="hidden" name="ear" value="right">', form)
 

@@ -1,34 +1,43 @@
 from collections.abc import Callable
-from dataclasses import dataclass, field
-from urllib.parse import urlsplit
+from dataclasses import dataclass, field, replace
 
+from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpRequest, HttpResponseBadRequest, HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
 from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods
 
 from screening import assessment_hospitals, device_centres, models, subsidy_estimate
 from screening.audiogram import FittingAdvice, over_mild
 from screening.fitting_route import (
     AUDIOGRAM,
     GUIDE_PAGE,
+    NO_RECORDS,
+    PROGRESS_ANSWERS,
     STOPS,
-    SUBSIDY_STOPS,
+    SUBSIDY_ESTIMATE,
     TYPES_AND_PRICES,
+    Progress,
     fitting_state,
+    ioi_ha_since,
+    keep_estimate,
     keep_view,
-    not_applicable_stops,
+    latest_submission,
+    no_certificate,
     stops_on_route,
     subsidy_declined,
     subsidy_stops_shown,
+    wearing_hearing_aids,
 )
-from screening.forms import STOP_QUESTIONS, SubsidyEstimateForm
+from screening.forms import STOP_QUESTIONS, ProgressForm, SubsidyEstimateForm
 from screening.main_flow import get_user_state
-from screening.models import Ear, Questionnaire
+from screening.models import Certificate, Ear, Questionnaire
 from screening.questionnaires.ssq12_tw import CODE as SSQ12
 from screening.scoring import (
+    CHECK_NOTICE,
     FITTING_ADVICE_BEFORE_YOU_GO,
     FITTING_ADVICE_MILD_IMPACT,
     FITTING_ADVICE_NORMAL,
@@ -37,6 +46,7 @@ from screening.scoring import (
     FITTING_ADVICE_TRACK,
     FITTING_TAGS,
     LIFE_IMPACT_BUTTON,
+    RECORD_FITTING_DATE,
     THRESHOLD_TAGS,
 )
 from screening.views.answering import list_order, wearing_follow_ups
@@ -105,10 +115,10 @@ class GuideChapter:
 GUIDE_CHAPTERS = (
     GuideChapter(
         "before-you-go",
-        "去找聽力師之前",
+        "去找助聽器公司之前",
         "screening/guide/before_you_go.html",
-        search_title="第一次配助聽器要準備什麼？去找聽力師之前｜聽伴",  # noqa: RUF001
-        description="去找聽力師之前要帶什麼、可以問聽力師什麼。",
+        search_title="第一次配助聽器要準備什麼？去找助聽器公司之前｜聽伴",  # noqa: RUF001
+        description="去找助聽器公司之前要帶什麼、可以問聽力師什麼。",
     ),
     GuideChapter(
         "assessment",
@@ -157,7 +167,7 @@ def guide(request):
     # Open without logging in (spec #218): the contents are for family too. The old ?edit=<slug>
     # (#293) opens nothing now the route is gone (#779): the page shows as it is.
     keep_view(request.user, GUIDE_PAGE)
-    context, state = {}, None
+    context, state = {}, NO_RECORDS
     if request.user.is_authenticated:
         today = timezone.localdate()
         state = fitting_state(request.user, today)
@@ -168,11 +178,14 @@ def guide(request):
         # Whether the latest record was answered wearing hearing aids (#220 M16, grill Q4), or
         # a fitting date is filled in (#287).
         context["wearing"] = state.wearing
+        context["progress"] = state.progress
         if state.audiogram is not None:
             context |= _guide_audiogram(state)
             context["fitting_words"] = _fitting_words(state, request.user, today)
             context["tags"] = _conclusion_tags(state)
-    context["cards"] = _guide_cards(state)
+    cards = _guide_cards(state, request.user)
+    checked = sum(card.done for card in cards)
+    context |= {"cards": cards, "checked": checked, "unchecked": len(cards) - checked}
     context["tiles"] = CHAPTER_TILES
     response = render(request, "screening/guide/index.html", context)
     if request.user.is_authenticated:
@@ -183,73 +196,84 @@ def guide(request):
 
 @dataclass(frozen=True)
 class GuideCard:
-    """An 引導卡 (GLOSSARY, ADR 0083): a short title, one line, one button and an icon."""
+    """An 引導卡 (GLOSSARY, ADR 0083): a short title, one button and an icon; also a line of
+    全部步驟, the list a phone folds the steps into."""
 
     slug: str
-    title: str
-    point: str
-    button: tuple[str, str]  # (wording, url)
+    text: str
+    button: str
+    href: str
     icon: str  # one of guide/card_icon.html's
     done: bool = False
+    note: str = ""
+    current: bool = False  # the one guide.js opens at
 
 
-def _guide_cards(state):
-    """#779 (spec #774): the five 引導卡, the same five for everyone; each 已完成 by the 選配路線
-    stops behind it (the owner's pick of 2026-11-24), none signed out (state None). The words
-    are drafts for the owner to review."""
-    chapter = {c.slug: reverse("guide_chapter", args=[c.slug]) for c in GUIDE_CHAPTERS}
+# The card my guide opens at by 我的進度 (the owner, 2026-12-22): the first not done from here on,
+# as the ones before are behind the user; 還沒開始辦 and nothing answered start from the first.
+START_AT = {
+    Progress.BELOW: "before-you-go",
+    Progress.APPLYING: "certificate",
+    Progress.CERTIFICATE: "form-9",
+    Progress.FORM_9: "notice",
+    Progress.NOTICE: "before-you-go",
+    Progress.WEARING: "fitted",
+}
+
+# The button and icon of each card that is also a line of step 5's list (ADR 0093), by its slug.
+CHECK_CARDS = {
+    "certificate": ("看怎麼申請", "certificate"),
+    "form-9": ("看九號表", "document"),
+    "notice": ("填核定結果", "seal"),
+    "before-you-go": ("看要準備什麼", "ear"),
+    "fitted": ("填開始戴的日期", "calendar"),
+    "benefit": ("做效益問卷", "document"),
+    "form-25": ("看二十五號表", "seal"),
+}
+
+
+def _guide_cards(state, user):
+    """The 引導卡 (spec #774, ADR 0093): 記錄聽力圖 and 試算補助, then step 5's list, in the same
+    words and with the same ticks, so each of the three ways through it has its own steps;
+    助聽器的種類與價格 goes before 開始配戴. Signed out none is 已完成."""
+    # Imported here: care_journey imports this module for here_stop.
+    from screening.care_journey import checklist
+
     audiogram = ("記錄聽力圖", reverse("audiogram_new"))
-    done, form_25_passed = frozenset(), False
-    if state is not None:
-        done = state.done
-        if state.insufficient:
-            # As the route did (grill Q9): never 已完成, and the button edits that audiogram.
-            audiogram = ("修改這張聽力圖", reverse("audiogram_edit", args=[state.audiogram.pk]))
-        # Form 25 done, or 不適用 by the answers whether the 補助站 are shown or folded.
-        form_25_passed = "form-25" in done or "form-25" in not_applicable_stops(state.aid)
-    return (
-        GuideCard(
-            AUDIOGRAM,
-            "記錄聽力圖",
-            "把醫院給的聽力圖記下來，這裡就能幫您整理下一步。",
-            audiogram,
-            "audiogram",
-            AUDIOGRAM in done,
-        ),
+    if state.insufficient:
+        # As the route did (grill Q9): never 已完成, and the button edits that audiogram.
+        audiogram = ("修改這張聽力圖", reverse("audiogram_edit", args=[state.audiogram.pk]))
+    first_ioi_ha = state.fitted and ioi_ha_since(user, state.aid.fitted_on).exists()
+    checks = checklist(state, first_ioi_ha, list(Questionnaire.objects.defined()))
+    cards = [
+        GuideCard(AUDIOGRAM, "記錄聽力圖", *audiogram, "audiogram", AUDIOGRAM in state.done),
         GuideCard(
             "subsidy",
-            "申請助聽器補助",
-            "有身障證明可以申請補助；一定要先拿到核定公文再買。",
-            ("算算看可以補助多少", reverse("guide_subsidy")),
-            "document",
-            # The notice's stop, never done after 沒有: the 補助站 stay folded (ADR 0063).
-            "notice" in done,
+            "試算補助",
+            "算算看可以補助多少",
+            reverse("guide_subsidy"),
+            "coins",
+            SUBSIDY_ESTIMATE in state.viewed,
         ),
-        GuideCard(
-            "before-you-go",
-            "去找聽力師之前",
-            "第一次去評估前，先看要帶什麼、可以問聽力師什麼。",
-            ("看要準備什麼", chapter["before-you-go"]),
-            "ear",
-            "before-you-go" in done,
-        ),
-        GuideCard(
-            TYPES_AND_PRICES,
-            "助聽器的種類與價格",
-            "看助聽器有哪些外型、補助分幾級，和去哪裡買。",
-            ("看種類與價格", chapter[TYPES_AND_PRICES]),
-            "aid",
-            TYPES_AND_PRICES in done,
-        ),
-        GuideCard(
-            "after-fitting",
-            "配戴與核銷",
-            "剛戴要慢慢適應；用身障補助的，之後還要做二十五號表、核銷補助。",
-            ("看配戴之後", chapter["after-fitting"]),
-            "calendar",
-            "after-fitting" in done and form_25_passed,
-        ),
-    )
+    ]
+    for check in checks:
+        if check.slug == "fitted" and state.progress != Progress.WEARING:
+            chapter = reverse("guide_chapter", args=[TYPES_AND_PRICES])
+            done = TYPES_AND_PRICES in state.done
+            cards.append(
+                GuideCard(
+                    TYPES_AND_PRICES, "助聽器的種類與價格", "看種類與價格", chapter, "aid", done
+                )
+            )
+        button, icon = CHECK_CARDS[check.slug]
+        cards.append(
+            GuideCard(check.slug, check.text, button, check.href, icon, check.done, check.note)
+        )
+    slugs = [card.slug for card in cards]
+    start = slugs.index(START_AT.get(state.progress, AUDIOGRAM))
+    at = next((n for n in (*range(start, len(cards)), *range(start)) if not cards[n].done), 0)
+    cards[at] = replace(cards[at], current=True)
+    return cards
 
 
 # #779 (spec #774): the 章節磚, the six chapters in the route's reading order (#760), each with
@@ -257,7 +281,7 @@ def _guide_cards(state):
 CHAPTER_TILES = (
     ("assessment", "身障鑑定", "certificate"),
     ("form-9", "九號表補助", "document"),
-    ("before-you-go", "找聽力師之前", "ear"),
+    ("before-you-go", "去找助聽器公司之前", "ear"),
     (TYPES_AND_PRICES, "種類與價格", "aid"),
     ("after-fitting", "配戴之後", "calendar"),
     ("form-25", "二十五號表", "seal"),
@@ -336,46 +360,6 @@ class RouteStop:
     questions: tuple = ()  # its next question's form (#293, #294)
 
 
-# #293: each answer in short, under its stop.
-CERTIFICATE_ANSWERS = {
-    models.Certificate.YES: "有身障證明",
-    models.Certificate.APPLYING: "打算申請或正在申請鑑定",  # #597 (spec #593)
-    models.Certificate.NO_SUBSIDY: "沒有身障證明",
-}
-FORM_9_ANSWERS = {True: "九號表完成了", False: "九號表還沒完成"}  # #294
-FORM_25_ANSWERS = {True: "二十五號表完成了", False: "二十五號表還沒完成"}  # #296
-
-
-def _answer(slug, aid):
-    """The stop's answer in short, "" unanswered (#293, #294)."""
-    if aid is None:
-        return ""
-    if slug == "assessment":
-        return CERTIFICATE_ANSWERS.get(aid.certificate, "")
-    if slug == "form-9":
-        return FORM_9_ANSWERS.get(aid.form_9_done, "")
-    if slug == "form-25":
-        return FORM_25_ANSWERS.get(aid.form_25_done, "")
-    if slug == "after-fitting":
-        # #295: 2026/05/01 開始戴、雙耳, with the subsidy and its level where this stop asked.
-        if aid.fitted_on is None:
-            return ""
-        parts = [f"{aid.fitted_on:%Y/%m/%d} 開始戴", aid.get_ear_display()]
-        if aid.subsidy:
-            parts += [aid.get_subsidy_display(), aid.get_level_display()]
-        return "、".join(filter(None, parts))
-    # The notice: 雙耳、中階型 once both are answered, else how far it has got.
-    if aid.notice_received is None:
-        return ""
-    if not aid.notice_received:
-        return "還沒收到核定公文"
-    if aid.approved_ears and aid.level:
-        return f"{aid.get_approved_ears_display()}、{aid.get_level_display()}"
-    if aid.approved_ears:
-        return f"收到核定公文，{aid.get_approved_ears_display()}"
-    return "收到核定公文"
-
-
 def _reached(slug, aid):
     """The stop's questions asked so far, in order; the last is the one to answer next. The
     notice asks 單耳 or 雙耳 once 收到了, then the level (#294)."""
@@ -439,17 +423,9 @@ def _next_chapter(chapter, aid):
     return next((chapters[slug] for slug in later if slug in chapters and slug in on_route), None)
 
 
-# #777 (spec #774 acceptance 22): the notice, which has no chapter, is asked at form 9's foot
-# once form 9 is done.
-NOTICE_CHAPTER = "form-9"
-
-
-def _chapter_page(request, chapter, sent=None):
-    """A chapter, with its stop's question at the foot (#293) while a signed-in, consented
-    user has not answered it, and 已記下 with the answer once they have (#294), but neither
-    where the stop is 不適用 (#291 review) or a 補助站 after 沒有 (#596). ?edit=1 opens the
-    answered question again in place, ?edit=notice the notice's (#777); sent is (stop, form),
-    a form sent back with its errors."""
+def _chapter_page(request, chapter):
+    """A chapter; signed in, the notes at its foot by the user's 我的進度, which is asked on its
+    own page and not here (ADR 0093)."""
     user = request.user
     aid = models.AidAndSubsidy.for_user(user) if user.is_authenticated else None
     context = {"chapter": chapter, "next_chapter": _next_chapter(chapter, aid)}
@@ -457,22 +433,9 @@ def _chapter_page(request, chapter, sent=None):
         context.update(chapter.extra_context(request))
     if user.is_authenticated:
         context["notes"] = _foot_notes(chapter.slug, user, aid)
-    asked = chapter.slug in STOP_QUESTIONS and user.is_authenticated and user.has_consented()
-    declined = subsidy_declined(aid) and chapter.slug in SUBSIDY_STOPS
-    if asked and not (chapter.slug in not_applicable_stops(aid) or declined):
-        edit = request.GET.get("edit")
-        stop, form = sent or (None, None)
-        own = form if stop == chapter.slug else None
-        context["foot"] = _foot(chapter.slug, aid, edit == "1", own)
-        form_9_done = aid is not None and aid.form_9_done
-        if chapter.slug == NOTICE_CHAPTER and form_9_done and subsidy_stops_shown(aid):
-            sent_here = form if stop == "notice" else None
-            context["notice"] = notice = _foot("notice", aid, edit == "notice", sent_here)
-            if aid.notice_received and not notice["halfway"]:
-                notice["answer"] = f"核定公文：{notice['answer']}"  # 核定公文：雙耳、中階型
     response = render(request, chapter.template, context)
     if user.is_authenticated:
-        # Whether the question shows depends on this account's answers.
+        # The notes depend on this account's answers.
         add_never_cache_headers(response)
     return response
 
@@ -510,71 +473,79 @@ def _foot_notes(slug, user, aid):
     return ((f"期限是 {closes:%Y/%m/%d}", None),)
 
 
-def _foot(slug, aid, editing, sent):
-    """A stop at a chapter's foot: its answer in short, and the questions shown open: sent, a
-    form sent back with its errors; editing, every one asked so far (#777); else the next one
-    while unanswered or halfway, the notice received without its ears or level (#294). An
-    answered stop with its questions open, not halfway, is being edited."""
-    answer = _answer(slug, aid)
-    reached = _reached(slug, aid)
-    halfway = slug == "notice" and aid.notice_received and not (aid.approved_ears and aid.level)
-    if sent is not None:
-        questions = (sent,)
-    elif editing and answer:
-        questions = tuple(form_class(instance=aid) for form_class in reached)
-    elif not answer or halfway:
-        questions = (reached[-1](instance=aid),)
-    else:
-        questions = ()
-    editing = bool(answer and questions) and not halfway
-    return {"answer": answer, "questions": questions, "halfway": halfway, "editing": editing}
+# 我的進度's steps with questions of their own, and the page's title when it asks one alone.
+ONLY_STEPS = {Progress.NOTICE: CHECK_NOTICE, Progress.WEARING: RECORD_FITTING_DATE}
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+@health_data_page
+def guide_progress(request):
+    """我的進度 (ADR 0093): the one page that asks how far the user has got, request.user's own
+    only; my guide's steps and the home page's 照顧旅程 both read what it keeps."""
+    user = request.user
+    aid = models.AidAndSubsidy.for_user(user) or models.AidAndSubsidy(user=user)
+    wearing = wearing_hearing_aids(latest_submission(user), aid)
+    # ?step=: opened from the step itself, whose own questions alone are asked.
+    only = request.GET.get("step")
+    title = ONLY_STEPS.get(only)
+    form = ProgressForm(
+        request.POST or None, aid=aid, wearing=wearing, step=only if title else None
+    )
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        return HttpResponseRedirect(safe_next(request) or reverse("guide"))
+    context = {"form": form, "next": safe_next(request), "only": title}
+    return render(request, "screening/guide/progress.html", context)
+
+
+@form_address
+@health_data_page
+def notice_received(request):
+    """已收到 on my guide's 收到核定公文 card (the owner, 2026-12-22): 我的進度 moves to it, the
+    steps before it taken as done; its ears and level are asked by the home page's card and
+    我的進度. Back at the cards, where guide.js stamps this one and goes on to the next."""
+    aid = models.AidAndSubsidy.for_user(request.user) or models.AidAndSubsidy(user=request.user)
+    aid.certificate, aid.form_9_done, aid.notice_received = PROGRESS_ANSWERS[Progress.NOTICE]
+    aid.save()
+    return HttpResponseRedirect(f"{reverse('guide')}?done=notice#contents-title")
 
 
 @form_address
 @health_data_page
 def route_answer(request):
-    # #293 (spec #291 acceptance 28): a stop's answer, request.user's own only; back to where it
-    # was asked, a chapter's foot or the home page's card, else (#779) to the stop's chapter.
+    # #293 (spec #291 acceptance 28): the answer pressed on the home page's card, request.user's
+    # own only, back to it.
     stop = request.POST.get("stop")
-    questions = STOP_QUESTIONS.get(stop)
-    if questions is None:
-        return HttpResponseBadRequest()
+    questions = STOP_QUESTIONS.get(stop, ())
     # The question whose answer was pressed (#294: the notice has three).
     form_class = next((q for q in questions if q.base_fields.keys() & request.POST.keys()), None)
-    form_class = form_class or questions[0]
+    if form_class is None:
+        return HttpResponseBadRequest()
     aid = models.AidAndSubsidy.for_user(request.user)
     form = form_class(request.POST, instance=aid or models.AidAndSubsidy(user=request.user))
-    next_url = safe_next(request)
-    destination = urlsplit(next_url)
-    # An older open guide page can still post a return address for the removed route.
-    if destination.path == reverse("guide") and destination.fragment.startswith("stop-"):
-        next_url = ""
-    # The notice is asked at form 9's foot (#777), every other stop at its own chapter's.
-    slug = NOTICE_CHAPTER if stop == "notice" else stop
-    chapter = next(c for c in GUIDE_CHAPTERS if c.slug == slug)
-    if form.is_valid():
-        today = timezone.localdate()
-        here = fitting_state(request.user, today).stop
-        form.save()
-        # #336: only the 您在這裡 stop turning 已完成, which a stop turning 不適用 is not.
-        if destination.path == reverse("index"):
-            if here == stop and stop in fitting_state(request.user, today).done:
-                # #745 (grill Q13): the home page's answer card, back at the step with the stop
-                # just finished in the address, so 接著往下一站 to the page itself loads it anew.
-                return HttpResponseRedirect(f"{reverse('index')}?done={stop}#journey-now")
-        place = "#stop-notice" if stop == "notice" else "#stop-question"
-        foot = reverse("guide_chapter", args=[chapter.slug]) + place
-        return HttpResponseRedirect(next_url or foot)
-    # #779: the errors at the stop's chapter's foot, wherever it was sent from.
-    return _chapter_page(request, chapter, (stop, form))
+    if not form.is_valid():
+        return HttpResponseBadRequest()  # each answer is a button, so a made-up one
+    today = timezone.localdate()
+    here = fitting_state(request.user, today).stop
+    if form.cleaned_data.get("certificate") == Certificate.NO_SUBSIDY:
+        form.instance.certificate = no_certificate(request.user)
+    form.save()
+    # #336: only the 您在這裡 stop turning 已完成, which a stop turning 不適用 is not.
+    if here == stop and stop in fitting_state(request.user, today).done:
+        # #745 (grill Q13): the home page's answer card, back at the step with the stop just
+        # finished in the address, so 接著往下一站 to the page itself loads it anew.
+        return HttpResponseRedirect(f"{reverse('index')}?done={stop}#journey-now")
+    return HttpResponseRedirect(safe_next(request) or reverse("index"))
 
 
 @never_cache
 def guide_subsidy(request):
     # #775 (spec #774, ADR 0083): 補助引導與試算, open without logging in (CODING_STANDARDS.md
-    # 2): it reads and keeps no one's data, signed in or not. The answers so far come in this
-    # POST and go back in this response as hidden fields, with no redirect, session or database;
-    # never_cache keeps 上一頁 on a shared phone from showing them.
+    # 2). The answers so far come in this POST and go back in this response as hidden fields, with
+    # no redirect or session; at the result keep_estimate keeps a signed-in user's certificate and
+    # how far the application has got and no other (ADR 0093). never_cache keeps 上一頁 on a
+    # shared phone from showing them.
     sent = request.POST
     answers, step = {}, subsidy_estimate.estimate({})
     while isinstance(step, subsidy_estimate.Question) and step.name in sent:
@@ -584,7 +555,7 @@ def guide_subsidy(request):
         answers |= form.cleaned_data
         step = subsidy_estimate.estimate(answers)
     if "back" in sent:
-        # 上一題: the question before the one shown (or before the result), its answer chosen.
+        # 上一題: the question before the one shown, its answer chosen.
         names = list(answers)
         if sent["back"] in names:
             names = names[: names.index(sent["back"])]
@@ -597,6 +568,10 @@ def guide_subsidy(request):
         asked = step.name in sent or sent.get("shown") == step.name
         form = SubsidyEstimateForm(step, sent if asked else None)
     is_result = isinstance(step, subsidy_estimate.Result)
+    # 幫別人試算 (the owner, 2026-12-22): someone else's answers, so nothing is kept.
+    for_other = (sent.get("for") or request.GET.get("for")) == "other"
+    if is_result and not for_other:
+        keep_estimate(request.user, answers)
     return render(
         request,
         "screening/guide/subsidy.html",
@@ -606,9 +581,9 @@ def guide_subsidy(request):
             "result": step if is_result else None,
             "answers": answers,
             "number": len(answers) + 1,
+            "for_other": for_other,
             # After a press, focus goes to what is new: the question's title or the result's.
             "moved": request.method == "POST",
-            "intro": subsidy_estimate.INTRO,
             "amount_label": subsidy_estimate.AMOUNT_LABEL,
             "amount_note": subsidy_estimate.AMOUNT_NOTE,
             "next_step_label": subsidy_estimate.NEXT_STEP_LABEL,

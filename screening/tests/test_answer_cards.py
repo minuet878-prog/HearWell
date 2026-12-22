@@ -130,9 +130,9 @@ class CertificateCardTests(AnswerCardTestCase):
         # Acceptance 14.
         card = self.answered("assessment", "certificate", "no_subsidy")
         self.assertIn(STAMP, card)
-        self.assertEqual(self.links(card), [(NOW, "接著往下一站：去找聽力師之前")])
+        self.assertEqual(self.links(card), [(NOW, "接著往下一站：去找助聽器公司之前")])
         self.assertFalse(fitting_state(self.user, TODAY).subsidy_shown)
-        self.assertIn('<h2 class="hero-card-title">去找聽力師之前</h2>', self.home_card())
+        self.assertIn('<h2 class="hero-card-title">去找助聽器公司之前</h2>', self.home_card())
 
 
 class Form9AndNoticeCardTests(AnswerCardTestCase):
@@ -216,9 +216,9 @@ class Form9AndNoticeCardTests(AnswerCardTestCase):
         self.assertIn(("level", "mid", True, "中階型"), self.choices(card))
         self.assertNotIn("已經收到核定公文", card)
         self.assertIn(STAMP, card)
-        self.assertEqual(self.links(card), [(NOW, "接著往下一站：去找聽力師之前")])
+        self.assertEqual(self.links(card), [(NOW, "接著往下一站：去找助聽器公司之前")])
         self.assertNotIn("/guide", card)
-        self.assertIn('<h2 class="hero-card-title">去找聽力師之前</h2>', self.home_card())
+        self.assertIn('<h2 class="hero-card-title">去找助聽器公司之前</h2>', self.home_card())
 
     def test_the_ears_kept_the_card_asks_the_level_straight_away(self):
         # #778 acceptance 3: the ears answered before, the level not yet.
@@ -244,7 +244,7 @@ class OtherStopCardTests(AnswerCardTestCase):
         # Acceptance 20.
         self.aid(certificate=Certificate.NO_SUBSIDY)
         card = self.home_card()
-        self.assertEqual(self.text(card), "去找聽力師之前 了解須知")
+        self.assertEqual(self.text(card), "去找助聽器公司之前 了解須知")
         self.assertEqual(HERO_BUTTON.findall(card), [("/guide/before-you-go", "了解須知")])
         self.client.get(reverse("guide_chapter", args=["before-you-go"]))
         self.assertIn('<h2 class="hero-card-title">配戴助聽器之後</h2>', self.home_card())
@@ -263,7 +263,7 @@ class OtherStopCardTests(AnswerCardTestCase):
                 self.assertEqual(
                     self.links(card),
                     [
-                        ("/guide/after-fitting#stop-question", "記下開始配戴的日期"),
+                        ("/guide/progress?step=wearing&amp;next=/", "記下開始配戴的日期"),
                         (ioi, "填問卷 建議先戴一週再寫"),
                     ],
                 )

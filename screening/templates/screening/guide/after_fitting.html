@@ -1,52 +1,46 @@
 {% extends "screening/guide/chapter.html" %}
 {% block chapter %}
-{# Guide chapters tidy-up: each point's gist as its label, the rest in one short sentence. #467 (the owner's pick H1 + H2): three key cards, then each part titled as a question (its id kept for the route's link in), one sentence in sight and the rest behind 看更多, word for word. The key cards' large lines and the questions are drafts. #}
+{# #467: three key cards, then each part titled as a question (its id kept for the route's link in). The owner's canvas of 2026-12-22: no folds; what to expect as four labelled facts, the questionnaires as tiles with icons. #}
 <div>
-    <p id="key-points-title" class="tint-subhead mb-2">先知道三件事</p>
+    <p id="key-points-title" class="tint-subhead mb-2">重點</p>
     <ul class="key-cards" role="list" aria-labelledby="key-points-title">
         <li class="key-card"><span class="key-card-big">不習慣是正常的</span><p>前幾週可能覺得自己的聲音怪怪的、環境很吵，大腦需要時間重新適應聲音。</p></li>
-        <li class="key-card"><span class="key-card-big">每天戴，慢慢拉長</span><p>照聽力師的建議，從安靜的地方、短時間開始。</p></li>
-        <li class="key-card"><span class="key-card-big">不舒服就回去調整</span><p>太吵、太小聲或不舒服，都可以請聽力師調整，不用勉強忍耐。記下哪些場合聽不清楚，回診時告訴聽力師。</p></li>
+        <li class="key-card"><span class="key-card-big">每天持續戴<span class="inline-block">並增加配戴時間</span></span><p>照聽力師的建議，從安靜的地方、短時間開始。</p></li>
+        <li class="key-card"><span class="key-card-big">不舒服就回去調整</span><p>太吵、太小聲或不舒服都可以請聽力師調整，不用勉強忍耐。</p></li>
     </ul>
 </div>
 <section data-jump-box aria-labelledby="first-weeks-title">
     <h2 id="first-weeks-title" class="h4">剛開始戴，會怎麼樣？</h2>
     <dl class="key-list">
         <div>
-            <dt>剛開始不習慣是正常的</dt>
-            <dd>前幾週可能覺得自己的聲音怪怪的、環境很吵，大腦需要時間重新適應聲音。</dd>
+            <dt>建立預期</dt>
+            <dd>請先跟聽力師溝通好配戴後的期望。</dd>
+        </div>
+        <div>
+            <dt>適應是漸進的</dt>
+            <dd>助聽器不像眼鏡，不會一戴上去就很有感，變化會慢慢出現。</dd>
+        </div>
+        <div>
+            <dt>可能會覺得吵</dt>
+            <dd>以前因為聽損聽不見的細小聲音（例如冷氣運轉聲），配戴後突然變得聽得到，剛開始一定不太習慣。</dd>
+        </div>
+        <div>
+            <dt>不會跟以前完全一樣</dt>
+            <dd>剛開始不太可能直接回復您正常聽力時的感覺。在吵雜的餐廳、多人聊天時，還是可能聽不清楚。</dd>
         </div>
     </dl>
-    <details class="dropdown-line" data-guide-fold open>
-        <summary>看更多</summary>
-        <dl class="key-list">
-            <div>
-                <dt>每天戴，慢慢拉長</dt>
-                <dd>照聽力師的建議，從安靜的地方、短時間開始。</dd>
-            </div>
-            <div>
-                <dt>不舒服就回去調整</dt>
-                <dd>太吵、太小聲或不舒服，都可以請聽力師調整，不用勉強忍耐。記下哪些場合聽不清楚，回診時告訴聽力師。</dd>
-            </div>
-            <div>
-                <dt>不會跟以前完全一樣</dt>
-                <dd>在吵雜的餐廳、多人聊天時，還是可能聽不清楚。</dd>
-            </div>
-        </dl>
-    </details>
 </section>
 <section data-jump-box aria-labelledby="record-title">
     <h2 id="record-title" class="h4">怎麼記錄戴了之後的感受？</h2>
-    <p>戴一段時間後，可以用聽伴的問卷記錄感受，印出聽力報告給聽力師看。</p>
-    <details class="dropdown-line" data-guide-fold open>
-        <summary>看更多</summary>
-        <ul>
+    <div class="band-form-box">
+        <p>戴一段時間後，可以用聽伴的問卷記錄感受，印出聽力報告給聽力師看。</p>
+        <ul class="chapter-tiles mb-4" role="list">
             {% for questionnaire in follow_ups %}
-            <li><a href="{% url 'screening' questionnaire.id %}">{{ questionnaire.definition.topic }}（{{ questionnaire }}）：{{ questionnaire.definition.audience }}</a></li>
+            <li><a class="chapter-tile flex-col text-center" href="{% url 'screening' questionnaire.id %}"><span class="line-icon size-9">{# The view's order: the aid itself, daily listening, how satisfied. #}{% if forloop.counter == 2 %}{% include "screening/guide/icon.html" with icon="chat" %}{% elif forloop.counter == 3 %}{% include "screening/guide/icon.html" with icon="smile" %}{% else %}{% include "screening/guide/icon.html" with icon="ear" %}{% endif %}</span>{{ questionnaire.definition.topic }} <span class="text-primary">{{ questionnaire }} <span aria-hidden="true">›</span></span></a></li>
             {% endfor %}
         </ul>
-        <p>也可以戴著助聽器再做一次生活影響問卷（{% include "screening/guide/life_impact_links.html" %}），和沒戴時比較。</p>
-    </details>
+        <div class="tip-box flex items-center gap-4"><span class="line-icon size-9">{% include "screening/guide/icon.html" with icon="compare" %}</span><p class="mb-0">也可以戴著助聽器再做一次生活影響問卷（{% include "screening/guide/life_impact_links.html" %}），和沒戴時比較。</p></div>
+    </div>
 </section>
 {% endblock %}
 {% block checked_on %}2026/10/22{% endblock %}

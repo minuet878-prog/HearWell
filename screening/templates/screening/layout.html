@@ -136,7 +136,7 @@
                 </div>
             </div>
             {% else %}
-            <a class="btn btn-outline-primary site-login" href="{% url 'login' %}">登入</a>
+            {% block header_login %}<a class="btn btn-outline-primary site-login" href="{% url 'login' %}">登入</a>{% endblock %}
             {% endif %}
             {% endblock %}
         </div>
@@ -158,7 +158,7 @@
                 <li><a href="{% url 'privacy' %}"><svg class="site-footer-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>隱私權說明</a></li>
                 {% if user.is_authenticated %}<li><a href="{% url 'account_settings' %}"><svg class="site-footer-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>帳號設定</a></li>{% endif %}
             </ul>
-            <p>結果僅供參考，不能取代聽力檢查與醫師診斷。</p>
+            <p class="text-balance">結果僅供參考，無法取代聽力檢查與醫師診斷。</p>
             {# #580: the address still opens the phone's mail; the button copies it for those with no mail set up, beside the address where there is room (a computer) and under it on a phone; the address may break anywhere at large text sizes, so its part may shrink. Its 已複製 is said in the status area, for the account page's button too. #}
             <p class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5"><span class="min-w-0">聯絡我們：<a href="mailto:hearwellweb@gmail.com">hearwellweb@gmail.com</a></span> {% include "screening/copy_address_button.html" %}</p>
             <p class="visually-hidden" aria-live="polite" data-copy-status></p>
