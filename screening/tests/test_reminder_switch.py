@@ -233,7 +233,10 @@ class ReminderSwitchTests(TestCase):
                     fields = dict(re.findall(r'name="(\w+)" value="([^"]*)"', form))
                     fields.pop("csrfmiddlewaretoken")
                     self.client.post(url, fields)
-                    self.assertEqual(self._switches(self._page()), {name: turned, other: "false"})
+                    page = self._page()
+                    self.assertEqual(self._switches(page), {name: turned, other: "false"})
+                    state = ON if turned == "true" else OFF
+                    self.assertEqual(self._states(page), {name: state, other: OFF})
 
     # #661 sends the result page's form here too: back to its next, a same-site one only.
     def test_back_to_a_same_site_next(self):

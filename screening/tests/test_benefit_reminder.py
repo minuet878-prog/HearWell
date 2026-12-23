@@ -12,9 +12,12 @@ from urllib.parse import parse_qs, urlsplit
 
 from django.core import mail
 from django.core.management import call_command
+from django.db import connection
 from django.test import Client, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
+from screening import models
 from screening.models import (
     AidAndSubsidy,
     BenefitReminder,
@@ -105,6 +108,14 @@ class StepSixTests(BenefitReminderTestCase):
         self.assertNotIn(BUTTON, after)
         self.assertIn(BUTTON, self.step(7))
         self.assertFalse(RetestReminder.objects.exists())
+
+    def test_one_press_leaves_step_7_s_on(self):
+        RetestReminder.objects.create(user=self.user, enabled=True, enabled_on=date(2026, 9, 1))
+        self.press()
+        self.assertTrue(BenefitReminder.objects.get(user=self.user).enabled)
+        reminder = RetestReminder.objects.get(user=self.user)
+        self.assertEqual((reminder.enabled, reminder.enabled_on), (True, date(2026, 9, 1)))
+        self.assertIn("已開啟，到期會寄到 a@example.com", self.step(7))
 
     def test_turning_step_7_s_on_leaves_step_6_s_off(self):
         self.client.post(reverse("retest_reminder"), {"enabled": "1", "next": "/"})
@@ -457,6 +468,29 @@ class DataTests(BenefitReminderTestCase):
                 add = reverse(f"admin:screening_{model}_add")
                 self.assertEqual(self.client.get(add).status_code, 403)
 
+    def test_the_admin_lists_take_the_same_queries_for_two_and_many(self):
+        # CODING_STANDARDS 15 (cross review): a row more for each account and each email sent.
+        for number in range(2):
+            self.wearer(f"two_{number}")
+        self.run_on(DUE_ON)
+        self.client.force_login(User.objects.create_superuser(username="owner", password="pw"))
+        changelists = [
+            reverse(f"admin:screening_{model}_changelist")
+            for model in ("benefitreminder", "benefitremindersent")
+        ]
+        queries = {}
+        for changelist in changelists:
+            self.client.get(changelist)  # the first request also looks up what the admin caches
+            with CaptureQueriesContext(connection) as two:
+                self.assertContains(self.client.get(changelist), "two_1")
+            queries[changelist] = len(two)
+        for number in range(5):
+            self.wearer(f"many_{number}")
+        self.run_on(DUE_ON)
+        for changelist in changelists:
+            with self.subTest(changelist=changelist), self.assertNumQueries(queries[changelist]):
+                self.assertContains(self.client.get(changelist), "many_4")
+
 
 class SameDayAsTheHomePageTests(BenefitReminderTestCase):
     def test_step_6_s_day_is_the_schedule_s(self):
@@ -472,6 +506,7 @@ class SameDayAsTheHomePageTests(BenefitReminderTestCase):
 
 class PrivacyTests(TestCase):
     def test_the_notice_covers_it(self):
+        self.assertGreaterEqual(models.PRIVACY_UPDATED_ON, date(2026, 12, 23))
         text = test_layout._text(self.client.get(reverse("privacy")).content.decode())
         for words in (
             "您打開 email 助聽器效益重測提醒時，在開始戴助聽器滿 3 個月那天寄一封提醒信給您，"

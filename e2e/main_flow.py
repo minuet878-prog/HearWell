@@ -46,6 +46,7 @@ from screening.models import (
     Answer,
     Audiogram,
     AudiogramPoint,
+    BenefitReminder,
     Category,
     GuestMonth,
     GuideChapterView,
@@ -7291,6 +7292,24 @@ class ColourOnlyFeedbackTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTe
             )
             devtools.detach()
         return values if len(props) > 1 else values[props[0]]
+
+    # #855: the account settings' reminder switches, on or off, darken hovered and pressed.
+    def test_a_reminder_switch_darkens_when_hovered_or_pressed(self):
+        User.objects.filter(pk=self.user.pk).update(
+            email="switch@example.com", confirmed_email="switch@example.com"
+        )
+        BenefitReminder.objects.create(user=self.user, enabled=True)
+        self.open()
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/account")
+            for name in ("聽覺困擾重測", "助聽器效益重測"):
+                switch = self.main().get_by_role("switch", name=name)
+                self.assertEqual(self.style(switch, "filter"), "none")
+                for states in (("hover",), ("active",)):
+                    with self.subTest(name=name, states=states):
+                        self.assertEqual(
+                            self.under(switch, *states, props=("filter",)), "brightness(0.9)"
+                        )
 
     # A2: the tab or half not chosen turns light blue under a mouse and a step deeper pressed;
     # the chosen one, #465's framed pale blue pill (the #464 mockup D1 A), stays as it is.
