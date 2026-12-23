@@ -22,7 +22,6 @@ LEADS = {
     # 帳號
     "email_confirm": "還差一步。",
     "email_confirmed": "謝謝您。",
-    "email_confirm_invalid": "這個連結可能過期了。",
     "password_reset_sent": "請到信箱看看。",
     "password_reset_confirm": "最後一步了。",
     "password_reset_invalid": "這個連結可能過期了。",

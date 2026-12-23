@@ -101,6 +101,8 @@ ONE_LINE = {
     "audiogram_compare",
     "confirm_identity",
     "delete_account",
+    # Its link that no longer works, the state read here (the owner, 2026-12-23).
+    "email_confirm",
     "family_deadlines",
     "family_guide",
     "family_hearing_aids",

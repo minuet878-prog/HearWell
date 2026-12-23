@@ -20,7 +20,7 @@
         <button class="btn btn-primary btn-lg w-full" type="submit">確認信箱</button>
     </form>
     {% else %}
-    {% include "screening/bird_dialogue.html" with lead="email_confirm_invalid"|page_lead title="這個連結不能用了" %}
+    {% include "screening/bird_dialogue.html" with title="這個連結不能用了" %}
     <p>確認信的連結 3 天內有效。請登入後到帳號設定，再寄一封確認信。</p>
     <a class="btn btn-primary btn-lg w-full" href="{% url 'account_settings' %}">到帳號設定</a>
     {% endif %}
