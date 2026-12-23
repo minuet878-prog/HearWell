@@ -17,19 +17,19 @@ TITLES = {
     "form-25": "二十五號表：使用效益驗證",
 }
 # #860 (ADR 0095): what 下一章 leads to from each chapter, by the way through the reader's own
-# 引導卡 (ADR 0093), as the spec's table writes it; None for no row. 身障證明 first:
-CERTIFICATE_FIRST = {
-    "assessment": "before-you-go",
-    "form-9": "before-you-go",  # off the cards: on along the route to the first one on them
+# 引導卡 (ADR 0093), as the spec's table writes it; None for no row. All six for anyone who may
+# still apply for the 補助, signed out too:
+ALL_SIX = {
+    "assessment": "form-9",
+    "form-9": "before-you-go",
     "before-you-go": "types-and-prices",
     "types-and-prices": "after-fitting",
-    "after-fitting": None,
+    "after-fitting": "form-25",
     "form-25": None,
 }
-CERTIFICATE_LAST = CERTIFICATE_FIRST | {"assessment": None, "after-fitting": "assessment"}
-# With the 補助站, 二十五號表 among them unless 不適用; signed out too, to read all six:
-WITH_SUBSIDY = CERTIFICATE_FIRST | {"assessment": "form-9", "after-fitting": "form-25"}
-WITHOUT_FORM_25 = WITH_SUBSIDY | {"after-fitting": None}
+WITHOUT_FORM_25 = ALL_SIX | {"after-fitting": None}
+# 未達補助標準: 身障證明 last; 九號表, off the cards, goes on to the first one on them.
+CERTIFICATE_LAST = ALL_SIX | {"assessment": None, "after-fitting": "assessment"}
 # 已經在戴: only 配戴助聽器之後 on the cards, and 二十五號表 for someone who has it to do.
 WORN = {
     "assessment": "after-fitting",
@@ -60,7 +60,7 @@ def text_without_hidden(html):
 
 class NextChapterTests(TestCase):
     """#579 (spec #576): a chapter ends by naming the next one; #860 (ADR 0095): the next on the
-    reader's own 引導卡, all six signed out."""
+    reader's own 引導卡, all six for someone yet to apply."""
 
     def chapter(self, slug):
         return self.client.get(reverse("guide_chapter", args=[slug])).content.decode()
@@ -88,20 +88,20 @@ class NextChapterTests(TestCase):
 
     def test_signed_out_every_chapter_leads_on_to_the_next_one(self):
         # Acceptance 1, as the owner changed it on 2026-12-23: all six, one after another.
-        self.assert_next(WITH_SUBSIDY)
+        self.assert_next(ALL_SIX)
 
-    def test_nothing_answered_the_certificate_chapter_comes_first(self):
-        # Acceptance 2.
+    def test_nothing_answered_every_chapter_leads_on_too(self):
+        # Acceptance 2, changed the same day: they may still apply.
         self.sign_in("next_unanswered")
-        self.assert_next(CERTIFICATE_FIRST)
+        self.assert_next(ALL_SIX)
 
-    def test_before_any_progress_the_estimate_tells_where_the_certificate_chapter_comes(self):
+    def test_before_any_progress_only_an_estimate_short_of_the_threshold_changes_the_order(self):
         # Acceptance 3, 5: the exam's estimate against the threshold.
         reached, short = test_guide_summary.PTA_60, test_guide_summary.PTA_53_75
         unheard = {"no_response_at": ("left", 4000)}
         for name, right, left, more, expected in (
-            ("reached", reached, reached, {}, CERTIFICATE_FIRST),
-            ("uncertain", (40,) * 4, (80,) * 4, unheard, CERTIFICATE_FIRST),
+            ("reached", reached, reached, {}, ALL_SIX),
+            ("uncertain", (40,) * 4, (80,) * 4, unheard, ALL_SIX),
             ("short", short, reached, {}, CERTIFICATE_LAST),
         ):
             with self.subTest(estimate=name):
@@ -109,12 +109,12 @@ class NextChapterTests(TestCase):
                 self.make_audiogram(right, left, user=user, **more)
                 self.assert_next(expected)
 
-    def test_not_started_the_certificate_chapter_comes_first_whatever_the_estimate(self):
-        # Acceptance 2: 還沒開始辦, with an estimate short of the threshold too.
+    def test_not_started_every_chapter_leads_on_whatever_the_estimate(self):
+        # Acceptance 2, changed the same day: 還沒開始辦, an estimate short of the threshold too.
         user = self.sign_in("next_not_started", certificate="no_subsidy", form_9_done=False)
-        self.assert_next(CERTIFICATE_FIRST)
+        self.assert_next(ALL_SIX)
         self.make_audiogram(test_guide_summary.PTA_53_75, test_guide_summary.PTA_60, user=user)
-        self.assert_next(CERTIFICATE_FIRST)
+        self.assert_next(ALL_SIX)
 
     def test_below_the_standard_the_certificate_chapter_comes_last(self):
         # Acceptance 4.
@@ -132,7 +132,7 @@ class NextChapterTests(TestCase):
         ):
             with self.subTest(progress=name):
                 self.sign_in(f"next_{name}", **answers)
-                self.assert_next(WITH_SUBSIDY)
+                self.assert_next(ALL_SIX)
 
     def test_form_25_not_applicable_is_not_led_to(self):
         # Acceptance 7: approved at 簡易型.
@@ -163,7 +163,7 @@ class NextChapterTests(TestCase):
         took_ioi_ha(user, FITTED_ON)
         self.assert_next(WORN)
         self.client.post(reverse("guide_progress"), {"step": "applying"})
-        self.assert_next(WITH_SUBSIDY)
+        self.assert_next(ALL_SIX)
 
     def test_without_agreeing_to_the_current_notice_the_order_is_still_the_reader_s_own(self):
         # Spec #860, Implementation Decisions: as the notes at the chapter's foot are.
@@ -181,7 +181,7 @@ class NextChapterTests(TestCase):
         self.make_audiogram(test_guide_summary.PTA_53_75, test_guide_summary.PTA_60, user=short)
         took_ioi_ha(consented_user(username="next_other_worn"), FITTED_ON)
         self.sign_in("next_own")
-        self.assert_next(CERTIFICATE_FIRST)
+        self.assert_next(ALL_SIX)
         for slug in TITLES:
             with self.subTest(chapter=slug):
                 response = self.client.get(reverse("guide_chapter", args=[slug]))

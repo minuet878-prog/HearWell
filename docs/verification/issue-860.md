@@ -8,13 +8,13 @@
 
 - 選配指引各章結尾的「下一章」，改照這個人自己的引導卡順序接（ADR 0095）；卡片上沒有的章不會被帶去，最後一章不出現這一列。
 - 從卡片外的章點進來，就照選配路線往後接到第一個卡片上有的章。
-- 沒登入的人，六章從身障鑑定一路接到二十五號表，沒有多查資料庫。沒有 migration，樣式和文字不變。
+- 還可能去辦補助的人（沒登入、登入但什麼都沒填、還沒開始辦），六章從身障鑑定一路接到二十五號表。沒登入沒有多查資料庫。沒有 migration，樣式和文字不變。
 
 跟改版前不同的只有這些人：
 
 | 誰 | 在哪一章 | 改版前 | 改版後 |
 |---|---|---|---|
-| 沒登入 | 身障鑑定 | 去找助聽器公司之前 | 九號表 |
+| 沒登入、登入但什麼都沒填、沒填進度而估算達到或無法判斷、還沒開始辦 | 身障鑑定 | 去找助聽器公司之前 | 九號表 |
 | 同上 | 配戴助聽器之後 | 不出現 | 二十五號表 |
 | 未達補助標準，或沒填進度而估算未達 | 身障鑑定 | 去找助聽器公司之前 | 不出現 |
 | 同上 | 配戴助聽器之後 | 不出現 | 身障鑑定 |
@@ -30,9 +30,9 @@
 | AC | 測試 | 結果 |
 |---|---|---|
 | 1 沒登入（驗收時改成六章全接，見最後一段） | `test_signed_out_every_chapter_leads_on_to_the_next_one`；e2e `test_next_chapter_row_leads_on_and_fits` | ✅ |
-| 2 登入但沒填 | `test_nothing_answered_the_certificate_chapter_comes_first` | ✅ |
-| 2 還沒開始辦（含估算未達） | `test_not_started_the_certificate_chapter_comes_first_whatever_the_estimate` | ✅ |
-| 3、5 估算達到、無法判斷、未達 | `test_before_any_progress_the_estimate_tells_where_the_certificate_chapter_comes` | ✅ |
+| 2 登入但沒填（同上，改成六章全接） | `test_nothing_answered_every_chapter_leads_on_too` | ✅ |
+| 2 還沒開始辦，含估算未達（同上，改成六章全接） | `test_not_started_every_chapter_leads_on_whatever_the_estimate` | ✅ |
+| 3、5 估算達到、無法判斷（同上，改成六章全接）、未達 | `test_before_any_progress_only_an_estimate_short_of_the_threshold_changes_the_order` | ✅ |
 | 4 未達補助標準 | `test_below_the_standard_the_certificate_chapter_comes_last` | ✅ |
 | 6 申請中的四種進度 | `test_applying_or_with_a_certificate_the_subsidy_chapters_are_among_them` | ✅ |
 | 7 簡易型 | `test_form_25_not_applicable_is_not_led_to` | ✅ |
@@ -78,4 +78,9 @@
 
 ## 驗收時本人補充（2026-12-23）
 
-沒登入的人要能把六章完整走過，九號表和二十五號表也要接起來。原規格是照沒登入看到的引導卡，會跳過這兩章；已改程式、測試和 ADR 0095。引導卡本身沒有改。登入但什麼都沒填的人，仍照自己的引導卡，不會被帶去這兩章。
+原規格照引導卡接，這幾種人會跳過九號表和二十五號表。本人驗收時分兩次改成六章全接：
+
+1. 沒登入的人：要能把六章完整走過。
+2. 還沒開始辦的人（之後會辦），和登入但什麼都沒填的人（跟沒登入一樣）。沒填進度、但估算達到門檻或無法判斷的人，也算在這一組。
+
+程式、測試和 ADR 0095 都已改。引導卡本身沒有改；沒填進度而估算未達的人，仍跟未達補助標準的人一樣，身障鑑定排最後。
