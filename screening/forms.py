@@ -445,8 +445,6 @@ class BirthYearForm(NoLabelSuffix, forms.Form):
         field.label = "民國出生年（選填）"
         field.widget.attrs["class"] = "form-control"
         give_birth_year_checks(field)
-        if self.errors:
-            field.widget.attrs["autofocus"] = True
 
     def save(self, user):
         roc = self.cleaned_data["roc_birth_year"]

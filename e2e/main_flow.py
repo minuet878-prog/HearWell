@@ -17280,6 +17280,10 @@ class EditBirthYearTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerT
             # Its year is there on arrival, with its age.
             expect(self.year()).to_have_value("44")
             expect(self.age()).to_have_text(BirthAgeTest.words(44))
+            self.year().fill("45")
+            self.save()
+            expect(self.main().get_by_text("民國 45 年（1956）")).to_be_visible()
+            self.main().get_by_role("link", name="修改出生年", exact=True).click()
             self.year().fill("")
             expect(self.age()).to_be_hidden()
             self.save()
@@ -17431,24 +17435,34 @@ class BirthAgeTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
                     expect(self.year()).not_to_have_class(re.compile(r"\bis-right\b"))
 
     def assert_year_seen_at_double_text_size(self, width):
-        """#854 acceptance 14: the year's own room, its right padding being the tick's, holds it
-        all, and 年 is beside or under the field, not over it."""
+        """#854 acceptance 14: the year's own room holds it all, the tick is in the padding on its
+        right, and 年 is beside the field at 390px (#615) and under it at 320px, never over it."""
         year = self.page.locator("#id_roc_birth_year")
         year.fill("88")
         expect(year).to_have_class(re.compile(r"\bis-right\b"))
         self.assert_fits_a_phone_at_double_text_size("出生年", width)
         scroll, client = year.evaluate("el => [el.scrollWidth, el.clientWidth]")
         self.assertLessEqual(scroll, client)
+        # The tick: 1.25rem wide, 0.75rem from the right.
+        style = "el => (({ backgroundImage, paddingRight }) => [backgroundImage, paddingRight])"
+        image, padding = year.evaluate(f"{style}(getComputedStyle(el))")
+        self.assertNotEqual(image, "none")
+        rem = self.page.evaluate("parseFloat(getComputedStyle(document.documentElement).fontSize)")
+        self.assertGreaterEqual(float(padding.removesuffix("px")), 2 * rem)
         # Measured in one go: the page may still be scrolling to the field.
-        beside, under = year.evaluate(
+        beside, level, under = year.evaluate(
             """el => {
                 const field = el.getBoundingClientRect();
                 const after = el.nextElementSibling.getBoundingClientRect();
-                return [after.left - field.right, after.top - field.bottom];
+                return [after.left - field.right, after.top - field.top, after.top - field.bottom];
             }"""
         )
-        # The two borders, 2px each, lie on one another.
-        self.assertTrue(beside >= -2.5 or under >= -0.5, (beside, under))
+        if width == 390:
+            # The two borders, 2px each, lie on one another.
+            self.assertGreaterEqual(beside, -2.5)
+            self.assertAlmostEqual(level, 0, delta=0.5)
+        else:
+            self.assertGreaterEqual(under, -0.5)
 
     def test_the_year_is_seen_at_double_text_size_on_the_three_pages(self):
         for path in ("/register", "line", "google"):

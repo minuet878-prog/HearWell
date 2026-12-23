@@ -117,8 +117,11 @@ class BirthYearPageTests(test_birth_age.BirthAgePlace, TestCase):
         response = self.client.post(BIRTH_YEAR, {"roc_birth_year": ""}, follow=True)
         self.assertRedirects(response, ACCOUNT)
         self.assertIsNone(self._saved())
-        self.assertIn("出生年已更新。", _main(response))
-        self.assertIn("未填", _main(response))
+        self.assertEqual(
+            test_system_messages.banners(response.content.decode()),
+            [("success", "status", "出生年已更新。")],
+        )
+        self.assertRegex(test_layout._text(_main(response)), r"出生年\s*未填")
 
     # 9
     def test_what_registering_refuses_is_not_saved_and_stays_in_the_box(self):

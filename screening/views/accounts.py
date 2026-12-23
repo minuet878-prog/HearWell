@@ -299,4 +299,6 @@ def birth_year(request):
         form.save(request.user)
         messages.success(request, "出生年已更新。")
         return redirect("account_settings")
+    if form.errors:
+        form.fields["roc_birth_year"].widget.attrs["autofocus"] = True
     return render(request, "screening/birth_year.html", {"form": form})
