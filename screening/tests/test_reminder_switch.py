@@ -31,14 +31,14 @@ TICKED_ON = re.compile(
 # A row: the reminder's name, one short line saying whether it is on, and its switch.
 RETEST, BENEFIT = "聽覺困擾重測", "助聽器效益重測"
 STATE_LINE = re.compile(
-    r'<h3 id="[\w-]+" class="reminder-name">([^<]+)</h3>\s*'
-    r'<p class="reminder-state([^"]*)">([^<]+)</p>'
+    r'<h3 id="[\w-]+" class="reminder-name m-0">([^<]+)</h3>\s*'
+    r'<p class="reminder-state m-0([^"]*)">([^<]+)</p>'
 )
 SWITCH = re.compile(
-    r'<button class="reminder-switch" type="submit" role="switch" aria-checked="(\w+)" '
+    r'<button class="reminder-switch[^"]*" type="submit" role="switch" aria-checked="(\w+)" '
     r'aria-labelledby="([\w-]+)">'
 )
-OFF, ON = ("", "沒有打開"), (" reminder-state-on", "已打開")
+OFF, ON = ("", "沒有打開"), (" text-primary font-bold", "已打開")
 # What the section no longer says: the reasons are in the privacy notice.
 GONE = ("打開後，上次做完滿半年", "目前", "會寄到", "已開啟")
 
