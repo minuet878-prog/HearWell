@@ -60,7 +60,7 @@ def text_without_hidden(html):
 
 class NextChapterTests(TestCase):
     """#579 (spec #576): a chapter ends by naming the next one; #860 (ADR 0095): the next on the
-    reader's own 引導卡."""
+    reader's own 引導卡, all six signed out."""
 
     def chapter(self, slug):
         return self.client.get(reverse("guide_chapter", args=[slug])).content.decode()
