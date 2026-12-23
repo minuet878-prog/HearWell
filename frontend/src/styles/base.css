@@ -171,7 +171,6 @@
   a { color: var(--color-primary); text-decoration: underline; }
   @media (hover: hover) {
     a:hover { color: var(--color-primary-hover); }
-    .reminder-switch:hover { filter: brightness(90%); }
   }
   /* #328 (A4, ADR 0028): a text link in the page or the footer gets a thicker underline under a
      mouse and a light blue behind its words while pressed; colour only. Button links and the
@@ -398,6 +397,7 @@
       border-color: var(--btn-hover-border-color);
     }
     .btn-link:hover { color: var(--btn-hover-color); }
+    .reminder-switch:hover { filter: brightness(90%); }
   }
   .btn:focus-visible {
     outline: 3px solid var(--color-primary);
