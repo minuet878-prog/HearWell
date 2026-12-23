@@ -1,11 +1,8 @@
-"""#754 (spec #741 acceptance 51, 56; P22, P23): the 了解 page's stacked cards, one for each of
-its items, the one most about the 現在這一步 first (the hearing loss simulator when not logged in
-or about none of them); below them the whole list."""
+"""#754 (spec #741 acceptance 51, 56; P22): the 了解 page's stacked cards, one for each of its
+items, in the order of the whole list below them (the owner, 2026-12-23)."""
 
 import re
 from io import StringIO
-from types import SimpleNamespace
-from unittest import mock
 
 from django.core.management import call_command
 from django.test import TestCase
@@ -23,9 +20,13 @@ CARD = re.compile(
 )
 ROW = re.compile(r'<li><a class="link-card action-card" href="([^"]*)">')
 
-SIMULATOR = "第 1 張，共 5 張：聽損模擬"
-GUIDE = "第 1 張，共 5 張：了解助聽器選配與補助"
-QA = "第 1 張，共 5 張：問答小助手"
+CARDS = [
+    "第 1 張，共 5 張：了解助聽器選配與補助",
+    "第 2 張，共 5 張：家人專區",
+    "第 3 張，共 5 張：聽損模擬",
+    "第 4 張，共 5 張：問答小助手",
+    "第 5 張，共 5 張：關於聽伴",
+]
 
 
 class LearnStackTests(TestCase):
@@ -55,27 +56,21 @@ class LearnStackTests(TestCase):
     def cards(self, main):
         return CARD.findall(self.stack(main))
 
-    def first_card(self):
+    def test_the_cards_in_the_list_s_order(self):
         _, main = self.page()
-        return self.cards(main)[0][0]
+        self.assertEqual([name for name, _ in self.cards(main)], CARDS)
 
-    def test_not_logged_in_the_simulator_first_then_every_other_item(self):
-        # Acceptance 51: not logged in, the first card is the hearing loss simulator.
+    def test_logged_in_with_a_record_the_same_order(self):
+        # Wearing hearing aids stands the 照顧旅程 at step 5; the cards no longer follow it.
+        user = consented_user(username="learn_step_5", birth_year=1950)
+        self.thi_record(user, wearing=True)
+        self.client.force_login(user)
         _, main = self.page()
-        self.assertEqual(
-            [name for name, _ in self.cards(main)],
-            [
-                SIMULATOR,
-                "第 2 張，共 5 張：了解助聽器選配與補助",
-                "第 3 張，共 5 張：家人專區",
-                "第 4 張，共 5 張：問答小助手",
-                "第 5 張，共 5 張：關於聽伴",
-            ],
-        )
+        self.assertEqual([name for name, _ in self.cards(main)], CARDS)
 
     def test_each_card_has_its_title_its_drawing_and_its_white_button(self):
         _, main = self.page()
-        body = self.cards(main)[0][1]
+        body = self.cards(main)[2][1]
         # The canvas's ProLearn card: its sound wave plays once (ADR 0077), then the words; the
         # line under the title went in the owner's 2026-11-27 walkthrough.
         self.assertIn('class="hero-wave play-once-wave" data-play-in-view', body)
@@ -143,56 +138,3 @@ class LearnStackTests(TestCase):
                 ("關於聽伴", "誰做的、內容怎麼查核"),
             ],
         )
-
-    def test_logged_in_at_step_5_the_guide_first(self):
-        # Acceptance 51: wearing hearing aids starts the 照顧旅程 at step 5 (spec #741 acceptance
-        # 28), so the guide to fitting and subsidies comes first.
-        user = consented_user(username="learn_step_5", birth_year=1950)
-        self.thi_record(user, wearing=True)
-        self.client.force_login(user)
-        response, main = self.page()
-        names = [name for name, _ in self.cards(main)]
-        self.assertEqual(names[0], GUIDE)
-        self.assertEqual(
-            names[1:],
-            [
-                # The rest in the list's order.
-                "第 2 張，共 5 張：家人專區",
-                "第 3 張，共 5 張：聽損模擬",
-                "第 4 張，共 5 張：問答小助手",
-                "第 5 張，共 5 張：關於聽伴",
-            ],
-        )
-        # Picked from this account's records: never cached (CODING_STANDARDS 24).
-        self.assertIn("no-store", response["Cache-Control"])
-
-    def test_logged_in_without_records_the_simulator_first(self):
-        self.client.force_login(consented_user(username="learn_no_records"))
-        response, main = self.page()
-        self.assertEqual(self.cards(main)[0][0], SIMULATOR)
-        self.assertIn("no-store", response["Cache-Control"])
-
-    def test_not_logged_in_it_may_be_cached(self):
-        response, _ = self.page()
-        self.assertNotIn("no-store", response.get("Cache-Control", ""))
-
-    def test_each_step_s_first_card(self):
-        # Spec #741 P23: the item most about each 現在這一步; about none of them, the simulator.
-        # Any record opens the 照顧旅程 (as on the home page); which step it stands at is stood in.
-        user = consented_user(username="learn_steps")
-        self.thi_record(user)
-        self.client.force_login(user)
-        expected = {
-            1: SIMULATOR,  # 填生活影響問卷
-            2: QA,  # 到醫院進行聽力檢查: the assistant answers where to have one
-            3: SIMULATOR,  # 記錄聽力圖
-            4: GUIDE,  # 了解助聽器選配與補助
-            5: GUIDE,  # 申請補助與配戴助聽器
-            6: GUIDE,  # 戴滿 3 個月做效益問卷: the guide's 配戴之後 chapter
-            7: SIMULATOR,  # 半年後再篩檢
-        }
-        for step, first in expected.items():
-            with self.subTest(step=step):
-                journey = SimpleNamespace(current=step)
-                with mock.patch("screening.views.home.care_journey", return_value=journey):
-                    self.assertEqual(self.first_card(), first)

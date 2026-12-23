@@ -104,42 +104,24 @@ class LearnItem:
     row_line: str = ""  # under the row's title
 
 
-# The list's order (#469, #487, #640), its rows' words the canvas's ProLearn. The cards' words,
-# drawings and the first card for each step: the owner reviewed them on 2026-11-21; the cards'
-# line under the title went in the 2026-11-27 walkthrough.
-SIMULATOR = LearnItem(
-    "simulator", "hearing_loss_simulator", "sound", "聽損模擬", "聽聽看", "聽聽看他聽到的聲音"
-)
-GUIDE = LearnItem(
-    "guide", "guide", "guide", "了解助聽器選配與補助", "開始了解", "從聽力檢查到申請補助"
-)
-QA = LearnItem("qa", "qa_home", "question", "問答小助手", "問問看", "常見問題一次查")
+# The order of the list and of the cards above it (#469, #487, #640; the owner, 2026-12-23: the
+# cards in the list's order for everyone, no longer the 現在這一步's first, spec #741 P23). The
+# rows' words are the canvas's ProLearn. The cards' words and drawings: the owner reviewed them on
+# 2026-11-21; the cards' line under the title went in the 2026-11-27 walkthrough.
 LEARN_ITEMS = (
-    GUIDE,
+    LearnItem(
+        "guide", "guide", "guide", "了解助聽器選配與補助", "開始了解", "從聽力檢查到申請補助"
+    ),
     LearnItem("family", "family_guide", "family", "家人專區", "去看看", "溝通與陪伴"),
-    SIMULATOR,
-    QA,
+    LearnItem(
+        "simulator", "hearing_loss_simulator", "sound", "聽損模擬", "聽聽看", "聽聽看他聽到的聲音"
+    ),
+    LearnItem("qa", "qa_home", "question", "問答小助手", "問問看", "常見問題一次查"),
     LearnItem("about", "about", "info", "關於聽伴", "認識聽伴", "誰做的、內容怎麼查核"),
 )
-# Spec #741 P23: the first card is the item most about the 現在這一步; about none, the
-# simulator. Step 2's 查詢醫療院所 is the assistant's answer; the guide is steps 4 to 6's, its
-# 配戴之後 chapter step 6's. Drafts for the owner's review.
-FIRST_FOR_STEP = {2: QA, 4: GUIDE, 5: GUIDE, 6: GUIDE}
 
 
 def learn(request):
-    # #269 (spec #268): open without logging in, like the guide and the family page it leads to.
-    # #754 (spec #741 P23): the stacked cards, the item most about the 現在這一步 first (the
-    # simulator when not logged in or without a record, as the home page has no 照顧旅程
-    # then), the rest in the list's order; the whole list under them.
-    user = request.user
-    first = SIMULATOR
-    if user.is_authenticated and _has_records(user):
-        first = FIRST_FOR_STEP.get(care_journey(user, timezone.localdate()).current, SIMULATOR)
-    stack = [first, *(item for item in LEARN_ITEMS if item != first)]
-    response = render(request, "screening/learn.html", {"stack": stack, "items": LEARN_ITEMS})
-    # Logged in, the first card follows this account's records: never cached (CODING_STANDARDS
-    # 24, as the home page).
-    if user.is_authenticated:
-        add_never_cache_headers(response)
-    return response
+    # #269 (spec #268): open without logging in, like the guide and the family page it leads to; it
+    # reads no records. #754: the stacked cards, the whole list under them.
+    return render(request, "screening/learn.html", {"items": LEARN_ITEMS})
