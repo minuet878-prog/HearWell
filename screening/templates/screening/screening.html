@@ -8,6 +8,9 @@
 {# #462: no tab bar on a phone while answering, so 下一題 stays in the first screen; 離開 at the top left leads out, and the answers wait in this browser. #}
 {% block nav_class %} site-nav-tucked{% endblock %}
 
+{# #862: the answer page keeps no place to return to; unfinished answers have their own draft. #}
+{% block no_return_place %} data-no-return-place{% endblock %}
+
 {# #755 (spec #741 P21): 離開 at the top left all the time, out to the questionnaires. #}
 {% block header_start %}<a class="site-leave" href="{% url 'questionnaire_list' %}"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>離開</a>{% endblock %}
 {% block header_end %}{% endblock %}

@@ -13633,7 +13633,12 @@ class FamilyDeadlinesTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServe
             self.assert_prints_only_the_results()
 
     def test_nothing_is_left_after_going_back_or_in_the_browser(self):
-        stored = "JSON.stringify([{...localStorage}, {...sessionStorage}])"
+        # Beside where the form's page was left (#862): a number, as ReturnsToPlace checks.
+        stored = (
+            "JSON.stringify([{...localStorage}, Object.fromEntries(Object.entries(sessionStorage)"
+            ".filter(([name, value]) => !(name.startsWith('hearwell:return-place:')"
+            r" && /^\{\"y\":[\d.]+\}$/.test(value))))])"
+        )
         with self.saving_artifacts():
             self.open(self.PATH, signed_in=False)
             before = self.page.evaluate(stored)
@@ -20442,3 +20447,430 @@ class ErrorShakeTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
             self.assertEqual(self.page.evaluate(f"{TIMED_ANIMATIONS}.length"), 0)
             for label in self.DATES:
                 self.assert_still_wrong(self.field(label))
+
+
+# Spec #861 (ticket #862, ADR 0094): the site's and the browser's back button return to the
+# place left.
+# Each test runs on both engines, as Safari's scroll anchoring moved the page after a return
+# (ReturnToPlaceTest and ReturnToPlaceSafariTest below). Playwright turns off the browser's
+# back/forward cache, so every return here loads the page again.
+class ReturnsToPlace(SavesFailureArtifacts, OnAPhone):
+    # "The same place" (the spec): within 30px while the content is the same.
+    NEAR = 30
+
+    fixtures = ("questions_fixture.json",)
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.playwright = sync_playwright().start()
+        cls.browser = getattr(cls.playwright, cls.ENGINE).launch()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.playwright.stop()
+        super().tearDownClass()
+
+    def setUp(self):
+        call_command("seed_questionnaires", verbosity=0)
+
+    def open(self, path, **options):
+        self.context = self.browser.new_context(**self.playwright.devices[self.DEVICE], **options)
+        self.addCleanup(self.context.close)
+        self.context.tracing.start(screenshots=True, snapshots=True)
+        self.page = self.context.new_page()
+        self.page.goto(f"{self.live_server_url}{path}")
+
+    def scroll_y(self):
+        return self.page.evaluate("window.scrollY")
+
+    def scroll_down(self):
+        """Most of the way down the page, and where that is."""
+        self.page.evaluate(
+            "window.scrollTo({ top: (document.documentElement.scrollHeight - innerHeight) * 0.7,"
+            " behavior: 'instant' })"
+        )
+        place = self.scroll_y()
+        self.assertGreater(place, 300, self.page.url)
+        return place
+
+    def leave(self):
+        """Out by a link pressed where the page is, without scrolling to it."""
+        url = self.page.url
+        self.page.evaluate("document.querySelector('.site-footer a[href=\"/privacy\"]').click()")
+        expect(self.page).not_to_have_url(url)
+        self.page.wait_for_load_state("load")
+
+    def go_back(self):
+        """The browser's back button; then long enough for a late move to show."""
+        self.page.go_back()
+        self.page.wait_for_load_state("load")
+        self.page.wait_for_timeout(300)
+
+    def assert_at(self, place, where=None):
+        self.assertAlmostEqual(self.scroll_y(), place, delta=self.NEAR, msg=where)
+
+    # Acceptance 7: the pages whose own scripts change their height as they open, where Safari
+    # landed somewhere else about half of the time.
+    def test_every_return_to_a_page_its_scripts_change_lands_in_the_same_place(self):
+        for path in ("/learn", "/family/talk", "/family/reluctant", "/family/hearing-aids"):
+            self.open(path)
+            for time_back in range(1, 9):
+                with self.subTest(path=path, time_back=time_back):
+                    place = self.scroll_down()
+                    self.leave()
+                    self.go_back()
+                    self.assert_at(place)
+
+    # Acceptance 2: by the round button on the page and by the browser's own.
+    def test_going_back_to_the_family_zone_lands_where_it_was_left(self):
+        self.open("/family")
+        talk = self.main().get_by_role("link", name="怎麼跟他說話").first
+        with self.saving_artifacts():
+            for button in ("the page's", "the browser's"):
+                talk.evaluate(
+                    "el => { el.scrollIntoView({ block: 'center', behavior: 'instant' });"
+                    " el.click(); }"
+                )
+                expect(self.page).to_have_url(f"{self.live_server_url}/family/talk")
+                self.page.wait_for_load_state("load")
+                if button == "the page's":
+                    self.page.get_by_role("link", name="回上一頁").click()
+                    expect(self.page).to_have_url(f"{self.live_server_url}/family")
+                    self.page.wait_for_load_state("load")
+                    self.page.wait_for_timeout(300)
+                else:
+                    self.go_back()
+                middle = talk.evaluate(
+                    "el => { const box = el.getBoundingClientRect();"
+                    " return (box.top + box.bottom) / 2; }"
+                )
+                self.assertAlmostEqual(
+                    middle, self.page.evaluate("innerHeight / 2"), delta=self.NEAR, msg=button
+                )
+
+    # Acceptance 6: the tab bar opens each tab's page at its top, however far down it was left.
+    def test_the_tab_bar_opens_a_page_at_its_top(self):
+        self.sign_in()
+        for path, tab in (
+            ("/", "首頁"),
+            ("/questionnaire_list", "問卷"),
+            ("/my_hearing", "紀錄"),
+            ("/learn", "了解"),
+        ):
+            with self.subTest(tab=tab):
+                self.page.goto(f"{self.live_server_url}{path}")
+                self.scroll_down()
+                self.leave()
+                self.page.get_by_role("navigation", name="主要導覽").get_by_role(
+                    "link", name=tab
+                ).click()
+                expect(self.page).to_have_url(f"{self.live_server_url}{path}")
+                self.page.wait_for_load_state("load")
+                self.page.wait_for_timeout(300)
+                self.assertEqual(self.scroll_y(), 0)
+
+    # Drawn by React, or from the server's answer after the page has loaded: the trend chart and a
+    # guest's result.
+    def test_a_page_drawn_late_still_returns_to_the_place(self):
+        self.sign_in()
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/my_hearing")
+            expect(self.page.locator("#trend-plot svg").first).to_be_visible()
+            place = self.scroll_down()
+            self.leave()
+            self.go_back()
+            self.assert_at(place, "/my_hearing")
+
+            self.open("/about")
+            self.keep_a_guest_result()
+            self.page.goto(f"{self.live_server_url}/guest/result/hhie-s")
+            expect(self.main().locator("[data-guest-shown]")).to_be_visible()
+            place = self.scroll_down()
+            self.leave()
+            self.page.route(
+                "**/api/guest-scores/", lambda route: (time.sleep(0.5), route.continue_())
+            )
+            self.page.go_back()
+            expect(self.main().locator("[data-guest-shown]")).to_be_visible()
+            self.page.wait_for_timeout(300)
+            self.assert_at(place, "/guest/result/hhie-s")
+
+    # Safari before 26.2 and other older browsers do not say which entry of the history a page is.
+    def test_an_older_browser_returns_to_the_place_too(self):
+        self.open("/about")
+        self.page.add_init_script("Object.defineProperty(window, 'navigation', { value: null })")
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/family/talk")
+            for time_back in range(1, 5):
+                place = self.scroll_down()
+                self.leave()
+                self.go_back()
+                self.assert_at(place, time_back)
+
+    # Acceptance 23.
+    def test_a_new_tab_starts_at_the_top_with_no_records(self):
+        self.open("/family")
+        with self.saving_artifacts():
+            self.scroll_down()
+            self.leave()
+            self.go_back()
+            self.page = self.context.new_page()
+            self.page.goto(f"{self.live_server_url}/family")
+            self.page.wait_for_timeout(300)
+            self.assertEqual(self.scroll_y(), 0)
+            self.assertEqual(self.records(), {})
+
+    # Acceptance 26.
+    def test_without_javascript_or_storage_going_back_still_works(self):
+        blocked = (
+            "Object.defineProperty(window, 'sessionStorage', { get() { throw Error('no'); } })"
+        )
+        for case, options in (
+            ("no JavaScript", {"java_script_enabled": False}),
+            ("no storage", {}),
+        ):
+            with self.subTest(case=case):
+                self.open("/about", **options)
+                errors = []
+                self.page.on("pageerror", lambda error, errors=errors: errors.append(str(error)))
+                self.page.on(
+                    "console",
+                    lambda message, errors=errors: (
+                        errors.append(message.text) if message.type == "error" else None
+                    ),
+                )
+                if not options:
+                    self.page.add_init_script(blocked)
+                self.page.goto(f"{self.live_server_url}/family")
+                self.click_mid_screen(self.main().get_by_role("link", name="怎麼跟他說話").first)
+                expect(self.page).to_have_url(f"{self.live_server_url}/family/talk")
+                self.go_back()
+                expect(self.page).to_have_url(f"{self.live_server_url}/family")
+                expect(self.main().get_by_role("heading", level=1)).to_be_attached()
+                self.page.go_forward()
+                self.page.wait_for_load_state("load")
+                if options:
+                    # The page's own button is a plain link home there.
+                    self.page.get_by_role("link", name="回首頁").click()
+                    expect(self.page).to_have_url(f"{self.live_server_url}/")
+                else:
+                    self.page.get_by_role("link", name="回上一頁").click()
+                    expect(self.page).to_have_url(f"{self.live_server_url}/family")
+                # Safari's notice that a resize is handled a frame later, there before #862 too.
+                self.assertEqual([e for e in errors if "ResizeObserver loop" not in e], [])
+
+    # Acceptance 28: a page still loading, and one whose scripts have not even come yet.
+    def test_the_page_stays_put_once_the_person_has_moved_it(self):
+        self.open("/about")
+        # A picture that keeps the page loading for as long as the test holds it.
+        self.page.add_init_script(
+            "addEventListener('DOMContentLoaded', () => {"
+            " const slow = document.createElement('img'); slow.src = '/slow.png';"
+            " document.body.append(slow); })"
+        )
+        self.page.route("**/slow.png", lambda route: route.abort())
+        self.page.goto(f"{self.live_server_url}/family/talk")
+        for late in ("**/slow.png", "**/site-shell*.js"):
+            with self.subTest(late=late):
+                self.scroll_down()
+                self.leave()
+                held = self.hold(late)
+                self.page.go_back(wait_until="commit")
+                expect(self.page).to_have_url(f"{self.live_server_url}/family/talk")
+                expect(self.page.locator(".site-footer")).to_be_attached()
+                self.page.wait_for_timeout(300)
+                self.assertEqual(len(held), 1)
+                # A real key, as the browsers tell a person's own moves from a script's.
+                self.page.keyboard.press("Home")
+                wait_until(self.page, "scrollY < 200")
+                held[0].abort() if "slow" in late else held[0].continue_()
+                self.page.unroute(late)
+                self.page.wait_for_load_state("load")
+                self.page.wait_for_timeout(300)
+                self.assertLess(self.scroll_y(), 200)
+
+    # Acceptance 27: no scrolling on the way there, and no entrance animation again for what was
+    # on screen or above it when the page was left; what was never reached still has its own.
+    def test_a_return_is_at_once_and_plays_nothing_again(self):
+        moving = f"""{TIMED_ANIMATIONS}.filter(a => a.playState === 'running'
+            && a.effect.target.closest('main')).map(a => a.animationName)"""
+        self.sign_in()
+        self.page.add_init_script(
+            "window.places = []; const look = () => { places.push(Math.round(scrollY));"
+            " requestAnimationFrame(look); }; addEventListener('DOMContentLoaded', look);"
+        )
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/")
+            wait_until(self.page, f"{moving}.length === 0")
+            self.page.evaluate("window.scrollTo({ top: 200, behavior: 'instant' })")
+            self.leave()
+            self.page.go_back()
+            self.assertEqual(self.page.evaluate(moving), [], "/")
+
+            # Cards on the first screen, and more below the place left.
+            self.page.goto(f"{self.live_server_url}/questionnaire_list")
+            foot = self.page.evaluate("document.documentElement.scrollHeight - innerHeight")
+            half = 400
+            self.step_to(0, half)
+            wait_until(self.page, f"{moving}.length === 0")
+            self.leave()
+            self.page.go_back()
+            self.assert_at(half)
+            self.assertEqual(self.page.evaluate(moving), [])
+            self.page.wait_for_timeout(500)
+            self.assertLessEqual(len(set(self.page.evaluate("places"))), 3)
+            # In each frame, as Chromium says an animation has started while it is still held.
+            self.page.evaluate(
+                f"window.played = []; const watch = () => {{ played.push(...{moving});"
+                " requestAnimationFrame(watch); }; watch()"
+            )
+            self.step_to(half, 0)
+            self.assertEqual(self.page.evaluate("played"), [])
+            self.step_to(half, foot)
+            wait_until(self.page, "played.includes('play-once-rise')")
+
+    # Acceptance 24, and the pages a sent form is answered with.
+    def test_the_answer_page_and_a_sent_form_leave_no_record(self):
+        self.sign_in()
+        with self.saving_artifacts():
+            hhie_s = Questionnaire.objects.get(code="hhie-s")
+            self.page.goto(f"{self.live_server_url}/questionnaire/{hhie_s.pk}")
+            self.main().get_by_role("radio").first.check()
+            self.page.get_by_role("link", name="離開").click()
+            expect(self.page).to_have_url(f"{self.live_server_url}/questionnaire_list")
+            self.assertEqual(self.records(), {})
+            self.assertEqual(
+                self.page.evaluate(
+                    "Object.keys(localStorage).filter(k => k.startsWith('hearwell:answer-draft:'))"
+                ),
+                [f"hearwell:answer-draft:{hhie_s.pk}"],
+            )
+
+            self.open("/family/visits/deadlines")
+            self.main().get_by_label("收到核定通知日期").fill("2026-06-01")
+            self.main().get_by_role("button", name="試算", exact=True).click()
+            expect(self.main().get_by_text("試算結果")).to_be_visible()
+            self.assertEqual(len(self.records()), 1)
+            self.leave()
+            self.assertEqual(len(self.records()), 1)
+
+    # Acceptance 22: a record is a number under the browser's own name for the page.
+    def test_a_record_says_nothing_of_the_page(self):
+        self.sign_in()
+        with self.saving_artifacts():
+            share = ReportShare.objects.create(user=self.user)
+            for path in (
+                f"/submission/{self.submission.pk}",
+                f"/shared/{share.token}/report",
+                "/family/visits/deadlines",
+                "/qa",
+            ):
+                self.page.goto(f"{self.live_server_url}{path}")
+                self.page.wait_for_load_state("load")
+            self.main().get_by_role("searchbox").or_(self.main().get_by_role("textbox")).fill(
+                "助聽器會不會越戴越聾"
+            )
+            self.page.keyboard.press("Enter")
+            expect(self.page).to_have_url(f"{self.live_server_url}/qa/results")
+            self.leave()
+            records = self.records()
+            self.assertEqual(len(records), 5)
+            for name, record in records.items():
+                self.assertRegex(name, r"^hearwell:return-place:[0-9A-Za-z-]+$")
+                self.assertEqual(list(record), ["y"])
+                self.assertIsInstance(record["y"], int | float)
+
+    # Acceptance 20.
+    def test_signing_out_or_deleting_the_account_clears_the_records(self):
+        def by_the_menu():
+            self.page.get_by_role("button", name="帳號選單").click()
+            self.page.locator("#header-logout-form button").click()
+
+        def by_the_settings():
+            self.page.goto(f"{self.live_server_url}/account")
+            self.page.locator("#logout-form button").click()
+
+        def by_deleting():
+            self.page.goto(f"{self.live_server_url}/account/delete")
+            self.main().get_by_label("密碼").fill("pw-e2e-return")
+            self.main().get_by_role("button", name="刪除帳號", exact=True).click()
+
+        for way in (by_the_menu, by_the_settings, by_deleting):
+            with self.subTest(way=way.__name__):
+                self.sign_in()
+                for path in ("/learn", "/family"):
+                    self.page.goto(f"{self.live_server_url}{path}")
+                self.assertGreaterEqual(len(self.records()), 1)
+                way()
+                expect(self.page.get_by_role("link", name="登入", exact=True)).to_be_visible()
+                self.page.wait_for_load_state("load")
+                self.assertEqual(self.records(), {})
+
+    def sign_in(self):
+        """A new account with one record, in a context of its own, on the about page."""
+        self.user = consented_user(username=f"return_e2e_{User.objects.count()}", birth_year=1950)
+        self.user.set_password("pw-e2e-return")
+        self.user.save()
+        self.submission = submission_with_answers(self.user, "hhie-s", [4] * 10)
+        client = Client()
+        client.force_login(self.user)
+        self.open("/about")
+        self.context.add_cookies(
+            [
+                {
+                    "name": settings.SESSION_COOKIE_NAME,
+                    "value": client.cookies[settings.SESSION_COOKIE_NAME].value,
+                    "url": self.live_server_url,
+                }
+            ]
+        )
+
+    def keep_a_guest_result(self):
+        """What the answer page keeps in this browser for a guest (guest-results.js)."""
+        questionnaire = Questionnaire.objects.get(code="hhie-s")
+        self.page.evaluate(
+            "result => localStorage.setItem('hearwell:guest-result:hhie-s',"
+            " JSON.stringify({ ...result, finishedAt: Date.now() }))",
+            {
+                "code": "hhie-s",
+                "questionnaireId": questionnaire.pk,
+                "answers": [
+                    {"question": pk, "score": 4}
+                    for pk in questionnaire.questions.values_list("pk", flat=True)
+                ],
+                "wearing": False,
+                "key": "e2e-return",
+            },
+        )
+
+    def hold(self, address):
+        """Keeps the requests for address waiting; they land in the list given back."""
+        held = []
+        self.page.route(address, lambda route: held.append(route))
+        return held
+
+    def step_to(self, start, end):
+        """Scrolls from start to end, a third of a screen at a time, as a person would."""
+        step = 250 if end > start else -250
+        for y in [*range(int(start), int(end), step), int(end)]:
+            self.page.evaluate("y => window.scrollTo({ top: y, behavior: 'instant' })", y)
+            self.page.wait_for_timeout(60)
+
+    def records(self):
+        return self.page.evaluate(
+            "Object.fromEntries(Object.entries(sessionStorage)"
+            ".filter(([name]) => name.startsWith('hearwell:return-place:'))"
+            ".map(([name, record]) => [name, JSON.parse(record)]))"
+        )
+
+
+class ReturnToPlaceTest(ReturnsToPlace, StaticLiveServerTestCase):
+    ENGINE = "chromium"
+    DEVICE = "Pixel 7"
+
+
+class ReturnToPlaceSafariTest(ReturnsToPlace, StaticLiveServerTestCase):
+    ENGINE = "webkit"
+    DEVICE = "iPhone 15"
