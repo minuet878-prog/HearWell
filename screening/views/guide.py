@@ -27,9 +27,7 @@ from screening.fitting_route import (
     keep_view,
     latest_submission,
     no_certificate,
-    stops_on_route,
     subsidy_declined,
-    subsidy_stops_shown,
     wearing_hearing_aids,
 )
 from screening.forms import STOP_QUESTIONS, ProgressForm, SubsidyEstimateForm
@@ -183,7 +181,7 @@ def guide(request):
             context |= _guide_audiogram(state)
             context["fitting_words"] = _fitting_words(state, request.user, today)
             context["tags"] = _conclusion_tags(state)
-    cards = _guide_cards(state, request.user)
+    cards = _guide_cards(state, request.user, list(Questionnaire.objects.defined()))
     checked = sum(card.done for card in cards)
     context |= {"cards": cards, "checked": checked, "unchecked": len(cards) - checked}
     context["tiles"] = CHAPTER_TILES
@@ -232,10 +230,23 @@ CHECK_CARDS = {
 }
 
 
-def _guide_cards(state, user):
+# The chapter each 引導卡 leads to or stands for, by its slug (ADR 0095): 配戴助聽器之後 has no card
+# of its own and goes with 開始配戴's. The other cards are not chapters.
+CARD_CHAPTERS = {
+    "certificate": "assessment",
+    "form-9": "form-9",
+    "before-you-go": "before-you-go",
+    TYPES_AND_PRICES: TYPES_AND_PRICES,
+    "fitted": "after-fitting",
+    "form-25": "form-25",
+}
+
+
+def _guide_cards(state, user, questionnaires):
     """The 引導卡 (spec #774, ADR 0093): 記錄聽力圖 and 試算補助, then step 5's list, in the same
     words and with the same ticks, so each of the three ways through it has its own steps;
-    助聽器的種類與價格 goes before 開始配戴. Signed out none is 已完成."""
+    助聽器的種類與價格 goes before 開始配戴. Signed out none is 已完成. questionnaires: the ones
+    the benefit card's link is found in."""
     # Imported here: care_journey imports this module for here_stop.
     from screening.care_journey import checklist
 
@@ -244,7 +255,7 @@ def _guide_cards(state, user):
         # As the route did (grill Q9): never 已完成, and the button edits that audiogram.
         audiogram = ("修改這張聽力圖", reverse("audiogram_edit", args=[state.audiogram.pk]))
     first_ioi_ha = state.fitted and ioi_ha_since(user, state.aid.fitted_on).exists()
-    checks = checklist(state, first_ioi_ha, list(Questionnaire.objects.defined()))
+    checks = checklist(state, first_ioi_ha, questionnaires)
     cards = [
         GuideCard(AUDIOGRAM, "記錄聽力圖", *audiogram, "audiogram", AUDIOGRAM in state.done),
         GuideCard(
@@ -413,29 +424,36 @@ def guide_chapter(request, chapter):
     return _chapter_page(request, found)
 
 
-def _next_chapter(chapter, aid):
-    """#760: the next stop on the fitting route with a chapter, the 補助站 skipped while folded
-    (ADR 0063), as the route goes; None after the last. #579 (spec #576): the route's progress
-    is not read, only whether the 補助站 are on it."""
-    chapters = {c.slug: c for c in GUIDE_CHAPTERS}
-    on_route = stops_on_route(subsidy_stops_shown(aid))
-    later = STOPS[STOPS.index(chapter.slug) + 1 :]
-    return next((chapters[slug] for slug in later if slug in chapters and slug in on_route), None)
+def _next_chapter(chapter, state, user):
+    """下一章 (ADR 0095): the next chapter on the user's own 引導卡, None after the last. From a
+    chapter not on them, on along the fitting route to the first one that is."""
+    # Only the order is read, never the benefit card's link: no questionnaires, so signed out
+    # nothing is queried.
+    cards = _guide_cards(state, user, ())
+    on_cards = [CARD_CHAPTERS[card.slug] for card in cards if card.slug in CARD_CHAPTERS]
+    if chapter.slug in on_cards:
+        later = on_cards[on_cards.index(chapter.slug) + 1 :]
+    else:
+        later = [slug for slug in STOPS[STOPS.index(chapter.slug) + 1 :] if slug in on_cards]
+    if not later:
+        return None
+    return next(c for c in GUIDE_CHAPTERS if c.slug == later[0])
 
 
 def _chapter_page(request, chapter):
-    """A chapter; signed in, the notes at its foot by the user's 我的進度, which is asked on its
-    own page and not here (ADR 0093)."""
+    """A chapter; signed in, 下一章 and the notes at its foot by the user's 我的進度, which is
+    asked on its own page and not here (ADR 0093)."""
     user = request.user
-    aid = models.AidAndSubsidy.for_user(user) if user.is_authenticated else None
-    context = {"chapter": chapter, "next_chapter": _next_chapter(chapter, aid)}
+    signed_in = user.is_authenticated
+    state = fitting_state(user, timezone.localdate()) if signed_in else NO_RECORDS
+    context = {"chapter": chapter, "next_chapter": _next_chapter(chapter, state, user)}
     if chapter.extra_context:
         context.update(chapter.extra_context(request))
-    if user.is_authenticated:
-        context["notes"] = _foot_notes(chapter.slug, user, aid)
+    if signed_in:
+        context["notes"] = _foot_notes(chapter.slug, state)
     response = render(request, chapter.template, context)
-    if user.is_authenticated:
-        # The notes depend on this account's answers.
+    if signed_in:
+        # 下一章 and the notes depend on this account's answers.
         add_never_cache_headers(response)
     return response
 
@@ -445,19 +463,19 @@ def _chapter_page(request, chapter):
 PURCHASE_REMINDER = "收到核定通知後 6 個月內要買。"  # #294 (spec #291 Q12)
 
 
-def _foot_notes(slug, user, aid):
+def _foot_notes(slug, state):
     """The chapter's notes at its foot, each (wording, url or None): 沒有 leads on to the help
     without a certificate (#597); 種類與價格 says the six months to buy in while the 補助站 are
     shown (#294, #596); form 9 says when 身障補助 can be applied for again (#288), form 25 its
     dates (#296, spec #291 acceptance 14). The rules are the route's."""
+    aid = state.aid
     if slug == "assessment" and subsidy_declined(aid):
         form_9 = reverse("guide_chapter", args=["form-9"])
         return (("看沒有身障證明時", f"{form_9}#without-certificate"),)
-    if slug == TYPES_AND_PRICES and subsidy_stops_shown(aid):
+    if slug == TYPES_AND_PRICES and state.subsidy_shown:
         return ((PURCHASE_REMINDER, None),)
     if slug not in ("form-9", "form-25") or subsidy_declined(aid):
         return ()
-    state = fitting_state(user, timezone.localdate())
     if slug == "form-9":
         reapply = state.reapply_on
         return ((f"{reapply:%Y/%m/%d} 起可以再申請補助", None),) if reapply else ()
