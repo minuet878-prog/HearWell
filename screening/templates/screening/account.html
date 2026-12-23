@@ -10,7 +10,7 @@
 {% endblock %}
 
 {% block body %}
-{# Spec phase9_ui_refresh_3_structure.md 4.1: look only; deleting comes last, set apart. #}
+{# Spec phase9_ui_refresh_3_structure.md 4.1: deleting comes last, set apart. #}
 {# #195 (spec #183 stories 62-70): groups of rows; only the rows that go somewhere are links. #}
 {# #303 (#298's pick, ADR 0022): the details are flat rows; each link row is a white card. #}
 {% include "screening/bird_dialogue.html" with title="帳號設定" %}
@@ -47,15 +47,14 @@
             <dd class="col-start-2 row-span-2 row-start-1"><a class="btn btn-outline-primary btn-pill" href="{% url 'add_email' %}" aria-label="設定 email">設定</a></dd>
         </div>
         {% endif %}
-        <div class="settings-row">
+        {# #854: 設定 or, once filled in, 修改 on the right of its row, as the email's. #}
+        <div class="settings-row grid grid-cols-[1fr_auto] items-center gap-x-3">
             <dt class="settings-row-note">出生年</dt>
             <dd class="settings-row-title">{% if roc_birth_year is not None %}民國 {{ roc_birth_year }} 年（{{ user.birth_year }}）{% else %}未填{% endif %}</dd>
+            <dd class="col-start-2 row-span-2 row-start-1">{% if roc_birth_year is None %}<a class="btn btn-outline-primary btn-pill" href="{% url 'birth_year' %}" aria-label="設定出生年">設定</a>{% else %}<a class="btn btn-outline-primary btn-pill" href="{% url 'birth_year' %}" aria-label="修改出生年">修改</a>{% endif %}</dd>
         </div>
     </dl>
     {% if user.email and not user.email_confirmed %}<p class="field-help mt-2 mb-0">請打開確認信，按「確認信箱」。確認以後，忘記密碼時才能寄重設密碼信給您。</p>{% endif %}
-    {# #361: a blank can only be filled in by writing to us (no edit form yet); said once under the details. #660: but for the email, added above. #}
-    {% if roc_birth_year is None %}<p class="mt-2 mb-0 wrap-anywhere">要修改請寫信到 <a class="inline-link" href="mailto:hearwellweb@gmail.com">hearwellweb@gmail.com</a></p>
-    <p class="mt-2 mb-0">{% include "screening/copy_address_button.html" %}</p>{% endif %}
 </section>
 
 {# #659 (spec #656 acceptance 1-6): one button saying what it does, an ordinary form, no JavaScript. Without an email it cannot be turned on. #}

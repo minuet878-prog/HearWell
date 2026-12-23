@@ -11,10 +11,9 @@
 // sheet is not; its address has no id="share-url" and stays on the page above the button.
 // 傳給他 (spec #655): its 複製訊息 is also data-without-share-sheet, and copies data-text, the
 // message with the address, which the page shows above it. It keeps the style its page gave it.
-// #580 (spec #576): 複製信箱 (data-copy, the address to copy) in every page's footer and beside
-// the account page's sentence; several on a page, each its own, saying 已複製 in the footer's
-// status area (data-copy-status). One the browser refuses goes away, so no button does
-// nothing; the address is still beside it.
+// #580 (spec #576): 複製信箱 (data-copy, the address to copy) in every page's footer, saying
+// 已複製 in its status area (data-copy-status). One the browser refuses goes away, so no button
+// does nothing; the address is still beside it.
 (function () {
   if (!navigator.clipboard || !window.isSecureContext) return;
   const tick =

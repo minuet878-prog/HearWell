@@ -1,0 +1,34 @@
+{% extends "screening/layout.html" %}
+{% load static %}
+
+{% block title %}出生年｜聽伴{% endblock %}
+
+{% block extra_head %}
+<script defer src="{% static 'screening/register-checks.js' %}"></script>
+{% endblock %}
+
+{% block body %}
+{# #854: filled in, changed or cleared from account settings, with the register page's field, checks and age. #}
+<div class="narrow-form">
+    {% include "screening/bird_dialogue.html" with title="出生年" %}
+    <form method="post" class="auth-form">
+        {% csrf_token %}
+        <div class="mb-4 auth-field">
+            {{ form.roc_birth_year.label_tag }}
+            <div class="input-group">
+                <span class="input-group-text">民國</span>
+                {{ form.roc_birth_year }}
+                <span class="input-group-text">年</span>
+            </div>
+            {# register-checks.js writes 今年滿 76 歲 here with the tick, and says it in the status area. #}
+            <p class="birth-age" id="id_roc_birth_year_age" aria-hidden="true"></p>
+            <p class="visually-hidden" role="status"></p>
+            {% include "screening/field_messages.html" with field=form.roc_birth_year help_class="field-help" %}
+        </div>
+        <div class="flex flex-col gap-4">
+            <button type="submit" class="btn btn-primary btn-lg w-full">儲存</button>
+            <a class="btn btn-link px-0" href="{% url 'account_settings' %}">取消，回帳號設定</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

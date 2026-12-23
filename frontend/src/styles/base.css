@@ -533,7 +533,10 @@
     align-items: stretch;
     width: 100%;
   }
-  .input-group > .form-control { position: relative; flex: 1 1 auto; width: 1%; min-width: 0; }
+  /* #854: 民國 ［出生年］ 年 with the text at 200% on a phone. The field keeps room for two digits
+     and the tick, so the year is never squeezed out of sight; on the narrowest phones 年 goes to
+     the next line. */
+  .input-group > .form-control { position: relative; flex: 1 1 auto; width: 1%; min-width: 4.25rem; }
   .input-group > .form-control:focus { z-index: 5; }
   .input-group > :not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
   .input-group > :not(:first-child) {
