@@ -90,7 +90,7 @@
                 <div class="journey-head">
                     <h2 id="journey-title" class="h4 band-section-title">照顧旅程</h2>
                 </div>
-                <ol class="journey-steps" role="list">
+                <ol class="journey-steps" role="list" data-jump-box>
                     {% for step in journey.steps %}
                     <li class="journey-step is-{{ step.state }}{% if forloop.counter < journey.current %} is-walked{% endif %}" style="--journey-step: {{ forloop.counter0 }}"{% if step.state == "current" %} aria-current="step" data-play-in-view{% endif %}>
                         {% if step.state == "done" %}
@@ -100,7 +100,8 @@
                         {% endif %}
                         <details class="journey-about">
                             <summary{% if forloop.first and journey.current > 1 %} data-play-in-view{% endif %}><span class="journey-step-body"><span>{{ step.title }}</span>{% if step.state == "current" %} <span class="journey-now-label">現在</span>{% elif step.state == "done" %}<span class="visually-hidden">已完成</span> <span class="journey-when">{{ step.done_on|date:"Y/m/d" }}</span>{% elif step.ineligible %} <span class="journey-when">不符資格</span>{% elif step.state == "not-needed" %} <span class="journey-when">目前不需要</span>{% endif %}</span><span class="journey-about-arrow" aria-hidden="true">›</span></summary>
-                            <div class="journey-about-body">
+                            {# #855: step 6's reminder comes back to its own step, which the browser opens for the # inside it; so 已開啟 is seen at once. #}
+                            <div class="journey-about-body"{% if step.benefit_reminder %} id="benefit-reminder"{% endif %}>
                                 {% if step.state == "done" %}
                                 {% include "screening/done_stamp.html" %}
                                 {% if forloop.counter == 3 %}{% with result=journey.audiogram %}
@@ -117,8 +118,7 @@
                                 {% include "screening/check_list.html" with items=step.checklist %}
                                 <p class="mb-0"><a class="tap-link" href="{% url 'guide_progress' %}?next=/">更新我的進度</a></p>
                                 {% else %}<p>{{ step.about }}</p>{% endif %}
-                                {# Back to step 6 itself, which the browser opens for the # inside it; so 已開啟 is seen at once. #}
-                                {% if step.benefit_reminder %}{% url "benefit_reminder" as benefit_url %}<div id="benefit-reminder">{% include "screening/reminder_switch.html" with on=benefit_on action=benefit_url back="/#benefit-reminder" %}</div>{% endif %}
+                                {% if step.benefit_reminder %}{% url "benefit_reminder" as benefit_url %}{% include "screening/reminder_switch.html" with on=benefit_on action=benefit_url back="/#benefit-reminder" %}{% endif %}
                                 {% if forloop.last and journey.next_screening and not journey.next_screening.due %}{% url "retest_reminder" as retest_url %}{% include "screening/reminder_switch.html" with on=retest_on action=retest_url back=request.path %}{% endif %}
                                 {% endif %}
                                 {% if step.entries %}

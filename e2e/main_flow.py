@@ -11302,6 +11302,10 @@ class BenefitReminderTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServe
             step.get_by_role("button", name="到期時寄 email 提醒我").click()
             expect(self.page).to_have_url(f"{self.live_server_url}/#benefit-reminder")
             expect(step.get_by_text("已開啟，到期會寄到")).to_be_in_viewport()
+            # The jump lands on the step's own box: what is above 已開啟 is not under the header.
+            header = self.page.locator(".site-header").bounding_box()
+            day = step.get_by_text("起可以再做一次。").bounding_box()
+            self.assertGreater(day["y"], header["y"] + header["height"])
 
             self.page.goto(f"{self.live_server_url}/account")
             benefit = self.main().get_by_role("switch", name="助聽器效益重測")

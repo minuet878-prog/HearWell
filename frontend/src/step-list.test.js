@@ -157,17 +157,11 @@ describe("syncSplitStepper", () => {
     };
   }
 
-  it("opens the step the address's # is in, and shows it", () => {
-    const scrolled = [];
-    Element.prototype.scrollIntoView = function () {
-      scrolled.push(this.id);
-    };
+  it("opens the step the address's # is in", () => {
     window.history.replaceState(null, "", "#first");
     const { items } = setup(false);
     window.history.replaceState(null, "", "/");
-    delete Element.prototype.scrollIntoView;
     expect(items().map((d) => d.open)).toEqual([true, false]);
-    expect(scrolled).toEqual(["first"]);
   });
 
   it("opens the current step and stamps headings on desktop", () => {
