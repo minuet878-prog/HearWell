@@ -4,7 +4,7 @@ from datetime import date
 from django.test import TestCase
 from django.urls import reverse
 
-from screening.models import AidAndSubsidy
+from screening.models import AidAndSubsidy, User
 from screening.tests import test_guide, test_guide_summary, test_layout
 from screening.tests.helpers import consented_user, took_ioi_ha
 
@@ -93,13 +93,16 @@ class NextChapterTests(TestCase):
 
     def test_before_any_progress_the_estimate_tells_where_the_certificate_chapter_comes(self):
         # Acceptance 3, 5: the exam's estimate against the threshold.
-        for name, pta, expected in (
-            ("reached", test_guide_summary.PTA_60, CERTIFICATE_FIRST),
-            ("short", test_guide_summary.PTA_53_75, CERTIFICATE_LAST),
+        reached, short = test_guide_summary.PTA_60, test_guide_summary.PTA_53_75
+        unheard = {"no_response_at": ("left", 4000)}
+        for name, right, left, more, expected in (
+            ("reached", reached, reached, {}, CERTIFICATE_FIRST),
+            ("uncertain", (40,) * 4, (80,) * 4, unheard, CERTIFICATE_FIRST),
+            ("short", short, reached, {}, CERTIFICATE_LAST),
         ):
             with self.subTest(estimate=name):
                 user = self.sign_in(f"next_{name}")
-                self.make_audiogram(pta, test_guide_summary.PTA_60, user=user)
+                self.make_audiogram(right, left, user=user, **more)
                 self.assert_next(expected)
 
     def test_not_started_the_certificate_chapter_comes_first_whatever_the_estimate(self):
@@ -157,6 +160,13 @@ class NextChapterTests(TestCase):
         self.assert_next(WORN)
         self.client.post(reverse("guide_progress"), {"step": "applying"})
         self.assert_next(WITH_SUBSIDY)
+
+    def test_without_agreeing_to_the_current_notice_the_order_is_still_the_reader_s_own(self):
+        # Spec #860, Implementation Decisions: as the notes at the chapter's foot are.
+        user = User.objects.create_user(username="next_not_consented")
+        AidAndSubsidy.objects.create(user=user, certificate="below")
+        self.client.force_login(user)
+        self.assert_next(CERTIFICATE_LAST)
 
     def test_it_goes_by_the_reader_s_own_answers_and_is_never_cached(self):
         # Acceptance 15: someone else's answers change nothing.

@@ -11095,7 +11095,7 @@ class ContentAndContact576Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLive
     def test_next_chapter_row_leads_on_and_fits(self):
         with self.saving_artifacts():
             self.open("/guide/assessment", self.PHONE, signed_in=False)
-            # #760: signed out the 補助站 are folded, so 九號表 is passed by, as the route does.
+            # ADR 0095: signed out 九號表 is not on the 引導卡, so it is passed by.
             row = self.main().get_by_role("link", name="下一章 去找助聽器公司之前", exact=True)
             self.assertGreaterEqual(row.bounding_box()["height"], 44)
             back = self.main().get_by_role("link", name="回到助聽器選配與補助").last

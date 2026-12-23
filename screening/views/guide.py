@@ -109,7 +109,7 @@ class GuideChapter:
     description: str = field(kw_only=True)
 
 
-# The hearing-aid guide's chapters (spec #218); read in the fitting route's order (#760).
+# The hearing-aid guide's chapters (spec #218); 下一章 goes by the reader's 引導卡 (ADR 0095).
 GUIDE_CHAPTERS = (
     GuideChapter(
         "before-you-go",
@@ -416,7 +416,8 @@ def here_stop(state):
 
 
 def guide_chapter(request, chapter):
-    # Like the family guide: the same reviewed content for everyone, no user data shown.
+    # The chapter itself is the same reviewed content for everyone; only 下一章 and the notes at
+    # its foot go by the user's own answers.
     found = next((c for c in GUIDE_CHAPTERS if c.slug == chapter), None)
     if found is None:
         raise Http404
