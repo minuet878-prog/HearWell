@@ -14972,6 +14972,31 @@ class TabBarHidesOnScrollT457Test(SavesFailureArtifacts, LayoutOnAPhone, StaticL
             )
             self.wait_for_bar("shown")
 
+    # Safari draws the page under its see-through toolbar, so a bar only slid below the screen
+    # could show there after going back. Slid away it is transparent too: not before the slide
+    # ends, and seen again from the first frame of its return.
+    def test_bar_slid_away_is_transparent(self):
+        self.open_phone()
+        with self.saving_artifacts():
+            bar = self.page.locator(".site-nav")
+            self.page.evaluate(
+                """() => {
+                    const bar = document.querySelector(".site-nav");
+                    window.firstFrames = [];
+                    new MutationObserver(() => requestAnimationFrame(() => {
+                        const { opacity } = getComputedStyle(bar);
+                        window.firstFrames.push([bar.hasAttribute("data-hidden"), opacity]);
+                    })).observe(bar, { attributeFilter: ["data-hidden"] });
+                }"""
+            )
+            self.page.mouse.wheel(0, 600)
+            self.wait_for_bar("hidden")
+            expect(bar).to_have_css("opacity", "0")
+            self.page.mouse.wheel(0, -200)
+            self.wait_for_bar("shown")
+            expect(bar).to_have_css("opacity", "1")
+            self.assertEqual(self.page.evaluate("window.firstFrames"), [[True, "1"], [False, "1"]])
+
     # Acceptance 29: Tab from the header's last link moves onto the first tab; the bar comes
     # back where the page is, without scrolling it. That link: the avatar or 登入 since #748.
     def test_keyboard_focus_on_a_tab_brings_the_bar_back(self):
