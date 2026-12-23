@@ -31,7 +31,7 @@ VPS 上的排程（systemd timer）：
 |---|---|
 | 每天 02:30 | 清除 90 天前的提問紀錄與意見回饋 |
 | 每天 03:00 | 備份資料庫，VPS 留一份；Mac 每天拉回一份，刪除的資料在備份裡最多再留 10 天（[ADR 0042](../adr/0042-backups-keep-deleted-data-10-days.md)） |
-| 每天 09:00 | 寄當天到期的重測提醒信（`send_retest_reminders`，一天最多 60 封） |
+| 每天 09:00 | 寄當天到期的重測提醒信和助聽器效益重測提醒信（`send_retest_reminders`，兩種合計一天最多 60 封） |
 
 Render 上的舊站和 Neon 資料庫已在 2026-11-26 關閉（[ADR 0084](../adr/0084-shut-down-render-fallback.md)）。備份還原、排程設定、Search Console 的步驟見本頁下方各節。
 
