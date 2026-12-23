@@ -117,6 +117,15 @@ class SendingTests(TestCase):
         self.assertEqual(mail.outbox[-1].to, ["added@example.com"])
         self.assertFalse(User.objects.get(pk=user.pk).email_confirmed)
 
+    def test_the_message_says_only_to_confirm(self):
+        # The owner cut what confirming is for (2026-12-23), in both parts.
+        self.client.force_login(unconfirmed_user(username="cut_words", email="cut@example.com"))
+        self.client.post(reverse("email_confirm_resend"))
+        message = mail.outbox[-1]
+        for part in (message.body, message.alternatives[0][0]):
+            self.assertIn("確認這個信箱是您的。", part)
+            self.assertNotIn("確認以後", part)
+
     def test_the_link_does_not_show_the_email(self):
         # It ends up in the server's access log and the browser's history.
         user = consented_user(username="no_email", password=PASSWORD)
