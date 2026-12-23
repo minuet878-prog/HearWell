@@ -75,7 +75,7 @@ PAGE_NAMES = {
     "shared_report": "家人看的聽力報告",
     "account_settings": "帳號設定",
     "delete_account": "刪除帳號",
-    "add_email": "補上 email",
+    "add_email": "設定 email",
     "confirm_identity": "確認本人",
     "reminder_cancel": "取消聽覺困擾重測提醒",
     "reminder_cancelled": "取消聽覺困擾重測提醒",

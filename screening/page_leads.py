@@ -20,7 +20,6 @@ LEADS = {
     "audiogram_import_preview": "存起來之前，先看一眼。",
     "audiogram_speech_banana": "看看哪些說話的聲音聽得到。",
     # 帳號
-    "add_email": "留個 email，忘記密碼時才找得回帳號。",
     "email_confirm": "還差一步。",
     "email_confirmed": "謝謝您。",
     "email_confirm_invalid": "這個連結可能過期了。",
