@@ -5,7 +5,7 @@ import { setUpBackLink } from "./back-link.js";
 import { setUpBackToTop } from "./back-to-top.js";
 import { setUpChoiceFill } from "./choice-fill.js";
 import { markFieldErrors } from "./field-shake.js";
-import { restSeen, setUpPlayInView } from "./in-view.js";
+import { endSeenEntrances, setUpPlayInView } from "./in-view.js";
 import { setUpJumpHighlight } from "./jump-highlight.js";
 import { setUpPageGlow } from "./page-glow.js";
 import { setUpPageLoading } from "./page-loading.js";
@@ -23,7 +23,7 @@ import { setUpTabBar } from "./tab-bar.js";
 const helpers = [
   // Marks the fields with errors for play-in-view, so it has to come before it.
   () => markFieldErrors(document),
-  () => setUpReturnPlace(window, { begin: () => setUpPlayInView(), rest: () => restSeen(window) }),
+  () => setUpReturnPlace(window, { startEntrances: setUpPlayInView, endSeenEntrances }),
   setUpPwaNav,
   () => setUpPageGlow(window),
   () => setUpPageLoading(window),

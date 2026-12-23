@@ -240,7 +240,7 @@ python manage.py test --settings=config.test_settings --parallel
 # 前端測試
 npm test --prefix frontend
 
-# 端對端測試（先建置前端；第一次要先執行 python -m playwright install chromium）
+# 端對端測試（先建置前端；第一次要先執行 python -m playwright install chromium webkit）
 python manage.py test --settings=config.test_settings e2e.main_flow --parallel 4
 
 # 程式碼檢查與格式

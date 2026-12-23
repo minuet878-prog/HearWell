@@ -12,7 +12,7 @@
 //
 // layout.html says, on <html>: data-signed-in (yes or no; absent on the server error page) and
 // data-no-return-place (the answer page, and a page a sent form was answered with). It also sets
-// window.personMoved at the first touch, wheel, press or key, before this file has loaded.
+// window.personMoved at the first scroll by hand or key pressed, before this file has loaded.
 export const RETURN_PREFIX = "hearwell:return-place:";
 // Whether this tab's last page was a signed-in one: records never outlive a change.
 const SIGNED_IN = "hearwell:signed-in";
@@ -55,65 +55,83 @@ function clearAfterSigningInOrOut(win) {
   win.sessionStorage.setItem(SIGNED_IN, signedIn);
 }
 
-// begin: starts the page's entrance animations, at once or, on a return, once the page is at its
-// place. rest: ends those already seen; called each time the page may have changed on a return.
-export function setUpReturnPlace(win = window, { begin = () => {}, rest = () => {} } = {}) {
-  const doc = win.document;
+// What the height still waits for once the page has loaded: a part asking the server (a guest's
+// result), and one React has yet to draw (data-drawn-later, in the page's template).
+const STILL_DRAWING = "[data-still-drawing], [data-drawn-later]:empty";
+
+// Another page's state may have changed since this one was drawn: one the browser kept whole
+// over a signing out would write a record back as it is left again.
+function outdated(win) {
+  const { signedIn } = win.document.documentElement.dataset;
+  return signedIn && win.sessionStorage.getItem(SIGNED_IN) !== signedIn;
+}
+
+// startEntrances: starts the page's entrance animations, at once or, on a return, once the page
+// is at its place. endSeenEntrances: ends those already seen down to the place, each time a return
+// moves the page.
+export function setUpReturnPlace(
+  win = window,
+  { startEntrances = () => {}, endSeenEntrances = () => {} } = {},
+) {
   attempt(() => clearAfterSigningInOrOut(win));
-  if ("noReturnPlace" in doc.documentElement.dataset) {
+  if ("noReturnPlace" in win.document.documentElement.dataset) {
     // It may stand in for another page in the history (location.replace), whose record goes.
     attempt(() => win.sessionStorage.removeItem(recordName(win)));
-    begin();
+    startEntrances();
     return;
   }
-  // Known before leaving: by pagehide, Safari's history.state is already the next page's. A jump
-  // within the page is an entry of its own.
   let name = recordName(win);
-  win.addEventListener("hashchange", () => {
-    name = recordName(win);
-  });
-
   const [arrival] = win.performance.getEntriesByType("navigation");
-  const returning = arrival?.type === "back_forward";
-  const record = returning
-    ? attempt(() => JSON.parse(win.sessionStorage.getItem(name)))
-    : null;
+  const record =
+    arrival?.type === "back_forward"
+      ? attempt(() => JSON.parse(win.sessionStorage.getItem(name)))
+      : null;
+  const puttingBack = record
+    ? putBack(win, record, { startEntrances, endSeenEntrances })
+    : () => false;
 
-  // Set while a return is still being put back, when the record is truer than the page.
-  let returningTo = record;
-  win.addEventListener("pagehide", () => {
-    if (returningTo && !win.personMoved) return;
+  const keep = () => {
+    // Left before the return was done: the record is truer than the page.
+    if (puttingBack() || attempt(() => outdated(win))) return;
     const kept = { y: win.scrollY };
     if (parts.size > 0) {
       kept.states = Object.fromEntries([...parts].map(([part, { read }]) => [part, attempt(read)]));
     }
     attempt(() => win.sessionStorage.setItem(name, JSON.stringify(kept)));
+  };
+  win.addEventListener("pagehide", keep);
+  // A jump within the page is an entry of its own, and leaves this one where it is now. The name
+  // is known before leaving: by pagehide, Safari's history.state is already the next page's.
+  win.document.addEventListener(
+    "click",
+    (event) => {
+      if (event.target.closest?.("a[href^='#']")) keep();
+    },
+    { capture: true },
+  );
+  win.addEventListener("hashchange", () => {
+    name = recordName(win);
   });
+  if (!record) startEntrances();
+}
 
-  if (!record) {
-    begin();
-    return;
-  }
-
+// Puts a return back to its record; gives back a function saying whether it is still at it.
+function putBack(win, record, { startEntrances, endSeenEntrances }) {
+  const doc = win.document;
   // The browser's own way back would only move the page once more, also after the person has
   // moved it. Handed back once loaded, as it still looks after reloading and jumps within the page.
   win.history.scrollRestoration = "manual";
+  let going = true;
   let loaded = false;
   let sizes;
-  const done = () => {
-    returningTo = null;
-    sizes?.disconnect();
-  };
-  const putBack = () => {
-    if (!returningTo) return;
-    if (win.personMoved) {
-      done();
-      return;
+  const place = () => {
+    if (!going) return;
+    if (!win.personMoved) win.scrollTo({ top: record.y, behavior: "instant" });
+    endSeenEntrances(record.y);
+    if (win.personMoved || (loaded && !doc.querySelector(STILL_DRAWING))) {
+      going = false;
+      sizes?.disconnect();
     }
-    win.scrollTo({ top: record.y, behavior: "instant" });
-    rest();
-    // data-still-drawing: a part waiting for the server's answer (a guest's result).
-    if (loaded && !doc.querySelector("[data-still-drawing]")) done();
   };
 
   // After every deferred and module script, the page's own among them.
@@ -121,17 +139,18 @@ export function setUpReturnPlace(win = window, { begin = () => {}, rest = () => 
     for (const [part, { put }] of parts) {
       if (record.states && part in record.states) attempt(() => put(record.states[part]));
     }
-    putBack();
-    begin();
+    place();
+    startEntrances();
     if (win.ResizeObserver) {
-      sizes = new win.ResizeObserver(putBack);
+      sizes = new win.ResizeObserver(place);
       sizes.observe(doc.body);
     }
   }, { once: true });
   win.addEventListener("load", async () => {
     await doc.fonts.ready;
     loaded = true;
-    putBack();
+    place();
     win.history.scrollRestoration = "auto";
   }, { once: true });
+  return () => going;
 }

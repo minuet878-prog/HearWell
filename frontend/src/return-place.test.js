@@ -27,7 +27,6 @@ function pageWindow() {
     document,
     sessionStorage,
     history,
-    innerHeight: 800,
     scrollY: 640,
     scrollTo: vi.fn(),
     navigation: { currentEntry: { key: "here" } },
@@ -87,7 +86,7 @@ describe("setUpReturnPlace", () => {
     arrival = "reload";
     const win = pageWindow();
     const begin = vi.fn();
-    module.setUpReturnPlace(win, { begin });
+    module.setUpReturnPlace(win, { startEntrances: begin });
     document.dispatchEvent(new Event("DOMContentLoaded"));
     expect(begin).toHaveBeenCalledOnce();
     expect(win.scrollTo).not.toHaveBeenCalled();
@@ -117,6 +116,45 @@ describe("setUpReturnPlace", () => {
     document.documentElement.removeAttribute("data-signed-in");
     module.setUpReturnPlace(pageWindow());
     expect(records()).toEqual([`${PREFIX}one`]);
+  });
+
+  it("writes nothing from a page kept whole over a signing out", () => {
+    document.documentElement.dataset.signedIn = "yes";
+    const kept = pageWindow();
+    module.setUpReturnPlace(kept);
+    kept.fire("pagehide");
+    expect(records()).toEqual([`${PREFIX}here`]);
+
+    document.documentElement.dataset.signedIn = "no";
+    module.setUpReturnPlace(pageWindow());
+    // The browser shows the first page again, as it was, and it is left once more.
+    document.documentElement.dataset.signedIn = "yes";
+    kept.fire("pagehide");
+    expect(records()).toEqual([]);
+  });
+
+  it("keeps the place a jump within the page was made from", () => {
+    const win = pageWindow();
+    module.setUpReturnPlace(win);
+    const link = Object.assign(document.createElement("a"), { href: "#part" });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    win.navigation.currentEntry = { key: "part" };
+    win.scrollY = 90;
+    win.fire("hashchange");
+    win.fire("pagehide");
+    expect(JSON.parse(sessionStorage.getItem(`${PREFIX}here`))).toEqual({ y: 640 });
+    expect(JSON.parse(sessionStorage.getItem(`${PREFIX}part`))).toEqual({ y: 90 });
+  });
+
+  it("keeps the record when the page is left before it is back at its place", () => {
+    sessionStorage.setItem(`${PREFIX}here`, '{"y":640}');
+    arrival = "back_forward";
+    const win = { ...pageWindow(), scrollY: 0 };
+    module.setUpReturnPlace(win);
+    win.fire("pagehide");
+    expect(sessionStorage.getItem(`${PREFIX}here`)).toBe('{"y":640}');
   });
 
   it("drops the record of the entry an answer page has taken over", () => {

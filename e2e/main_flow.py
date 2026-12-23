@@ -135,6 +135,14 @@ def type_audiogram_date(main, year, month, day):
 # the scroll rather than the clock and never ends.
 TIMED_ANIMATIONS = "document.getAnimations().filter(a => !(a.timeline instanceof ScrollTimeline))"
 
+# Everything this browser keeps for the site, but where each page was left (#862): a number and
+# nothing else, or it is not left out (ReturnsToPlace checks what those records hold).
+STORED = (
+    "JSON.stringify([{...localStorage}, Object.entries(sessionStorage)"
+    ".filter(([name, value]) => !(name.startsWith('hearwell:return-place:')"
+    r" && /^\{\"y\":[\d.]+\}$/.test(value))).sort()])"
+)
+
 
 def wait_until(page, expression, arg=None, timeout=30_000, polling=None):
     """page.wait_for_function, polled from here: Playwright polls it in the page with eval, which
@@ -13346,7 +13354,6 @@ class FamilyVisitsTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTe
         *VISIT_BRING,
         *(question for _, questions in VISIT_QUESTIONS for question in questions),
     )
-    STORED = "JSON.stringify([{...localStorage}, {...sessionStorage}])"
 
     def check(self, words):
         return self.main().get_by_role("checkbox", name=words, exact=True)
@@ -13436,7 +13443,7 @@ class FamilyVisitsTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTe
     def test_ticks_are_gone_after_a_reload_and_nothing_was_sent_or_kept(self):
         with self.saving_artifacts():
             self.open(self.PATH, signed_in=False)
-            stored = self.page.evaluate(self.STORED)
+            stored = self.page.evaluate(STORED)
             cookies = self.context.cookies()
             sent = []
             self.page.on("request", lambda request: sent.append(request.url))
@@ -13444,7 +13451,7 @@ class FamilyVisitsTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTe
             for words in self.ITEMS:
                 self.check(words).check()
             self.assertEqual(sent, [])
-            self.assertEqual(self.page.evaluate(self.STORED), stored)
+            self.assertEqual(self.page.evaluate(STORED), stored)
             self.assertEqual(self.context.cookies(), cookies)
 
             self.page.reload()
@@ -13452,7 +13459,7 @@ class FamilyVisitsTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTe
             for words in self.ITEMS:
                 with self.subTest(words=words):
                     expect(self.check(words)).not_to_be_checked()
-            self.assertEqual(self.page.evaluate(self.STORED), stored)
+            self.assertEqual(self.page.evaluate(STORED), stored)
             self.assertEqual(self.context.cookies(), cookies)
 
     # Where Chromium does put a page's boxes back on its own, without autocomplete="off": leaving
@@ -13633,19 +13640,13 @@ class FamilyDeadlinesTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServe
             self.assert_prints_only_the_results()
 
     def test_nothing_is_left_after_going_back_or_in_the_browser(self):
-        # Beside where the form's page was left (#862): a number, as ReturnsToPlace checks.
-        stored = (
-            "JSON.stringify([{...localStorage}, Object.fromEntries(Object.entries(sessionStorage)"
-            ".filter(([name, value]) => !(name.startsWith('hearwell:return-place:')"
-            r" && /^\{\"y\":[\d.]+\}$/.test(value))))])"
-        )
         with self.saving_artifacts():
             self.open(self.PATH, signed_in=False)
-            before = self.page.evaluate(stored)
+            before = self.page.evaluate(STORED)
             self.field("收到核定通知日期").fill(self.NOTICE_ON)
             self.send()
             expect(self.main().get_by_text(self.NOTICE_RESULT)).to_be_visible()
-            self.assertEqual(self.page.evaluate(stored), before)
+            self.assertEqual(self.page.evaluate(STORED), before)
             self.assertEqual(
                 [cookie["name"] for cookie in self.context.cookies()],
                 [settings.CSRF_COOKIE_NAME],
@@ -13825,12 +13826,11 @@ class FamilySubsidyCheckTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveSe
             ).to_be_visible()
 
     def test_opening_the_page_again_shows_no_answers_and_nothing_was_stored(self):
-        stored = "JSON.stringify([{...localStorage}, {...sessionStorage}])"
         with self.saving_artifacts():
             self.open(self.PATH, signed_in=False)
-            before = self.page.evaluate(stored)
+            before = self.page.evaluate(STORED)
             self.send(self.IN_PLACE)
-            self.assertEqual(self.page.evaluate(stored), before)
+            self.assertEqual(self.page.evaluate(STORED), before)
             self.assertEqual([cookie["name"] for cookie in self.context.cookies()], ["csrftoken"])
             self.page.goto(f"{self.live_server_url}{self.PATH}")
             self.page.wait_for_load_state("load")
@@ -14188,7 +14188,6 @@ class FamilyCareTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTest
 
     PATH = "/family/hearing-aids"
     BEHIND_THE_EAR, IN_THE_EAR = HEARING_AID_CARE.options
-    STORED = "JSON.stringify([{...localStorage}, {...sessionStorage}])"
 
     def group(self):
         # 怎麼戴上、拿下 (#504) asks the same question: find it under its own section's title.
@@ -14344,7 +14343,7 @@ class FamilyCareTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTest
     def test_ticks_are_gone_after_a_reload_and_nothing_was_sent_or_kept(self):
         with self.saving_artifacts():
             self.open(self.PATH, signed_in=False)
-            stored = self.page.evaluate(self.STORED)
+            stored = self.page.evaluate(STORED)
             cookies = self.context.cookies()
             sent = []
             self.page.on("request", lambda request: sent.append(request.url))
@@ -14353,7 +14352,7 @@ class FamilyCareTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTest
             for box in self.boxes().all():
                 box.check()
             self.assertEqual([url for url in sent if "/static/" not in url], [])
-            self.assertEqual(self.page.evaluate(self.STORED), stored)
+            self.assertEqual(self.page.evaluate(STORED), stored)
             self.assertEqual(self.context.cookies(), cookies)
 
             self.page.reload()
@@ -14361,7 +14360,7 @@ class FamilyCareTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTest
             self.shape(self.BEHIND_THE_EAR).check()
             expect(self.boxes()).to_have_count(5)
             self.assert_no_ticks()
-            self.assertEqual(self.page.evaluate(self.STORED), stored)
+            self.assertEqual(self.page.evaluate(STORED), stored)
             self.assertEqual(self.context.cookies(), cookies)
 
     # Where Chromium does put a page's controls back on its own: leaving and pressing back, a moment
@@ -20503,8 +20502,12 @@ class ReturnsToPlace(SavesFailureArtifacts, OnAPhone):
         self.page.wait_for_load_state("load")
 
     def go_back(self):
-        """The browser's back button; then long enough for a late move to show."""
+        """The browser's back button."""
         self.page.go_back()
+        self.settle()
+
+    def settle(self):
+        """Loaded, and long enough after for a late move to show."""
         self.page.wait_for_load_state("load")
         self.page.wait_for_timeout(300)
 
@@ -20538,8 +20541,7 @@ class ReturnsToPlace(SavesFailureArtifacts, OnAPhone):
                 if button == "the page's":
                     self.page.get_by_role("link", name="回上一頁").click()
                     expect(self.page).to_have_url(f"{self.live_server_url}/family")
-                    self.page.wait_for_load_state("load")
-                    self.page.wait_for_timeout(300)
+                    self.settle()
                 else:
                     self.go_back()
                 middle = talk.evaluate(
@@ -20567,12 +20569,20 @@ class ReturnsToPlace(SavesFailureArtifacts, OnAPhone):
                     "link", name=tab
                 ).click()
                 expect(self.page).to_have_url(f"{self.live_server_url}{path}")
-                self.page.wait_for_load_state("load")
-                self.page.wait_for_timeout(300)
+                self.settle()
                 self.assertEqual(self.scroll_y(), 0)
 
-    # Drawn by React, or from the server's answer after the page has loaded: the trend chart and a
-    # guest's result.
+    # An address that names a part of the page opens there; back on it, the place left counts.
+    def test_a_named_part_of_the_page_does_not_decide_the_place(self):
+        self.open("/family/talk#main-content")
+        with self.saving_artifacts():
+            place = self.scroll_down()
+            self.leave()
+            self.go_back()
+            self.assert_at(place)
+
+    # Drawn by React, or from the server's answer after the page has loaded: the trend chart, the
+    # speech banana and a guest's result.
     def test_a_page_drawn_late_still_returns_to_the_place(self):
         self.sign_in()
         with self.saving_artifacts():
@@ -20583,6 +20593,21 @@ class ReturnsToPlace(SavesFailureArtifacts, OnAPhone):
             self.go_back()
             self.assert_at(place, "/my_hearing")
 
+            audiogram = Audiogram.objects.create(user=self.user, tested_on=date(2026, 9, 28))
+            AudiogramPoint.objects.bulk_create(
+                AudiogramPoint(audiogram=audiogram, ear=ear, conduction="air", frequency=f, db=40)
+                for ear in ("right", "left")
+                for f in (500, 1000, 2000, 4000)
+            )
+            banana = f"/audiograms/{audiogram.pk}/speech-banana"
+            self.page.goto(f"{self.live_server_url}{banana}")
+            for time_back in range(1, 5):
+                expect(self.page.locator("#speech-banana svg").first).to_be_visible()
+                place = self.scroll_down()
+                self.leave()
+                self.go_back()
+                self.assert_at(place, f"{banana} {time_back}")
+
             self.open("/about")
             self.keep_a_guest_result()
             self.page.goto(f"{self.live_server_url}/guest/result/hhie-s")
@@ -20592,7 +20617,10 @@ class ReturnsToPlace(SavesFailureArtifacts, OnAPhone):
             self.page.route(
                 "**/api/guest-scores/", lambda route: (time.sleep(0.5), route.continue_())
             )
-            self.page.go_back()
+            self.page.go_back(wait_until="commit")
+            expect(self.main().locator("[data-still-drawing]")).to_be_attached()
+            # A tap meanwhile, beside the words, moves nothing: the page still goes to the place.
+            self.page.touchscreen.tap(3, 300)
             expect(self.main().locator("[data-guest-shown]")).to_be_visible()
             self.page.wait_for_timeout(300)
             self.assert_at(place, "/guest/result/hhie-s")
@@ -20687,8 +20715,7 @@ class ReturnsToPlace(SavesFailureArtifacts, OnAPhone):
                 wait_until(self.page, "scrollY < 200")
                 held[0].abort() if "slow" in late else held[0].continue_()
                 self.page.unroute(late)
-                self.page.wait_for_load_state("load")
-                self.page.wait_for_timeout(300)
+                self.settle()
                 self.assertLess(self.scroll_y(), 200)
 
     # Acceptance 27: no scrolling on the way there, and no entrance animation again for what was
@@ -20746,6 +20773,19 @@ class ReturnsToPlace(SavesFailureArtifacts, OnAPhone):
                     "Object.keys(localStorage).filter(k => k.startsWith('hearwell:answer-draft:'))"
                 ),
                 [f"hearwell:answer-draft:{hhie_s.pk}"],
+            )
+
+            # A guest's kept result is untouched by leaving the answer page.
+            self.open("/about")
+            self.keep_a_guest_result()
+            kept = self.page.evaluate("localStorage['hearwell:guest-result:hhie-s']")
+            self.page.goto(f"{self.live_server_url}/questionnaire/{hhie_s.pk}")
+            self.main().get_by_role("radio").first.check()
+            self.page.once("dialog", lambda dialog: dialog.accept())
+            self.page.get_by_role("link", name="離開").click()
+            expect(self.page).to_have_url(f"{self.live_server_url}/questionnaire_list")
+            self.assertEqual(
+                self.page.evaluate("localStorage['hearwell:guest-result:hhie-s']"), kept
             )
 
             self.open("/family/visits/deadlines")

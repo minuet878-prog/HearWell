@@ -14,7 +14,7 @@
 <div class="band-tile-narrow">
 {% include "screening/bird_dialogue.html" with title="聽損模擬" %}
 {{ data|json_script:"simulator-data" }}
-<div id="simulator"></div>
+<div id="simulator" data-drawn-later></div>
 <noscript>
     <p class="font-bold">需要開啟 JavaScript 才能播放。</p>
     <ol>

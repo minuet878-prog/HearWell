@@ -68,7 +68,7 @@ function entranceParts(doc) {
   return [...doc.querySelectorAll(PARTS)].filter(
     (part) =>
       !part.matches(OWN_ENTRANCE) &&
-      !part.matches("[data-in-view]") && // seen before this return (restSeen)
+      !part.matches("[data-in-view]") && // seen before this return (endSeenEntrances)
       !part.parentElement.closest(`${PARTS}, ${OWN_ENTRANCE}`) &&
       !part.querySelector(OWN_ENTRANCE),
   );
@@ -95,13 +95,13 @@ function firstVisitInTab(win) {
 // <details> still lays out when asked, so its box alone would say in view.
 const putAway = (element) => element.closest("[inert]") || element.matches(SHUT_FOLD);
 
-// Spec #861 (ticket #862, ADR 0094): back on a page at the place left, whatever is on screen or
-// above it was seen there, so its entrance is over: at its end from the start, not played again.
+// Spec #861 (ticket #862, ADR 0094): back on a page left at y, whatever was on screen there or
+// above it has been seen, so its entrance is over: at its end from the start, not played again.
 // What is below, or put away, still plays the first time it is in view.
-export function restSeen(win = window) {
+export function endSeenEntrances(y, win = window) {
   const doc = win.document;
-  const visible = win.innerHeight - tabBarInset(win);
-  const seen = (element) => !putAway(element) && element.getBoundingClientRect().top < visible;
+  const foot = y - win.scrollY + win.innerHeight - tabBarInset(win);
+  const seen = (element) => !putAway(element) && element.getBoundingClientRect().top < foot;
   for (const element of doc.querySelectorAll(`${MARKED}, ${PARTS}`)) {
     if (!seen(element)) continue;
     element.setAttribute("data-in-view", "");
