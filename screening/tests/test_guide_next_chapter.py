@@ -71,6 +71,7 @@ class NextChapterTests(TestCase):
                 content = self.chapter(slug)
                 if following is None:
                     self.assertNotIn("下一章", content)
+                    self.assertNotIn("link-card", content)
                 else:
                     row = (f"/guide/{following}", f"下一章 {TITLES[following]}")
                     self.assertEqual(next_rows(content), [row])
@@ -169,9 +170,13 @@ class NextChapterTests(TestCase):
         self.assert_next(CERTIFICATE_LAST)
 
     def test_it_goes_by_the_reader_s_own_answers_and_is_never_cached(self):
-        # Acceptance 15: someone else's answers change nothing.
-        other = consented_user(username="next_someone_else")
-        AidAndSubsidy.objects.create(user=other, certificate="below")
+        # Acceptance 15: nothing of someone else's that decides an order changes this one: the
+        # answers of one, the exam of another, the questionnaire of a third.
+        below = consented_user(username="next_other_below")
+        AidAndSubsidy.objects.create(user=below, certificate="below")
+        short = consented_user(username="next_other_short")
+        self.make_audiogram(test_guide_summary.PTA_53_75, test_guide_summary.PTA_60, user=short)
+        took_ioi_ha(consented_user(username="next_other_worn"), FITTED_ON)
         self.sign_in("next_own")
         self.assert_next(CERTIFICATE_FIRST)
         for slug in TITLES:
