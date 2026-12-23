@@ -4,6 +4,8 @@ from django.contrib.auth.admin import UserAdmin
 from .forms import AdminLoginForm
 from .models import (
     Answer,
+    BenefitReminder,
+    BenefitReminderSent,
     Feedback,
     GuestMonth,
     ImportFailureMonth,
@@ -171,16 +173,16 @@ class QuestionLogMonthAdmin(ViewOnlyAdmin):
         return str(stats)
 
 
-@admin.register(RetestReminder)
-class RetestReminderAdmin(ViewOnlyAdmin):
+@admin.register(RetestReminder, BenefitReminder)
+class EmailReminderAdmin(ViewOnlyAdmin):
     # Spec #656 acceptance 45: whose is on, to answer 「我怎麼沒收到」; never the cancel code, which
     # turns it off without signing in.
     list_display = ("user", "enabled", "enabled_on")
     fields = ("user", "enabled", "enabled_on")
 
 
-@admin.register(RetestReminderSent)
-class RetestReminderSentAdmin(ViewOnlyAdmin):
+@admin.register(RetestReminderSent, BenefitReminderSent)
+class EmailReminderSentAdmin(ViewOnlyAdmin):
     # Spec #656 acceptance 45: which due days were sent, tried or given up (#663).
     list_display = ("user", "due_on", "sent_at", "attempts", "last_failed_on")
     ordering = ("-due_on",)

@@ -1,7 +1,7 @@
 {% extends "screening/layout.html" %}
 {% load custom_filters %}
 
-{% block title %}已取消 email 重測提醒｜聽伴{% endblock %}
+{% block title %}已取消 email {{ kind.name }}｜聽伴{% endblock %}
 
 {% block extra_head %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
@@ -10,9 +10,10 @@
 <div class="narrow-form">
     {% include "screening/bird_dialogue.html" with lead="reminder_cancelled"|page_lead title="已取消" %}
     {# Spec #741's 實作中本人補充: the result page's green line, its words a draft. #}
-    {% include "screening/success_strip.html" with text="已取消 email 重測提醒。" %}
-    {# The owner's words after cancelling, settled on 2026-11-17 (#658). #}
-    <p>之後不會再寄重測提醒信給這個帳號。想再收到，可以登入後到帳號設定打開。</p>
+    {% capture cancelled %}已取消 email {{ kind.name }}。{% endcapture %}
+    {% include "screening/success_strip.html" with text=cancelled %}
+    {# The owner's words after cancelling, settled on 2026-11-17 (#658) and 2026-12-23 (#855). #}
+    <p>之後不會再寄{{ kind.name }}信給這個帳號。想再收到，可以登入後到帳號設定打開。</p>
     <a class="btn btn-outline-primary btn-lg w-full" href="{% url 'index' %}">回首頁</a>
 </div>
 {% endblock %}

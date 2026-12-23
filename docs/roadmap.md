@@ -243,13 +243,13 @@ Phase 0–10 的舊規格見[規格索引](specs/README.md)。
 | 預覽撞埠說清楚是誰占用 | #848：`scripts/preview.sh` 啟動前先查 8001，被占用就不啟動並印出對方的資料夾、分支和 PID（[驗證紀錄](verification/issue-848.md)） |
 | 畫布改字與選配指引「我的進度」 | PR #853：全站照本人畫布批註改字與版面；指引頁和首頁第 5 步同一份清單、依身障證明狀態分流程，進度只在 `/guide/progress` 填，試算存證明狀態與進度、可「幫別人試算」；身障鑑定頁加障礙比率計算機（migration 0048，ADR 0093，本人 2026-12-23 驗收，[驗證紀錄](verification/canvas-wording.md)） |
 | 帳號設定自己填或改出生年 | #854：出生年右邊「設定／修改」開新頁，可填、改、清空；註冊頁共用的出生年欄位在 200% 字級也看得到年份；本人 2026-12-23 驗收（[驗證紀錄](verification/issue-854.md)） |
+| 助聽器效益重測的 email 提醒 | #855：首頁照顧旅程第 6 步的按鈕「到期時寄 email 提醒我」，開始戴滿 3 個月那天寄一封；帳號設定兩種提醒各一個開關、取消互不影響，共用每天 09:00 的排程和寄信上限（migration 0049）；「設定 email」頁、確認信、三個連結失效頁精簡字句；本人 2026-12-23 驗收（[驗證紀錄](verification/issue-855.md)） |
 | 工程面 | 文件分類與索引（規格、審查、文件入口）、跨代理交叉審查、`AGENTS.md` 共用指引、規範自動檢查（`test_standards.py`）、e2e 失敗證據（子測試失敗也存截圖與 trace、每個失敗各一份，[驗證紀錄](verification/e2e-subtest-artifacts.md)）、截圖比對不再受頁首波浪動畫影響（[驗證紀錄](verification/e2e-screenshot-motion.md)）、e2e 滑塊與亮框測試不再受機器速度影響（[驗證紀錄](verification/e2e-timing-flakes.md)）、e2e 卡片滑過與語言香蕉圖滑動測試不再受機器速度影響（#491，[驗證紀錄](verification/icon-hover-flake.md)） |
 
 ---
 
 ## 小尾巴（還沒排，做到附近時一起處理）
 
-- **規格已確認、等 PR #853 合併後另開分支做**：[助聽器效益問卷 email 提醒](planning/hearing-aid-guide/benefit-reminder-spec.md)。
 - **200% 字級會左右捲動**：頁尾 email 在 320px 撐到約 394px（每一頁都有）；標題列的舊名「HearWell」在 Linux 字型下超出畫面（改名「聽伴」後字變短，要再量一次）；底部分頁在 320px 時兩個字也放不下一行（每格約 62px，規格 #268 以 390px 為準）；聽力圖結果 `.ear-results` 已在 #204 修好。聽力報告頁在 200% 字級寬到約 459px（`main` 裡一個空的 span 撐開；家人分享報告已在 #198 修好，本人的報告頁還沒）；225% 字級時紀錄卡片（`.link-card-body`）的日期比卡片內文寬（198px 對 127px），沒撐寬頁面但超出卡片。要在 CI 或 Linux 字型下驗，e2e 可沿用 4a 的 `add_style_tag` 放大字級。
 - **無障礙量測剩 7 項**：見 [`accessibility/accessibility_baseline.md`](accessibility/accessibility_baseline.md) 5.4。
 - **HHIE-S 出處頁**：目前只有 IOI-HA 有出處；需本人提供原文與中文版出處。

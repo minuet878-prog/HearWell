@@ -131,6 +131,10 @@ export function syncSplitStepper(win, doc, list, item, query = "(min-width: 52em
 
     steps.before(nav);
     steps.setAttribute("data-ready", "");
+    // #855: back from a button inside a step (its address after the #), that step is the open one.
+    const target = doc.getElementById(win.location.hash.slice(1));
+    const landed = items.findIndex((details) => details.contains(target));
+    if (landed >= 0) select(landed);
     ensureOneOpen();
     wide.addEventListener?.("change", ensureOneOpen);
   }

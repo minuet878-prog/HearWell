@@ -123,6 +123,17 @@ urlpatterns = [
     ),
     path("email/confirm/<str:token>", email_confirmation.email_confirm, name="email_confirm"),
     path("reminder/cancelled", reminders.reminder_cancelled, name="reminder_cancelled"),
+    path("reminder/benefit", reminders.benefit_reminder, name="benefit_reminder"),
+    path(
+        "reminder/benefit/cancel/<str:token>",
+        reminders.benefit_reminder_cancel,
+        name="benefit_reminder_cancel",
+    ),
+    path(
+        "reminder/benefit/cancelled",
+        reminders.benefit_reminder_cancelled,
+        name="benefit_reminder_cancelled",
+    ),
     path("account/confirm", confirm_identity.confirm_identity, name="confirm_identity"),
     path("account/sign-in-methods/google/add", sign_in_methods.google_add, name="google_add"),
     path("account/sign-in-methods/line/add", sign_in_methods.line_add, name="line_add"),

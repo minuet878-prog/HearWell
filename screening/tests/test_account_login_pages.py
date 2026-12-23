@@ -67,7 +67,7 @@ class AccountSettingsLookTests(TestCase):
             section,
             r'<div class="reminder-box">\s*<div class="reminder-head">\s*'
             r'<span class="reminder-bell" aria-hidden="true"><svg[^>]*>.*?</svg></span>\s*'
-            r'<div>\s*<h2 id="retest-reminder-title" class="reminder-title">email 重測提醒</h2>',
+            r'<h2 id="retest-reminder-title" class="reminder-title m-0">email 提醒</h2>\s*</div>',
         )
         self.assertNotIn("打開後，上次做完滿半年", section)
 

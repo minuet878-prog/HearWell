@@ -572,7 +572,7 @@ class PrivacyPageT361Tests(TestCase):
 
     def test_route_answers_are_a_second_level_list_in_the_same_words(self):
         item = re.search(
-            r"<li>(健康資料：.*?)</li>\s*<li>您有沒有打開 email 重測提醒", self.main, re.S
+            r"<li>(健康資料：.*?)</li>\s*<li>您有沒有打開 email 聽覺困擾重測提醒", self.main, re.S
         ).group(1)
         inner = re.search(r"<ul>(.*?)</ul>", item, re.S).group(1)
         self.assertEqual(
@@ -692,7 +692,7 @@ RESET_HIGHLIGHT = highlight("忘記密碼時")
 # Its line under 會交給誰, word for word as the owner approved it on 2026-11-13, with 不會 in
 # <strong> as Sentry's; #664 (spec #656) added the email 重測提醒.
 RESEND_RECIPIENT = (
-    "<li>Resend（寄信服務，資料存放在美國）：只在您申請重設密碼、或打開 email 重測提醒時，"
+    "<li>Resend（寄信服務，資料存放在美國）：只在您申請重設密碼、或打開 email 提醒時，"
     "經手收件信箱和信的內容（使用者名稱、重設連結或提醒信的連結），保存 30 天後自動刪除。"
     "<strong>不會</strong>拿到您的出生年、作答或分數。</li>"
 )
@@ -736,7 +736,7 @@ class PasswordResetPrivacyTests(TestCase):
         storage = self._section("storage-title", "recipients-title")
         # #664 (spec #656) added the 重測提醒信.
         self.assertIn(
-            "重設密碼信和重測提醒信會傳到美國的寄信服務 Resend，保存 30 天後自動刪除。", storage
+            "重設密碼信和提醒信會傳到美國的寄信服務 Resend，保存 30 天後自動刪除。", storage
         )
 
     def test_who_receives_it_adds_resend_after_vultr_and_sentry(self):

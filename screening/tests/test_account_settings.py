@@ -193,8 +193,8 @@ class GroupedAccountSettingsTests(TestCase):
         headings = [test_layout._text(h) for h in re.findall(r"<h2[^>]*>(.*?)</h2>", main, re.S)]
         # #361: the red 刪除帳號 card has no heading of its own (AccountSettingsT361Tests).
         # #471 (mockup #470 account A): 家人與手機 and 資料與隱私 became one group.
-        # #659: the email 重測提醒 under the account (the #657 mockup).
-        self.assertEqual(headings, ["我的帳號", "email 重測提醒", "家人與資料"])
+        # #659: the email 提醒 under the account (the #657 mockup).
+        self.assertEqual(headings, ["我的帳號", "email 提醒", "家人與資料"])
 
     def test_active_share_says_until_when_and_links_to_share_page(self):
         self._share(self.user)

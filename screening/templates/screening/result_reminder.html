@@ -1,5 +1,6 @@
-{# #661 (spec #656 acceptance 12-14, the #657 mockup's result page B): under 建議您下一步, a white box in a blue frame turning the email 重測提醒 on, back to this page. Its button is an outline: the page's one solid button stays 建議您下一步's (ADR 0043). Once on, only the green line. Since the owner's 2026-11-28 walkthrough the title and button alone (ADR 0065's update). #}
+{# #661 (spec #656 acceptance 12-14, the #657 mockup's result page B): under 建議您下一步, a white box in a blue frame turning the email 聽覺困擾重測提醒 on, back to this page. Its button is an outline: the page's one solid button stays 建議您下一步's (ADR 0043). Once on, only the green line. Since the owner's 2026-11-28 walkthrough the title and button alone (ADR 0065's update). #}
 <section class="result-reminder" aria-labelledby="result-reminder-title">
     <h2 id="result-reminder-title" class="result-reminder-title"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>半年後再做一次</h2>
-    {% include "screening/reminder_switch.html" %}
+    {% url "retest_reminder" as retest_url %}
+    {% include "screening/reminder_switch.html" with on=retest_reminder.on action=retest_url back=request.path %}
 </section>

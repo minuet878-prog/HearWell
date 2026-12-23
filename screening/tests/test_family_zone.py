@@ -624,7 +624,7 @@ class ReviewedPagesTests(SimpleTestCase):
                 "<li>為了防止有人大量試信箱",
                 "<li>您忘記密碼時，寄重設密碼信給您",
                 # #664 (spec #656) added the 重測提醒信 to this line.
-                "<li>重設密碼信和重測提醒信會傳到美國",
+                "<li>重設密碼信和提醒信會傳到美國",
                 "<li>Resend（寄信服務",
                 # Spec #505's 用 Google 登入時 (consent version 7); the owner reviews it at
                 # acceptance. Its row's tags (details, summary's body, ul) are in the digest.
@@ -666,14 +666,20 @@ class ReviewedPagesTests(SimpleTestCase):
                 # row's tags are in the digest.
                 "{# Spec #656 (#664, ADR 0065)",
                 '<summary><h2 id="retest-reminder-title"',
-                "<p>您在「帳號設定」或結果頁打開",
+                "<p>您在「帳號設定」、首頁或結果頁打開",
                 "<li>預設不寄",
                 "<li>信裡有您的使用者名稱",
                 "<li>可以隨時取消",
                 "<li>帳號沒有 email 的",
                 "<li>寄信服務和重設密碼信一樣",
-                "<li>您打開 email 重測提醒時",
-                "<li>您有沒有打開 email 重測提醒",
+                "<li>您打開 email 聽覺困擾重測提醒時",
+                "<li>您有沒有打開 email 聽覺困擾重測提醒",
+                # #855's email 助聽器效益重測提醒, and the 重測提醒's new name in the lines above
+                # (the version stays 9, ADR 0065); the owner settled the names, and 首頁
+                # in the 重測提醒's own line, on 2026-12-23.
+                "<li>您打開 email 助聽器效益重測提醒時",
+                "<p>您在「帳號設定」或首頁打開 email 助聽器效益重測提醒後",
+                "<p>兩種提醒分開打開",
                 # Spec #702's 從 iPhone 匯入 in the health data line (the version stays 8); the
                 # owner picked the words on 2026-11-17.
                 "<li>健康資料：每一次篩檢問卷的作答和分數",

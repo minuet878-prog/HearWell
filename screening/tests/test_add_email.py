@@ -52,7 +52,16 @@ class AddEmailEntryTests(TestCase):
     def test_the_right_password_shows_the_email_field(self):
         response = self.client.post(CONFIRM_ADD_EMAIL, {"password": PASSWORD}, follow=True)
         self.assertRedirects(response, ADD_EMAIL)
-        self.assertContains(response, '<h1 class="bird-title">補上 email</h1>', html=True)
+        # The page is its title, the field and the button (the owner's 2026-12-23 notes).
+        self.assertContains(response, "<title>設定 email")
+        self.assertContains(response, '<h1 class="bird-title">設定 email</h1>', html=True)
+        self.assertNotContains(response, 'class="bird-lead"')
+        self.assertNotContains(response, "補上之後")
+        self.assertContains(
+            response,
+            '<button type="submit" class="btn btn-primary btn-lg w-full">寄確認信</button>',
+            html=True,
+        )
         self.assertContains(response, 'name="email"')
 
     def test_a_wrong_password_shows_no_email_field(self):
@@ -106,12 +115,12 @@ class ConfirmedTests(TestCase):
         self.assertEqual(self.email(), "wang.daughter@example.com")
         page = self.client.get(reverse("account_settings"))
         self.assertContains(page, "wang.daughter@example.com")
-        self.assertNotContains(page, "打開提醒")
+        self.assertNotContains(page, 'role="switch"')
         self.assertNotContains(page, f'href="{ADD_EMAIL}"')
         self.client.post(reverse("retest_reminder"), {"enabled": "1"})
         self.assertFalse(RetestReminder.objects.filter(user=self.user, enabled=True).exists())
         self.client.post(urlsplit(test_email_confirmation.confirmation_link(mail.outbox[-1])).path)
-        self.assertContains(self.client.get(reverse("account_settings")), "打開提醒")
+        self.assertContains(self.client.get(reverse("account_settings")), 'role="switch"')
         self.client.post(reverse("retest_reminder"), {"enabled": "1"})
         self.assertTrue(RetestReminder.objects.get(user=self.user).enabled)
 

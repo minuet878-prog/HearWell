@@ -225,6 +225,8 @@ class JourneyStep:
     entries: tuple[Entry, ...] = ()  # entry cards under the about or the stamp when opened
     entries_title: str = ""  # the entry cards' small heading
     checklist: tuple[CheckItem, ...] = ()  # step 5's list, in place of its about
+    # Step 6 waiting for its day: the page adds the email 助聽器效益重測提醒 here (#855).
+    benefit_reminder: bool = False
 
     @property
     def checked(self):
@@ -290,6 +292,29 @@ def _audiogram_sources():
     )
 
 
+def second_ioi_ha_from(fitted_on):
+    """The day step 6's second IOI-HA can be done: hearing aids worn 3 months."""
+    return add_months(fitted_on, FITTING_MONTHS)
+
+
+def _latest_two_ioi_ha(user, fitted_on):
+    return list(ioi_ha_since(user, fitted_on).order_by("-created_at")[:2])
+
+
+def _second_ioi_ha(latest_two, three_months):
+    # A second IOI-HA since the fitting date, the later one 3 months on (ADR 0074), gives the
+    # day. A first one filled after 3 months is only 配戴之後's (spec #741's cross review).
+    if len(latest_two) == 2 and _day(latest_two[0]) >= three_months:
+        return latest_two[0]
+    return None
+
+
+def second_ioi_ha_done(user, fitted_on):
+    """Whether step 6 is done; the email 助聽器效益重測提醒 is then not sent (#855)."""
+    latest_two = _latest_two_ioi_ha(user, fitted_on)
+    return _second_ioi_ha(latest_two, second_ioi_ha_from(fitted_on)) is not None
+
+
 def care_journey(user, today, done_now=None):
     """done_now: the route stop an answer on the home page's card just finished (route_answer's
     ?done=), which the card then shows stamped, its way on to the next stop."""
@@ -297,17 +322,9 @@ def care_journey(user, today, done_now=None):
     main = get_user_state(user, today)
     life_impact = main.life_impact
     fitted_on = route.aid.fitted_on if route.fitted else None
-    three_months = add_months(fitted_on, FITTING_MONTHS) if fitted_on is not None else None
-    # A second IOI-HA since the fitting date, the later one 3 months on (ADR 0074), gives the
-    # day. A first one filled after 3 months is only 配戴之後's (spec #741's cross review).
-    since_fitting = (
-        list(ioi_ha_since(user, fitted_on).order_by("-created_at")[:2]) if fitted_on else []
-    )
-    ioi_ha = (
-        since_fitting[0]
-        if len(since_fitting) == 2 and _day(since_fitting[0]) >= three_months
-        else None
-    )
+    three_months = second_ioi_ha_from(fitted_on) if fitted_on is not None else None
+    since_fitting = _latest_two_ioi_ha(user, fitted_on) if fitted_on else []
+    ioi_ha = _second_ioi_ha(since_fitting, three_months) if fitted_on else None
     not_needed_now = route.waiting and route.advice in NOT_NEEDED_ADVICE
     eligibility = _eligibility(route, not_needed_now)
     # Step 4: my guide opened; 輕到中度, its types and prices chapter too (grill Q22).
@@ -427,6 +444,7 @@ def _step(
     checklist,
 ):
     entries, entries_title, ineligible = (), "", False
+    benefit_reminder = False
     if number == 2:
         entries = (_hospital_entry(),)
     if number == 3 and no_audiogram:
@@ -440,6 +458,7 @@ def _step(
         # earlier does not count (the owner, 2026-12-23).
         if today < three_months:
             about = f"{three_months:%Y/%m/%d} {FITTING_AGAIN_FROM}。"
+            benefit_reminder = True
         else:
             entries = (Entry(IOI_HA_BUTTON, ioi_ha_href, "clipboard"),)
     if number == LAST_STEP:
@@ -449,7 +468,7 @@ def _step(
         elif next_screening.due:
             about = RETEST_TIME_UP
         else:
-            # The 離下次篩檢 tile above has the day, so the page adds the email 重測提醒 here
+            # The 離下次篩檢 tile above has the day, so the page adds the 聽覺困擾重測提醒 here
             # (the owner, 2026-12-22).
             about = NEXT_SCREENING_WHY
     if done_on is not None:
@@ -464,7 +483,17 @@ def _step(
         entries = ()
     if number != 5 or state in (DONE, NOT_NEEDED):
         checklist = ()
-    return JourneyStep(title, state, done_on, about, ineligible, entries, entries_title, checklist)
+    return JourneyStep(
+        title,
+        state,
+        done_on,
+        about,
+        ineligible,
+        entries,
+        entries_title,
+        checklist,
+        benefit_reminder,
+    )
 
 
 # 我的進度 opened from the home page comes back to it.

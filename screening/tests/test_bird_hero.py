@@ -119,6 +119,8 @@ ONE_LINE = {
     "hearing_loss_simulator",
     "login",
     "password_reset",
+    # Its link that no longer works, the state read here (the owner, 2026-12-23).
+    "password_reset_confirm",
     "privacy",
     "qa_home",
     "qa_topic",
@@ -230,8 +232,11 @@ class EveryPageTests(TestCase):
         # its lead 照您的回答，這一份最適合。
         query = response.request["QUERY_STRING"]
         recommends = name == "questionnaire_list" and "concern=" in query
-        one_line = (name in ONE_LINE and not recommends) or (
-            name == "questionnaire_list" and "wizard" in query
+        # A link that no longer works says so in its title alone (the owner, 2026-12-23).
+        one_line = (
+            (name in ONE_LINE and not recommends)
+            or (name == "questionnaire_list" and "wizard" in query)
+            or response.status_code == 404
         )
         self.assertTrue(title, found)
         self.assertEqual(lead is None, one_line, found)

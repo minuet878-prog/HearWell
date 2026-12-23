@@ -13,10 +13,12 @@ from screening.tests.helpers import consented_user, without_nonce
 
 # The owner's words on the three pages, settled on 2026-11-17 (#658).
 CANCEL_WORDS = (
-    "按下「取消提醒」後，這個帳號就不會再收到重測提醒信。您的帳號和篩檢紀錄都不會受影響。"
+    "按下「取消提醒」後，這個帳號就不會再收到聽覺困擾重測提醒信。您的帳號和篩檢紀錄都不會受影響。"
 )
-CANCELLED_WORDS = "之後不會再寄重測提醒信給這個帳號。想再收到，可以登入後到帳號設定打開。"
-INVALID_WORDS = "這可能是比較舊的提醒信，或連結沒有複製完整。要關掉重測提醒，請登入後到帳號設定。"
+CANCELLED_WORDS = "之後不會再寄聽覺困擾重測提醒信給這個帳號。想再收到，可以登入後到帳號設定打開。"
+INVALID_WORDS = (
+    "這可能是比較舊的提醒信，或連結沒有複製完整。要關掉聽覺困擾重測提醒，請登入後到帳號設定。"
+)
 
 
 class ReminderCancelTests(TestCase):
@@ -39,7 +41,7 @@ class ReminderCancelTests(TestCase):
         response = self.client.get(self._url())
         self.assertEqual(response.status_code, 200)
         text = test_layout._text(response.content.decode())
-        self.assertIn("取消 email 重測提醒", text)
+        self.assertIn("取消 email 聽覺困擾重測提醒", text)
         self.assertIn("帳號 wang_baba", text)
         # Under the account, above the button.
         self.assertLess(text.index("帳號 wang_baba"), text.index(CANCEL_WORDS))

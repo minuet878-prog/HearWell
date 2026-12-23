@@ -2,6 +2,8 @@
 
 打開 email 重測提醒的人，上一筆生活影響問卷滿 6 個月那天早上會收到一封重測提醒信。程式有 `send_retest_reminders` 指令，要 VPS 每天台灣時間 09:00 跑一次才會寄。它不跟 02:30 的清除服務放一起：時間不同，另開一組服務＋timer。
 
+2026-12-23（#855）起，同一個指令也寄助聽器效益重測提醒信，排程不用改；紀錄裡的 `Sent N retest reminder(s).` 是兩種合計。
+
 代理看不到 VPS。下面的 `<專案資料夾>`、`<venv 的 python>` 換成你 VPS 筆記（`vpsdeploy.md`「清除 90 天前的提問紀錄」那段）裡 `WorkingDirectory` 和 `ExecStart` 的真的值。
 
 做這一步的時機：

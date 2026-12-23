@@ -1,0 +1,5 @@
+{% extends "screening/reminder_email.txt" %}
+{# #855: the owner's words, settled on 2026-12-23. #}
+{% block words %}您開始戴助聽器已經 3 個月了。建議再做一次效益問卷，和第一次比較，看看助聽器的幫助。{% endblock %}
+{% block button %}做效益問卷{% endblock %}
+{% block name %}助聽器效益重測提醒{% endblock %}

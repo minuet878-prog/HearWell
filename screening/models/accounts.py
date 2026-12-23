@@ -6,7 +6,12 @@ from django.db import models, transaction
 from django.utils import timezone
 
 from screening.models.hearing_aids import AidAndSubsidy
-from screening.models.reminders import RetestReminder, RetestReminderSent
+from screening.models.reminders import (
+    BenefitReminder,
+    BenefitReminderSent,
+    RetestReminder,
+    RetestReminderSent,
+)
 from screening.models.submissions import Answer
 
 # Privacy notice (spec phase7_consent_privacy.md). A major revision (what is collected, why,
@@ -85,8 +90,11 @@ class User(AbstractUser):
         self.report_shares.all().delete()
         AidAndSubsidy.objects.filter(user=self).delete()
         self.guide_views.all().delete()
-        RetestReminder.objects.filter(user=self).delete()  # email 重測提醒 (#659)
-        RetestReminderSent.objects.filter(user=self).delete()  # 重測提醒信 sent (#663)
+        # The email reminders and what was sent of them (#659, #663, #855).
+        RetestReminder.objects.filter(user=self).delete()
+        RetestReminderSent.objects.filter(user=self).delete()
+        BenefitReminder.objects.filter(user=self).delete()
+        BenefitReminderSent.objects.filter(user=self).delete()
         self.delete()
 
 

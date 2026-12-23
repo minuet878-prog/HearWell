@@ -145,6 +145,23 @@ RetestReminderSent {
     date last_failed_on
 }
 
+BenefitReminder {
+    int id PK
+    int user FK "一人一筆"
+    bool enabled "預設不寄"
+    date enabled_on
+    string cancel_token "不用登入的取消連結"
+}
+
+BenefitReminderSent {
+    int id PK
+    int user FK
+    date due_on "戴助聽器滿 3 個月那天，只寄一封"
+    timestamp sent_at
+    int attempts
+    date last_failed_on
+}
+
 User ||--o{ Submission : "填寫"
 Questionnaire ||--o{ Question : "包含"
 Questionnaire ||--o{ Submission : "作答"
@@ -164,6 +181,8 @@ User ||--o{ SignInMethod : "登入方式"
 User ||--o{ TodoTick : "打勾"
 User ||--o| RetestReminder : "提醒設定"
 User ||--o{ RetestReminderSent : "寄出紀錄"
+User ||--o| BenefitReminder : "助聽器效益提醒設定"
+User ||--o{ BenefitReminderSent : "寄出紀錄"
 ```
 
 不連到帳號的資料表（匿名，不在「下載我的資料」裡，刪除帳號時也不受影響）：

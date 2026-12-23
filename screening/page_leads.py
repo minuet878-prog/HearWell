@@ -20,18 +20,14 @@ LEADS = {
     "audiogram_import_preview": "存起來之前，先看一眼。",
     "audiogram_speech_banana": "看看哪些說話的聲音聽得到。",
     # 帳號
-    "add_email": "留個 email，忘記密碼時才找得回帳號。",
     "email_confirm": "還差一步。",
     "email_confirmed": "謝謝您。",
-    "email_confirm_invalid": "這個連結可能過期了。",
     "password_reset_sent": "請到信箱看看。",
     "password_reset_confirm": "最後一步了。",
-    "password_reset_invalid": "這個連結可能過期了。",
     "sign_in_name": "快好了。",
     "google_same_email": "看起來您之前來過。",
     "reminder_cancel": "不想再收到提醒信嗎？",
     "reminder_cancelled": "好的。",
-    "reminder_invalid": "這個連結可能過期了。",
     # 錯誤頁
     "server_error": "抱歉，請稍後再試一次。",
 }

@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from time import sleep
@@ -14,9 +15,19 @@ from django.template import loader
 from django.urls import reverse
 from django.utils import timezone
 
+from screening.care_journey import second_ioi_ha_done, second_ioi_ha_from
 from screening.forms import HELP_ADDRESS
 from screening.main_flow import get_user_state, retest_due_on
-from screening.models import Questionnaire, RetestReminder, RetestReminderSent, count_guest
+from screening.models import (
+    AidAndSubsidy,
+    BenefitReminder,
+    BenefitReminderSent,
+    Questionnaire,
+    RetestReminder,
+    RetestReminderSent,
+    count_guest,
+)
+from screening.questionnaires import ioi_ha
 
 logger = logging.getLogger(__name__)
 
@@ -29,12 +40,26 @@ QUOTA_USED_UP = ("daily_quota_exceeded", "monthly_quota_exceeded")
 
 
 @dataclass(frozen=True)
+class Kind:
+    """One of the email reminders: each has its own switch and its own record of what was sent,
+    both take the same run and the same daily limit (#855)."""
+
+    reminders: type[RetestReminder] | type[BenefitReminder]
+    sent: type[RetestReminderSent] | type[BenefitReminderSent]
+    # (user, today): the day it falls due and the questionnaire to do again; None: nothing to do.
+    falls_due: Callable
+    template: str  # its _subject.txt, _email.txt and _email.html
+    cancel_view: str
+
+
+@dataclass(frozen=True)
 class Due:
     """An account to send to today (spec #656 誰會收到)."""
 
-    reminder: RetestReminder
+    kind: Kind
+    reminder: RetestReminder | BenefitReminder
     due_on: date
-    questionnaire: Questionnaire  # the home page's 再做一次 opens the same one
+    questionnaire: Questionnaire  # the home page's own button opens the same one
 
 
 class QuotaUsedUp(Exception):
@@ -43,15 +68,19 @@ class QuotaUsedUp(Exception):
 
 class Command(BaseCommand):
     help = (
-        "Send each 重測提醒信 falling due today, the oldest first, at most "
-        "RETEST_REMINDER_DAILY_LIMIT (spec #656; run every day at 09:00 on the VPS)."
+        "Send each 聽覺困擾重測提醒 and 助聽器效益重測提醒 falling due today, the oldest first, at "
+        "most RETEST_REMINDER_DAILY_LIMIT in all (spec #656, #855; run every day at 09:00 on the "
+        "VPS)."
     )
 
     def handle(self, *args, **options):
         today = timezone.localdate()
-        due = sorted(_due(today), key=lambda each: (each.due_on, each.reminder.pk))
+        due = sorted(
+            (each for kind in KINDS for each in _due(kind, today)),
+            key=lambda each: (each.due_on, each.reminder.pk),
+        )
         # What the day's earlier runs sent counts too: one run again by hand, or after a restart.
-        sent_today = RetestReminderSent.objects.filter(sent_at__date=today).count()
+        sent_today = sum(kind.sent.objects.filter(sent_at__date=today).count() for kind in KINDS)
         left = max(settings.RETEST_REMINDER_DAILY_LIMIT - sent_today, 0)
         sent = 0
         for number, each in enumerate(due[:left]):
@@ -64,11 +93,45 @@ class Command(BaseCommand):
         self.stdout.write(f"Sent {sent} retest reminder(s).")
 
 
-def _sendable():
+def _retest_falls_due(user, today):
+    state = get_user_state(user, today)
+    if state.life_impact is None:
+        return None
+    # The home page's 下次篩檢.
+    return retest_due_on(state.life_impact), state.retest_questionnaire
+
+
+def _benefit_falls_due(user, today):
+    # The day the 照顧旅程's step 6 opens to its questionnaire, not once that step is done.
+    aid = AidAndSubsidy.for_user(user)
+    if aid is None or aid.fitted_on is None or second_ioi_ha_done(user, aid.fitted_on):
+        return None
+    return second_ioi_ha_from(aid.fitted_on), Questionnaire.objects.get(code=ioi_ha.CODE)
+
+
+KINDS = (
+    Kind(
+        RetestReminder,
+        RetestReminderSent,
+        _retest_falls_due,
+        "screening/retest_reminder",
+        "reminder_cancel",
+    ),
+    Kind(
+        BenefitReminder,
+        BenefitReminderSent,
+        _benefit_falls_due,
+        "screening/benefit_reminder",
+        "benefit_reminder_cancel",
+    ),
+)
+
+
+def _sendable(reminders):
     """The reminders that may be sent: on, with a confirmed email, of an active account."""
     return (
         # Not the admins: create_superuser makes staff too.
-        RetestReminder.objects.filter(enabled=True, user__is_active=True, user__is_staff=False)
+        reminders.objects.filter(enabled=True, user__is_active=True, user__is_staff=False)
         .exclude(user__email="")
         # Only to an email its owner confirmed (security check 2026-11-19).
         .filter(user__confirmed_email=F("user__email"))
@@ -76,27 +139,27 @@ def _sendable():
     )
 
 
-def _due(today):
-    """A Due for each account to send to today."""
-    for reminder in _sendable():
-        due = _due_for(reminder, today)
+def _due(kind, today):
+    """A Due for each account to send this kind to today."""
+    for reminder in _sendable(kind.reminders):
+        due = _due_for(kind, reminder, today)
         if due is None:
             continue
-        record = RetestReminderSent.objects.filter(user=reminder.user, due_on=due.due_on).first()
+        record = kind.sent.objects.filter(user=reminder.user, due_on=due.due_on).first()
         if record is None or record.to_try_on(today):
             yield due
 
 
-def _due_for(reminder, today):
+def _due_for(kind, reminder, today):
     """Its Due when it has fallen due by today, None when not."""
-    state = get_user_state(reminder.user, today)
-    if state.life_impact is None:
+    falls_due = kind.falls_due(reminder.user, today)
+    if falls_due is None:
         return None
-    due_on = retest_due_on(state.life_impact)  # the home page's 下次篩檢
+    due_on, questionnaire = falls_due
     # Already due when it was turned on: not this time (Q6).
     if not reminder.enabled_on <= due_on <= today:
         return None
-    return Due(reminder, due_on, state.retest_questionnaire)
+    return Due(kind, reminder, due_on, questionnaire)
 
 
 def _send(due, today):
@@ -106,12 +169,13 @@ def _send(due, today):
     with transaction.atomic():
         # Looked at again just before it goes (cross review, Codex 2): the list was made before
         # the first one went, and since then it may have been turned off, done again and so on.
-        reminder = _sendable().select_for_update(of=("self",)).filter(pk=due.reminder.pk).first()
-        now = None if reminder is None else _due_for(reminder, today)
+        sendable = _sendable(due.kind.reminders).select_for_update(of=("self",))
+        reminder = sendable.filter(pk=due.reminder.pk).first()
+        now = None if reminder is None else _due_for(due.kind, reminder, today)
         if now is None or now.due_on != due.due_on:
             return 0
         # Locked, so a run at the same moment waits, then finds it sent.
-        record, created = RetestReminderSent.objects.select_for_update().get_or_create(
+        record, created = due.kind.sent.objects.select_for_update().get_or_create(
             user=reminder.user, due_on=now.due_on
         )
         if not record.to_try_on(today):
@@ -120,7 +184,7 @@ def _send(due, today):
         record.sent_at = timezone.now()
         record.save()
     try:
-        _message(now.reminder, now.questionnaire).send()
+        _message(now).send()
     except AnymailAPIError as error:
         if _quota_used_up(error):
             _not_tried(record, created)
@@ -165,26 +229,24 @@ def _not_tried(record, created):
         record.save()
 
 
-def _message(reminder, questionnaire):
-    user = reminder.user
-    # The home page's 再做一次, through the consent page: it signs in first when needed (signed
-    # out, the address alone would open the guest version), then goes straight on.
-    retest_path = reverse("screening", args=[questionnaire.pk])
-    retest_url = f"{settings.SITE_URL}{reverse('consent')}?next={quote(retest_path)}"
-    cancel_url = settings.SITE_URL + reverse("reminder_cancel", args=[reminder.cancel_token])
+def _message(due):
+    kind, reminder, user = due.kind, due.reminder, due.reminder.user
+    # The home page's 再做一次 or 做效益問卷, through the consent page: it signs in first when
+    # needed (signed out, the address alone would open the guest version), then goes straight on.
+    path = reverse("screening", args=[due.questionnaire.pk])
+    open_url = f"{settings.SITE_URL}{reverse('consent')}?next={quote(path)}"
+    cancel_url = settings.SITE_URL + reverse(kind.cancel_view, args=[reminder.cancel_token])
     context = {
         "user": user,
-        "retest_url": retest_url,
+        "open_url": open_url,
         "cancel_url": cancel_url,
         "site_url": settings.SITE_URL,
         "domain": urlsplit(settings.SITE_URL).netloc,
     }
-    subject = "".join(
-        loader.render_to_string("screening/retest_reminder_subject.txt", context).splitlines()
-    )
+    subject = "".join(loader.render_to_string(f"{kind.template}_subject.txt", context).splitlines())
     message = EmailMultiAlternatives(
         subject,
-        loader.render_to_string("screening/retest_reminder_email.txt", context),
+        loader.render_to_string(f"{kind.template}_email.txt", context),
         settings.DEFAULT_FROM_EMAIL,
         [user.email],
         reply_to=[HELP_ADDRESS],
@@ -195,6 +257,6 @@ def _message(reminder, questionnaire):
         },
     )
     message.attach_alternative(
-        loader.render_to_string("screening/retest_reminder_email.html", context), "text/html"
+        loader.render_to_string(f"{kind.template}_email.html", context), "text/html"
     )
     return message

@@ -1,5 +1,5 @@
-"""#659 (spec #656 acceptance 1-6, 43-45, 40): the email 重測提醒 turned on and off in the
-account settings (the #657 mockup's C)."""
+"""#659 (spec #656 acceptance 1-6, 43-45, 40), #855: the two email reminders turned on and off
+in the account settings, a row and a switch each in one block (the owner's pick 甲, 2026-12-23)."""
 
 import json
 import re
@@ -28,23 +28,17 @@ TICKED_ON = re.compile(
     r"<span[^>]*>已開啟，到期會寄到 ([^<]+)</span></p>"
 )
 
-# Spec #741 (the owner's pick at acceptance, compare-reminder.html C): under the title one short
-# line says whether it is on; the bell gets a blue tick only while on, hidden from screen readers
-# because the line already says it.
+# A row: the reminder's name, one short line saying whether it is on, and its switch.
+RETEST, BENEFIT = "聽覺困擾重測", "助聽器效益重測"
 STATE_LINE = re.compile(
-    r'<h2 id="retest-reminder-title"[^>]*>email 重測提醒</h2>\s*'
-    r'<p class="reminder-state([^"]*)">([^<]+)</p>'
+    r'<h3 id="[\w-]+" class="reminder-name m-0">([^<]+)</h3>\s*'
+    r'<p class="reminder-state m-0([^"]*)">([^<]+)</p>'
 )
-TICKED_BELL = re.compile(
-    r'<span class="reminder-bell" aria-hidden="true"><svg [^>]*>.*?</svg>'
-    r'<span class="reminder-tick"><svg [^>]*><path d="M5 12\.5l4\.5 4\.5L19 7\.5"/></svg>'
-    r"</span></span>",
-    re.S,
+SWITCH = re.compile(
+    r'<button class="reminder-switch[^"]*" type="submit" role="switch" aria-checked="(\w+)" '
+    r'aria-labelledby="([\w-]+)">'
 )
-# The one full-width outline button, whichever way it turns.
-BUTTON = re.compile(
-    r'<button class="btn btn-outline-primary w-full" type="submit">([^<]+)</button>'
-)
+OFF, ON = ("", "沒有打開"), (" text-primary font-bold", "已打開")
 # What the section no longer says: the reasons are in the privacy notice.
 GONE = ("打開後，上次做完滿半年", "目前", "會寄到", "已開啟")
 
@@ -77,8 +71,17 @@ class ReminderSwitchTests(TestCase):
         start = content.index('<section id="retest-reminder"')
         return content[start : content.index("</section>", start)]
 
+    def _states(self, page):
+        """Each row's state line by the reminder's name."""
+        return {name: (tone, words) for name, tone, words in STATE_LINE.findall(page)}
+
+    def _switches(self, page):
+        """Each switch's aria-checked by the name screen readers read for it."""
+        names = dict(re.findall(r'<h3 id="([\w-]+)"[^>]*>([^<]+)</h3>', page))
+        return {names[id_]: checked for checked, id_ in SWITCH.findall(page)}
+
     def _section(self):
-        """The text of the account settings' email 重測提醒 section."""
+        """The text of the account settings' email 提醒 section."""
         return test_layout._text(self._page())
 
     def _hhie_s(self, on):
@@ -97,25 +100,23 @@ class ReminderSwitchTests(TestCase):
     # 1
     def test_off_by_default_says_so_under_the_title(self):
         page = self._page()
-        self.assertEqual(STATE_LINE.findall(page), [("", "沒有打開")])
-        self.assertNotIn("reminder-tick", page)
-        self.assertEqual(BUTTON.findall(page), ["打開提醒"])
+        self.assertEqual(self._states(page), {RETEST: OFF, BENEFIT: OFF})
+        self.assertEqual(self._switches(page), {RETEST: "false", BENEFIT: "false"})
         text = test_layout._text(page)
         for words in GONE:
             self.assertNotIn(words, text)
         self.assertFalse(RetestReminder.objects.filter(user=self.user, enabled=True).exists())
 
     # 2
-    def test_turning_it_on_keeps_taiwan_s_day_and_ticks_the_bell(self):
+    def test_turning_it_on_keeps_taiwan_s_day_and_leaves_the_other_off(self):
         response = self._turn("1")
         self.assertRedirects(response, reverse("account_settings"), fetch_redirect_response=False)
         reminder = self._reminder()
         self.assertTrue(reminder.enabled)
         self.assertEqual(reminder.enabled_on, date(2026, 11, 17))
         page = self._page()
-        self.assertEqual(STATE_LINE.findall(page), [(" reminder-state-on", "已打開")])
-        self.assertEqual(len(TICKED_BELL.findall(page)), 1)
-        self.assertEqual(BUTTON.findall(page), ["關掉提醒"])
+        self.assertEqual(self._states(page), {RETEST: ON, BENEFIT: OFF})
+        self.assertEqual(self._switches(page), {RETEST: "true", BENEFIT: "false"})
         text = test_layout._text(page)
         for words in GONE:
             self.assertNotIn(words, text)
@@ -130,8 +131,8 @@ class ReminderSwitchTests(TestCase):
         for words in ("下次篩檢", "2026/12/01", "早上 9 點寄信"):
             with self.subTest(words=words):
                 self.assertNotIn(words, text)
-        self.assertEqual(STATE_LINE.findall(page), [(" reminder-state-on", "已打開")])
-        self.assertEqual(BUTTON.findall(page), ["關掉提醒"])
+        self.assertEqual(self._states(page)[RETEST], ON)
+        self.assertEqual(self._switches(page)[RETEST], "true")
         # Not due yet: the home page has the date.
         home = test_layout._text(self.client.get(reverse("index")).content.decode())
         self.assertIn("2026/12/01", home)
@@ -145,9 +146,8 @@ class ReminderSwitchTests(TestCase):
         self.assertFalse(reminder.enabled)
         self.assertIsNone(reminder.enabled_on)
         page = self._page()
-        self.assertEqual(STATE_LINE.findall(page), [("", "沒有打開")])
-        self.assertNotIn("reminder-tick", page)
-        self.assertEqual(BUTTON.findall(page), ["打開提醒"])
+        self.assertEqual(self._states(page), {RETEST: OFF, BENEFIT: OFF})
+        self.assertEqual(self._switches(page), {RETEST: "false", BENEFIT: "false"})
 
     def test_on_again_has_a_new_cancel_code(self):
         self._turn("1")
@@ -185,8 +185,8 @@ class ReminderSwitchTests(TestCase):
                 screening = reverse("screening", args=[record.questionnaire.pk])
                 self.assertNotIn(f'href="{screening}"', page)
                 self.assertNotIn("<a ", page)
-                self.assertEqual(STATE_LINE.findall(page), [(" reminder-state-on", "已打開")])
-                self.assertEqual(BUTTON.findall(page), ["關掉提醒"])
+                self.assertEqual(self._states(page)[RETEST], ON)
+                self.assertEqual(self._switches(page)[RETEST], "true")
                 # Due indeed: the home page asks for it.
                 home = self.client.get(reverse("index")).content.decode()
                 self.assertIn(f'href="{screening}">再做一次', home)
@@ -201,27 +201,42 @@ class ReminderSwitchTests(TestCase):
         self.user.save()
         page = self._page()
         text = test_layout._text(page)
-        self.assertEqual(STATE_LINE.findall(page), [("", "沒有打開")])
-        self.assertNotIn("reminder-tick", page)
-        self.assertIn("您還沒有設定email", text)
-        self.assertNotIn("打開提醒", text)
+        self.assertEqual(self._states(page), {RETEST: OFF, BENEFIT: OFF})
+        self.assertEqual(self._switches(page), {})
+        self.assertEqual(text.count("您還沒有設定email"), 1)
         self.assertNotIn(f'action="{self.url}"', page)
         self._turn("1")
         self.assertFalse(RetestReminder.objects.filter(user=self.user, enabled=True).exists())
 
+    def test_unconfirmed_says_why_once_and_only_one_already_on_can_be_turned(self):
+        self._turn("1")
+        User.objects.filter(pk=self.user.pk).update(confirmed_email="")
+        page = self._page()
+        self.assertEqual(self._states(page), {RETEST: ON, BENEFIT: OFF})
+        self.assertEqual(self._switches(page), {RETEST: "true"})
+        self.assertEqual(page.count("您的 email 還沒確認，確認以後才能收提醒。"), 1)
+        self.assertIn(">重寄確認信</button>", page)
+        self._turn("0")
+        self.assertFalse(self._reminder().enabled)
+
     # 6
-    def test_the_page_s_own_form_turns_it_on_and_off_without_javascript(self):
-        for button in ("打開提醒", "關掉提醒"):
-            with self.subTest(button=button):
-                page = self._page()
-                form = next(f for f in re.findall(r"<form .*?</form>", page, re.S) if button in f)
-                self.assertIn('method="post"', form)
-                self.assertIn(f'action="{self.url}"', form)
-                self.assertIn('type="submit"', form)
-                fields = dict(re.findall(r'name="(\w+)" value="([^"]*)"', form))
-                fields.pop("csrfmiddlewaretoken")
-                self.client.post(self.url, fields)
-                self.assertEqual(self._reminder().enabled, button == "打開提醒")
+    def test_each_row_s_own_form_turns_only_that_one_on_and_off_without_javascript(self):
+        for name, url, other in (
+            (RETEST, self.url, BENEFIT),
+            (BENEFIT, reverse("benefit_reminder"), RETEST),
+        ):
+            for turned in ("true", "false"):
+                with self.subTest(name=name, turned=turned):
+                    forms = re.findall(r"<form .*?</form>", self._page(), re.S)
+                    form = next(f for f in forms if f'action="{url}"' in f)
+                    self.assertIn('method="post"', form)
+                    fields = dict(re.findall(r'name="(\w+)" value="([^"]*)"', form))
+                    fields.pop("csrfmiddlewaretoken")
+                    self.client.post(url, fields)
+                    page = self._page()
+                    self.assertEqual(self._switches(page), {name: turned, other: "false"})
+                    state = ON if turned == "true" else OFF
+                    self.assertEqual(self._states(page), {name: state, other: OFF})
 
     # #661 sends the result page's form here too: back to its next, a same-site one only.
     def test_back_to_a_same_site_next(self):
