@@ -15754,8 +15754,8 @@ class LearnStackT754Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServer
     def test_each_card_s_drawing_plays_once_when_it_comes_to_the_front(self):
         self.open("/learn", signed_in=False)
         with self.saving_artifacts():
-            # Not logged in, the simulator first: the canvas's sound wave, its 14 bars.
-            self.front(1, "聽損模擬")
+            # The list's order (the owner, 2026-12-23): the guide first, its route.
+            self.front(1, "了解助聽器選配與補助")
             drawings = self.main().locator(".card-stack-card [data-play-in-view]")
             expect(drawings.first).to_have_attribute("data-in-view", "")
             # The ones behind wait for their card.
@@ -15767,18 +15767,21 @@ class LearnStackT754Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServer
             played = [
                 a for a in animations if a["state"] != "paused" and a["name"] != "play-once-rise"
             ]
-            self.assertEqual(len(played), 14)
-            self.assertEqual({a["card"] for a in played}, {"第 1 張，共 5 張：聽損模擬"})
-            # Held on their first frame: the ring, the family's three, the bubble, the shield.
+            self.assertEqual({a["name"] for a in played}, {"play-once-draw"})
+            self.assertEqual(
+                {a["card"] for a in played}, {"第 1 張，共 5 張：了解助聽器選配與補助"}
+            )
+            # Held on their first frame: the family's three, the sound wave's 14 bars, the bubble,
+            # the shield.
             # (The list's cards below the screen wait to slide up too, spec #812 D1: not a card's.)
             held = [a for a in animations if a["state"] == "paused" and a["card"]]
-            self.assertEqual(len(held), 6)
-            self.assertNotIn("第 1 張，共 5 張：聽損模擬", {a["card"] for a in held})
+            self.assertEqual(len(held), 19)
+            self.assertNotIn("第 1 張，共 5 張：了解助聽器選配與補助", {a["card"] for a in held})
             # Then each card's own, once, when it comes forward: within 4 seconds (ADR 0006).
             plays = {}
             for place, title in (
-                (2, "了解助聽器選配與補助"),
-                (3, "家人專區"),
+                (2, "家人專區"),
+                (3, "聽損模擬"),
                 (4, "問答小助手"),
                 (5, "關於聽伴"),
             ):
@@ -15790,8 +15793,8 @@ class LearnStackT754Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServer
             self.assertEqual(
                 {title: sorted({a["name"] for a in played}) for title, played in plays.items()},
                 {
-                    "了解助聽器選配與補助": ["play-once-draw"],
                     "家人專區": ["play-once-fade"],
+                    "聽損模擬": ["play-once-fade"],
                     "問答小助手": ["play-once-stamp"],
                     "關於聽伴": ["play-once-slide-up"],
                 },
@@ -15812,9 +15815,9 @@ class LearnStackT754Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServer
         self.page.emulate_media(reduced_motion="reduce")
         self.page.reload()
         with self.saving_artifacts():
-            self.front(1, "聽損模擬")
+            self.front(1, "了解助聽器選配與補助")
             self.main().get_by_role("button", name="下一張").click()
-            self.front(2, "了解助聽器選配與補助")
+            self.front(2, "家人專區")
             self.assertEqual(self.page.evaluate(self.ANIMATIONS), [])
 
     def test_without_javascript_the_first_card_and_the_list(self):
@@ -15824,8 +15827,8 @@ class LearnStackT754Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServer
             cards = self.main().locator(".card-stack-card")
             expect(cards).to_have_count(5)
             expect(cards.first).to_be_visible()
-            expect(cards.first).to_contain_text("聽損模擬")
-            expect(cards.first.get_by_role("link", name="聽聽看")).to_be_visible()
+            expect(cards.first).to_contain_text("了解助聽器選配與補助")
+            expect(cards.first.get_by_role("link", name="開始了解")).to_be_visible()
             for n in range(1, 5):
                 expect(cards.nth(n)).to_be_hidden()
             expect(self.main().locator(".card-stack-controls")).to_be_hidden()

@@ -11,15 +11,15 @@
         {% include "screening/bird_dialogue.html" with title="了解聽伴" %}
         <section class="card-stack" aria-roledescription="輪播" aria-label="了解卡片">
             <div class="card-stack-cards">
-            {% for item in stack %}
-                <article class="hero-card card-stack-card learn-card" role="group" aria-roledescription="卡片" aria-label="第 {{ forloop.counter }} 張，共 {{ stack|length }} 張：{{ item.title }}"{% if not forloop.first %} inert{% endif %}>
+            {% for item in items %}
+                <article class="hero-card card-stack-card learn-card" role="group" aria-roledescription="卡片" aria-label="第 {{ forloop.counter }} 張，共 {{ items|length }} 張：{{ item.title }}"{% if not forloop.first %} inert{% endif %}>
                     {% include "screening/learn_drawing.html" with key=item.key %}
                     <h2 class="hero-card-title text-balance">{{ item.title }}</h2>
                     <a class="btn btn-hero btn-lg" href="{% url item.url_name %}">{{ item.button }}<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></a>
                 </article>
             {% endfor %}
             </div>
-            {% include "screening/card_stack_controls.html" with cards=stack %}
+            {% include "screening/card_stack_controls.html" with cards=items %}
         </section>
     </div>
 </section>
