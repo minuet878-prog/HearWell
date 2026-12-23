@@ -24,12 +24,10 @@ LEADS = {
     "email_confirmed": "謝謝您。",
     "password_reset_sent": "請到信箱看看。",
     "password_reset_confirm": "最後一步了。",
-    "password_reset_invalid": "這個連結可能過期了。",
     "sign_in_name": "快好了。",
     "google_same_email": "看起來您之前來過。",
     "reminder_cancel": "不想再收到提醒信嗎？",
     "reminder_cancelled": "好的。",
-    "reminder_invalid": "這個連結可能過期了。",
     # 錯誤頁
     "server_error": "抱歉，請稍後再試一次。",
 }
