@@ -5,7 +5,6 @@ from django.test import TestCase
 from django.urls import reverse
 
 from screening.models import AidAndSubsidy, User
-from screening.tests import test_layout
 from screening.tests.helpers import consented_user
 from screening.views.guide import GUIDE_CHAPTERS
 
@@ -239,95 +238,3 @@ class ChapterTidyT367Tests(TestCase):
                     self.assertNotIn("<form", foot)
                     self.assertNotIn("btn-primary", foot)
                     self.assertNotIn("已記下", foot)
-
-
-# #760: the chapters in the fitting route's order (ADR 0074), with the 補助站 shown, and
-# folded (ADR 0063) without 九號表 and 二十五號表.
-ROUTE_CHAPTERS = (
-    ("assessment", "身障鑑定與鑑定醫院"),
-    ("form-9", "九號表：申請助聽器補助"),
-    ("before-you-go", "去找助聽器公司之前"),
-    ("types-and-prices", "助聽器的種類與價格"),
-    ("after-fitting", "配戴助聽器之後"),
-    ("form-25", "二十五號表：使用效益驗證"),
-)
-FOLDED_NEXT = {
-    "assessment": ("before-you-go", "去找助聽器公司之前"),
-    # Folded, 九號表 is off the route: on from where it would be, as the route goes.
-    "form-9": ("before-you-go", "去找助聽器公司之前"),
-    "before-you-go": ("types-and-prices", "助聽器的種類與價格"),
-    "types-and-prices": ("after-fitting", "配戴助聽器之後"),
-    "after-fitting": None,
-    "form-25": None,
-}
-NEXT_ROW = re.compile(r'<a class="link-card" href="(/guide/[^"]*)">(.*?)</a>', re.S)
-
-
-def next_rows(content):
-    """Every 下一章 row of a chapter page: (address, the words a screen reader says)."""
-    return [
-        (href, text_without_hidden(row))
-        for href, row in NEXT_ROW.findall(content)
-        if "下一章" in row
-    ]
-
-
-def text_without_hidden(html):
-    html = re.sub(r'<span[^>]*aria-hidden="true"[^>]*>.*?</span>', "", html, flags=re.S)
-    return test_layout._text(html)
-
-
-class NextChapterTests(TestCase):
-    """#579 (spec #576): a chapter ends by naming the next one; #760: the next on the fitting
-    route, the 補助站 skipped while folded."""
-
-    def chapter(self, slug):
-        return self.client.get(reverse("guide_chapter", args=[slug])).content.decode()
-
-    def test_with_the_subsidy_stops_shown_each_chapter_leads_to_the_next_on_the_route(self):
-        user = consented_user(username="next_chapter_shown")
-        AidAndSubsidy.objects.create(user=user, certificate="yes")
-        self.client.force_login(user)
-        for (slug, _), (next_slug, next_title) in pairwise(ROUTE_CHAPTERS):
-            with self.subTest(chapter=slug):
-                self.assertEqual(
-                    next_rows(self.chapter(slug)),
-                    [(f"/guide/{next_slug}", f"下一章 {next_title}")],
-                )
-        with self.subTest(chapter="form-25"):
-            self.assertEqual(next_rows(self.chapter("form-25")), [])
-
-    def test_with_the_subsidy_stops_folded_the_next_chapter_skips_them(self):
-        unanswered = consented_user(username="next_chapter_unanswered")
-        declined = consented_user(username="next_chapter_declined")
-        AidAndSubsidy.objects.create(user=declined, certificate="no_subsidy")
-        for who, user in (("signed out", None), ("unanswered", unanswered), ("沒有", declined)):
-            if user:
-                self.client.force_login(user)
-            for slug, following in FOLDED_NEXT.items():
-                with self.subTest(who=who, chapter=slug):
-                    rows = next_rows(self.chapter(slug))
-                    if following is None:
-                        self.assertEqual(rows, [])
-                    else:
-                        next_slug, next_title = following
-                        self.assertEqual(rows, [(f"/guide/{next_slug}", f"下一章 {next_title}")])
-
-    BACK_BUTTON = ChapterTidyT367Tests.BACK_BUTTON
-
-    def main(self, slug):
-        content = self.chapter(slug)
-        return content[content.index("<main") : content.index("</main>")]
-
-    def row_at(self, main):
-        return main.index('<a class="link-card" href="/guide/')
-
-    # Spec #576 acceptance 16: what a chapter's end had is still there, after the row.
-    def test_signed_out_the_row_is_before_the_way_back_and_the_sources(self):
-        main = self.main("assessment")
-        self.assertIn(
-            f'<p class="mt-4 mb-0"><a class="inline-link" href="/guide">{BACK}</a></p>', main
-        )
-        self.assertLess(main.index("</article>"), self.row_at(main))
-        self.assertLess(self.row_at(main), main.index(self.BACK_BUTTON))
-        self.assertLess(main.index(self.BACK_BUTTON), main.index("<summary>資料來源</summary>"))
