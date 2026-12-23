@@ -76,6 +76,7 @@ PAGE_NAMES = {
     "account_settings": "帳號設定",
     "delete_account": "刪除帳號",
     "add_email": "補上 email",
+    "birth_year": "出生年",
     "confirm_identity": "確認本人",
     "reminder_cancel": "取消重測提醒",
     "reminder_cancelled": "取消重測提醒",

@@ -115,6 +115,7 @@ urlpatterns = [
     path("account", accounts.account_settings, name="account_settings"),
     path("account/delete", accounts.delete_account, name="delete_account"),
     path("account/email", accounts.add_email, name="add_email"),
+    path("account/birth-year", accounts.birth_year, name="birth_year"),
     path("reminder", reminders.retest_reminder, name="retest_reminder"),
     path("reminder/cancel/<str:token>", reminders.reminder_cancel, name="reminder_cancel"),
     path(

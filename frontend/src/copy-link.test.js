@@ -209,7 +209,7 @@ describe("send-to-him copy button", () => {
 });
 
 // #580 (spec #576 acceptance 21 to 24): 複製信箱 beside the contact address, in the footer of
-// every page and beside the account page's sentence; several on one page, each its own.
+// every page; several on one page, each its own.
 describe("contact address copy buttons", () => {
   const ADDRESS = "hearwellweb@gmail.com";
   const buttons = () => [...document.querySelectorAll("[data-copy]")];
