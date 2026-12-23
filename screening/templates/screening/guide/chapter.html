@@ -14,7 +14,7 @@
 {# The questions once asked here are 我的進度's (ADR 0093); the foot keeps the notes that go by it. #}
 <div class="band-chapter-foot">
 {% for wording, href in notes %}<p class="mt-6 mb-0">{% if href %}<a href="{{ href }}">{{ wording }}</a>{% else %}{{ wording }}{% endif %}</p>{% endfor %}
-{# #579 (spec #576, the owner's A in the #577 mockup): the next chapter on the reader's own 引導卡 (ADR 0095), a list row and never a second solid button; the last one has none. #}
+{# #579 (spec #576, the owner's A in the #577 mockup): the next chapter on the reader's own 引導卡, all six signed out (ADR 0095), a list row and never a second solid button; the last one has none. #}
 {% if next_chapter %}
 <div class="mt-6">
     <a class="link-card" href="{% url 'guide_chapter' next_chapter.slug %}">

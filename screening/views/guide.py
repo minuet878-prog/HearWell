@@ -109,7 +109,7 @@ class GuideChapter:
     description: str = field(kw_only=True)
 
 
-# The hearing-aid guide's chapters (spec #218); 下一章 goes by the reader's 引導卡 (ADR 0095).
+# The hearing-aid guide's chapters (spec #218); 下一章 leads through them (ADR 0095).
 GUIDE_CHAPTERS = (
     GuideChapter(
         "before-you-go",
@@ -427,11 +427,14 @@ def guide_chapter(request, chapter):
 
 def _next_chapter(chapter, state, user):
     """下一章 (ADR 0095): the next chapter on the user's own 引導卡, None after the last. From a
-    chapter not on them, on along the fitting route to the first one that is."""
-    # Only the order is read, never the benefit card's link: no questionnaires, so signed out
-    # nothing is queried.
-    cards = _guide_cards(state, user, ())
-    on_cards = [CARD_CHAPTERS[card.slug] for card in cards if card.slug in CARD_CHAPTERS]
+    chapter not on them, on along the fitting route to the first one that is. Signed out it goes
+    through all six in the route's order, to be read from the first to the last."""
+    if user.is_authenticated:
+        # Only the order is read, never the benefit card's link: no questionnaires.
+        cards = _guide_cards(state, user, ())
+        on_cards = [CARD_CHAPTERS[card.slug] for card in cards if card.slug in CARD_CHAPTERS]
+    else:
+        on_cards = [slug for slug in STOPS if slug in CARD_CHAPTERS.values()]
     if chapter.slug in on_cards:
         later = on_cards[on_cards.index(chapter.slug) + 1 :]
     else:

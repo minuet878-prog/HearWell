@@ -27,7 +27,7 @@ CERTIFICATE_FIRST = {
     "form-25": None,
 }
 CERTIFICATE_LAST = CERTIFICATE_FIRST | {"assessment": None, "after-fitting": "assessment"}
-# With the 補助站, 二十五號表 among them unless 不適用:
+# With the 補助站, 二十五號表 among them unless 不適用; signed out too, to read all six:
 WITH_SUBSIDY = CERTIFICATE_FIRST | {"assessment": "form-9", "after-fitting": "form-25"}
 WITHOUT_FORM_25 = WITH_SUBSIDY | {"after-fitting": None}
 # 已經在戴: only 配戴助聽器之後 on the cards, and 二十五號表 for someone who has it to do.
@@ -86,9 +86,12 @@ class NextChapterTests(TestCase):
 
     make_audiogram = test_guide_summary.GuideSummaryTests.make
 
-    def test_signed_out_or_nothing_answered_the_certificate_chapter_comes_first(self):
-        # Acceptance 1, 2.
-        self.assert_next(CERTIFICATE_FIRST)
+    def test_signed_out_every_chapter_leads_on_to_the_next_one(self):
+        # Acceptance 1, as the owner changed it on 2026-12-23: all six, one after another.
+        self.assert_next(WITH_SUBSIDY)
+
+    def test_nothing_answered_the_certificate_chapter_comes_first(self):
+        # Acceptance 2.
         self.sign_in("next_unanswered")
         self.assert_next(CERTIFICATE_FIRST)
 
