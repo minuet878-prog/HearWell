@@ -328,11 +328,9 @@
   /* Twice the width of the site's field edge (#272 gave every field its colour). */
   .auth-form .form-control, .auth-form .input-group-text { border-width: 2px; }
   .auth-form .input-group > :not(:first-child) { margin-left: -2px; }
-  /* #854: 民國 ［出生年］ 年 with the text at 200% on a phone: the paddings stop growing and the
-     field keeps room for two digits and the tick (min-width), so the year is never squeezed out
-     of sight; on the narrowest phones 年 goes to the next line. The usual size stays the same. */
-  .auth-form .form-control { min-width: 4.25rem; min-height: 3.25rem; font-size: 1.25rem; }
-  .auth-form .input-group > * { padding-inline: min(0.75rem, 4.25vw); }
+  /* #854: the usual 0.75rem (13.5px), not growing with larger text: the room goes to the year. */
+  .auth-form .input-group > * { padding-inline: min(0.75rem, 14px); }
+  .auth-form .form-control { min-height: 3.25rem; font-size: 1.25rem; }
   .auth-input { position: relative; }
   .auth-input > svg {
     position: absolute;

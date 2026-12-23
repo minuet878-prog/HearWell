@@ -17293,20 +17293,13 @@ class EditBirthYearTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerT
             expect(self.page).to_have_url(f"{self.live_server_url}/account")
             expect(self.main().get_by_text("未填", exact=True)).to_be_visible()
 
-    # The field the register pages share: its words and tick, grown with the text, once left the
-    # year too little room to be seen. 88 is as wide as a right year gets.
-    def test_the_year_is_seen_at_double_text_size_here_and_on_register(self):
+    # Acceptance 14: 88 is as wide as a right year gets.
+    def test_the_year_is_seen_at_double_text_size(self):
         with self.saving_artifacts():
-            for path, signed_in in (("/account/birth-year", True), ("/register", False)):
-                for width in (320, 390):
-                    with self.subTest(path=path, width=width):
-                        self.open(path, (width, 844), signed_in=signed_in)
-                        year = self.page.locator("#id_roc_birth_year")
-                        year.fill("88")
-                        expect(year).to_have_class(re.compile(r"\bis-right\b"))
-                        self.assert_fits_a_phone_at_double_text_size(path, width)
-                        scroll, client = year.evaluate("el => [el.scrollWidth, el.clientWidth]")
-                        self.assertLessEqual(scroll, client)
+            for width in (320, 390):
+                with self.subTest(width=width):
+                    self.open("/account/birth-year", (width, 844))
+                    BirthAgeTest.assert_year_seen_at_double_text_size(self, width)
 
     # Acceptance 13: with a year, the longest its row gets.
     def test_both_pages_fit_a_phone_at_double_text_size(self):
@@ -17323,6 +17316,9 @@ class EditBirthYearTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerT
                         if path == "/account":
                             button = self.main().get_by_role("link", name="修改出生年")
                             box = button.bounding_box()
+                            # On the right of the words.
+                            words = self.main().get_by_text("民國 44 年（1955）").bounding_box()
+                            self.assertGreaterEqual(box["x"], words["x"] + words["width"] - 0.5)
                             self.assertGreaterEqual(box["height"], 44)
                             self.assertLessEqual(box["x"] + box["width"], width)
 
@@ -17433,6 +17429,33 @@ class BirthAgeTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
                     self.year().fill(wrong)
                     expect(self.age()).to_be_hidden()
                     expect(self.year()).not_to_have_class(re.compile(r"\bis-right\b"))
+
+    def assert_year_seen_at_double_text_size(self, width):
+        """#854 acceptance 14: the year's own room, its right padding being the tick's, holds it
+        all, and 年 is beside or under the field, not over it."""
+        year = self.page.locator("#id_roc_birth_year")
+        year.fill("88")
+        expect(year).to_have_class(re.compile(r"\bis-right\b"))
+        self.assert_fits_a_phone_at_double_text_size("出生年", width)
+        scroll, client = year.evaluate("el => [el.scrollWidth, el.clientWidth]")
+        self.assertLessEqual(scroll, client)
+        # Measured in one go: the page may still be scrolling to the field.
+        beside, under = year.evaluate(
+            """el => {
+                const field = el.getBoundingClientRect();
+                const after = el.nextElementSibling.getBoundingClientRect();
+                return [after.left - field.right, after.top - field.bottom];
+            }"""
+        )
+        # The two borders, 2px each, lie on one another.
+        self.assertTrue(beside >= -2.5 or under >= -0.5, (beside, under))
+
+    def test_the_year_is_seen_at_double_text_size_on_the_three_pages(self):
+        for path in ("/register", "line", "google"):
+            for width in (320, 390):
+                with self.subTest(page=path, width=width):
+                    self.open(path, width)
+                    self.assert_year_seen_at_double_text_size(width)
 
     # Acceptance 21: at 390px and 200% text, no sideways scroll and the 民國 ... 年 row stays one
     # row, the age on the line under it.
