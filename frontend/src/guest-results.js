@@ -182,6 +182,8 @@ export async function showGuestResult({
     return navigate(homeUrl);
   }
   const error = root.querySelector("[data-guest-error]");
+  // A return to this page waits for the result before it settles on the place (return-place.js).
+  root.setAttribute("data-still-drawing", "");
   let response = null;
   try {
     response = await fetchScore(scoreUrl, {
@@ -217,6 +219,7 @@ export async function showGuestResult({
   } else {
     error.textContent = response?.status === 429 && body.detail ? body.detail : LOAD_FAILED;
   }
+  root.removeAttribute("data-still-drawing");
 }
 
 // The save page (guest_save.html, spec #492): every guest result sent to the records API as the

@@ -30,7 +30,7 @@
 </section>
 <section class="band-tile band-tile-white">
 <div class="band-tile-in">
-<div id="audiogram-chart" class="audiogram-chart"></div>
+<div id="audiogram-chart" data-drawn-later class="audiogram-chart"></div>
 {{ chart_points|json_script:"audiogram-points" }}
 {# #465 (D4 甲): the guide is the one solid button while this audiogram's 建議評估選配 is 建議 (ADR 0067); otherwise the speech banana is. #}
 {% if fitting_guide %}

@@ -11,7 +11,7 @@
 <p class="field-help">PDF 上印的是 iPhone 主人的名字，不一定是做測試的人。</p>
 <p>請跟 PDF 對一下，數字都一樣再按「存下來」。</p>
 <p class="font-bold">測試日期：{{ tested_on|date:"Y/m/d" }}</p>
-<div id="audiogram-chart" class="audiogram-chart"></div>
+<div id="audiogram-chart" data-drawn-later class="audiogram-chart"></div>
 {{ chart_points|json_script:"audiogram-points" }}
 {# One frequency a row, so it fits a phone at 200% text (the mockup drew it the other way). #}
 <table class="table">

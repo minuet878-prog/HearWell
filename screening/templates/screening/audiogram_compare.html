@@ -57,7 +57,7 @@
     {% endwith %}
     {% if result.largest %}<p>差最多的頻率：{{ result.largest.text }}</p>{% endif %}
 </section>
-<div id="audiogram-chart" class="audiogram-chart"></div>
+<div id="audiogram-chart" data-drawn-later class="audiogram-chart"></div>
 {# #202: the legend is text outside the drawing, so it grows with the text size. #}
 <p class="compare-legend">舊（{{ old.tested_on|date:"Y/m/d" }}）虛線、新（{{ new.tested_on|date:"Y/m/d" }}）實線</p>
 {{ chart_points|json_script:"audiogram-points" }}

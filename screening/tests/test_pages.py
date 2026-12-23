@@ -444,6 +444,8 @@ class RedesignLayoutTests(TestCase):
         # Every page: where the glow starts, kept from the page before (ADR 0087).
         glow = "<inline>"
         smooth = "<inline>"
+        # Every page: notes that the person has moved, for the return to the place left (#862).
+        moved = "<inline>"
         # And the copy buttons' script, for 複製信箱 in every page's footer (#580).
         copy_js = "screening/copy-link.js"
         every = [shell_js, copy_js]
@@ -463,6 +465,7 @@ class RedesignLayoutTests(TestCase):
                     play_in_view,
                     glow,
                     smooth,
+                    moved,
                     "<inline>",
                 ],
             )
@@ -488,17 +491,18 @@ class RedesignLayoutTests(TestCase):
                         play_in_view,
                         glow,
                         smooth,
+                        moved,
                     ],
                 )
         self.client.force_login(empty_user)
         with self.subTest(url="my_hearing without records"):
             self.assertEqual(
                 scripts(reverse("my_hearing")),
-                [*every, *signed_in, reveal_js, play_in_view, glow, smooth],
+                [*every, *signed_in, reveal_js, play_in_view, glow, smooth, moved],
             )
         self.client.force_login(self.user)
         # The continue notice (#337): its script and, inline, the questionnaires it matches.
-        notice = [test_continue_notice.SCRIPT, play_in_view, glow, smooth, "<inline>"]
+        notice = [test_continue_notice.SCRIPT, play_in_view, glow, smooth, moved, "<inline>"]
         # #459: the 照顧旅程's steps that open and its entrance on a tab's first visit.
         journey_js = "screening/frontend/care-journey.js"
         expected = {
@@ -519,6 +523,7 @@ class RedesignLayoutTests(TestCase):
                 play_in_view,
                 glow,
                 smooth,
+                moved,
                 "<inline>",
             ],
             reverse("result", args=[self.submission.id]): [
@@ -527,6 +532,7 @@ class RedesignLayoutTests(TestCase):
                 play_in_view,
                 glow,
                 smooth,
+                moved,
             ],
             reverse("my_hearing"): [
                 *every,
@@ -536,6 +542,7 @@ class RedesignLayoutTests(TestCase):
                 play_in_view,
                 glow,
                 smooth,
+                moved,
             ],
         }
         for url, bundles in expected.items():

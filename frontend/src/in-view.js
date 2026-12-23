@@ -68,6 +68,7 @@ function entranceParts(doc) {
   return [...doc.querySelectorAll(PARTS)].filter(
     (part) =>
       !part.matches(OWN_ENTRANCE) &&
+      !part.matches("[data-in-view]") && // seen before this return (endSeenEntrances)
       !part.parentElement.closest(`${PARTS}, ${OWN_ENTRANCE}`) &&
       !part.querySelector(OWN_ENTRANCE),
   );
@@ -93,6 +94,29 @@ function firstVisitInTab(win) {
 // one, #754), or in a shut fold past its summary (my guide's meters, #780), which a shut
 // <details> still lays out when asked, so its box alone would say in view.
 const putAway = (element) => element.closest("[inert]") || element.matches(SHUT_FOLD);
+
+// Spec #861 (ticket #862, ADR 0094): back on a page left at y, whatever was on screen there or
+// above it has been seen, so its entrance is over: at its end from the start, not played again.
+// What is below, or put away, still plays the first time it is in view.
+export function endSeenEntrances(y, win = window) {
+  const doc = win.document;
+  const foot = y - win.scrollY + win.innerHeight - tabBarInset(win);
+  const seen = (element) => !putAway(element) && element.getBoundingClientRect().top < foot;
+  for (const element of doc.querySelectorAll(`${MARKED}, ${PARTS}`)) {
+    if (!seen(element)) continue;
+    element.setAttribute("data-in-view", "");
+    if (element.hasAttribute("data-count-up")) element.setAttribute("data-count-done", "");
+    // Its line is drawn by React later, so there is nothing to end yet.
+    element.classList.remove("play-once-trace");
+  }
+  // Every other one under way in the page, a start button's ring for example. iPhones before
+  // iOS 14 have no getAnimations: there they play again.
+  const main = doc.querySelector("main");
+  for (const animation of doc.getAnimations?.() ?? []) {
+    const target = animation.effect?.target;
+    if (animation.timeline === doc.timeline && main.contains(target) && seen(target)) animation.finish();
+  }
+}
 
 export function setUpPlayInView(win = window) {
   const doc = win.document;
