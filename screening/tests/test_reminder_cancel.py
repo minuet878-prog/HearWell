@@ -95,7 +95,9 @@ class ReminderCancelTests(TestCase):
                     pages[name, method] = without_nonce(
                         test_layout._main(response.content.decode())
                     )
-        self.assertEqual(len(set(pages.values())), 1)
+        # A sent form's page also says it keeps no place to return to (#862).
+        for method in ("get", "post"):
+            self.assertEqual(pages["wrong", method], pages["deleted", method])
         self.assertTrue(self._reminder().enabled)
 
     # 36

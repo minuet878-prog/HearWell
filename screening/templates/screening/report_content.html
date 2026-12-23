@@ -30,7 +30,7 @@
 <div class="report-fold-body">
 <section id="report-audiogram" aria-labelledby="audiogram-title">
     <h2 id="audiogram-title" class="h4">聽力圖（{% if audiogram.is_self_test %}測試日期{% else %}檢查日期{% endif %} {{ audiogram.tested_on|date:"Y/m/d" }}）{% include "screening/audiogram_source_tag.html" %}</h2>
-    <div id="audiogram-chart" class="audiogram-chart"></div>
+    <div id="audiogram-chart" data-drawn-later class="audiogram-chart"></div>
     {{ chart_points|json_script:"audiogram-points" }}
     <p>這是依固定規則算出的參考結果，不能取代聽力師的判讀。</p>
 </section>

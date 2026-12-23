@@ -174,7 +174,8 @@ jobs:
       # The browser loads the built bundle, the same files production serves.
       - run: npm ci --prefix frontend
       - run: npm run build --prefix frontend
-      - run: python -m playwright install --with-deps chromium
+      # WebKit, Safari's engine, for ReturnToPlaceSafariTest only (#862); the rest run on Chromium.
+      - run: python -m playwright install --with-deps chromium webkit
       # The runner's 4 cores share out the test classes, each process with its own live server
       # and test database. tblib carries a failure's traceback back to the main process.
       # --durations 0 lists every test's seconds on CI's own machines, for e2e/durations.json.

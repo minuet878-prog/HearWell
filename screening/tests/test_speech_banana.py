@@ -379,7 +379,7 @@ class SpeechBananaPageTests(TestCase):
     def _below_the_chart(self, audiogram):
         """What the server writes after React's mount point, so it shows without JavaScript."""
         main = self._main(self.client.get(self._url(audiogram)))
-        return main[main.index('<div id="speech-banana"></div>') :]
+        return main[main.index('<div id="speech-banana" data-drawn-later></div>') :]
 
     def test_the_reminders_and_source_are_in_the_page_below_the_chart(self):
         below = self._below_the_chart(self._make(("right", "air", 1000, 40, False)))

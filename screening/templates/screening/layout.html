@@ -1,7 +1,8 @@
 {% load static custom_filters %}
 
 <!DOCTYPE html>
-<html lang="zh-Hant">
+{# Spec #861 (#862): read by return-place.js, which keeps where each page was left. #}
+<html lang="zh-Hant"{% if user %} data-signed-in="{{ user.is_authenticated|yesno:"yes,no" }}"{% endif %}{% block no_return_place %}{% if request.method == "POST" %} data-no-return-place{% endif %}{% endblock %}>
 
 <head>
     {# 公開頁面 (spec #583): title and description from screening/public_pages.py; every other page keeps its own title. #}
@@ -56,6 +57,12 @@
     <script nonce="{{ request.csp_nonce }}">
         addEventListener("load", () => {
             document.fonts.ready.then(() => document.documentElement.classList.add("smooth-scroll"));
+        });
+    </script>
+    {# #862: once the person has scrolled or pressed a key, a return no longer moves it to the place left (return-place.js); noted from here, as they may do so before that file has loaded. #}
+    <script nonce="{{ request.csp_nonce }}">
+        ["touchmove", "wheel", "keydown"].forEach((type) => {
+            addEventListener(type, () => { window.personMoved = true; }, { once: true, capture: true, passive: true });
         });
     </script>
     {% if user.is_authenticated %}
