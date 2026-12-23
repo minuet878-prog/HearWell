@@ -666,7 +666,7 @@ class ReviewedPagesTests(SimpleTestCase):
                 # row's tags are in the digest.
                 "{# Spec #656 (#664, ADR 0065)",
                 '<summary><h2 id="retest-reminder-title"',
-                "<p>您在「帳號設定」或結果頁打開",
+                "<p>您在「帳號設定」、首頁或結果頁打開",
                 "<li>預設不寄",
                 "<li>信裡有您的使用者名稱",
                 "<li>可以隨時取消",
@@ -675,7 +675,8 @@ class ReviewedPagesTests(SimpleTestCase):
                 "<li>您打開 email 聽覺困擾重測提醒時",
                 "<li>您有沒有打開 email 聽覺困擾重測提醒",
                 # #855's email 助聽器效益重測提醒, and the 重測提醒's new name in the lines above
-                # (the version stays 9, ADR 0065); the owner settled the names on 2026-12-23.
+                # (the version stays 9, ADR 0065); the owner settled the names, and 首頁
+                # in the 重測提醒's own line, on 2026-12-23.
                 "<li>您打開 email 助聽器效益重測提醒時",
                 "<p>您在「帳號設定」或首頁打開 email 助聽器效益重測提醒後",
                 "<p>兩種提醒分開打開",
