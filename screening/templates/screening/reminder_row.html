@@ -1,0 +1,14 @@
+{# #855: one email reminder in the account settings: its name, whether it is on, and its switch, a form of its own. #}
+<div class="reminder-row">
+    <div>
+        <h3 id="{{ id }}" class="reminder-name">{{ name }}</h3>
+        {% if on %}<p class="reminder-state reminder-state-on">已打開</p>{% else %}<p class="reminder-state">沒有打開</p>{% endif %}
+    </div>
+    {% if on or user.email_confirmed %}
+    <form method="post" action="{{ action }}">
+        {% csrf_token %}
+        <input type="hidden" name="enabled" value="{% if on %}0{% else %}1{% endif %}">
+        <button class="reminder-switch" type="submit" role="switch" aria-checked="{% if on %}true{% else %}false{% endif %}" aria-labelledby="{{ id }}"><span class="audiogram-mask-track"><span class="audiogram-mask-knob"></span></span></button>
+    </form>
+    {% endif %}
+</div>

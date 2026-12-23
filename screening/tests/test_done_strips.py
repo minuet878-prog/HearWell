@@ -30,7 +30,7 @@ class DoneStripTests(TestCase):
 
     def test_reminder_cancelled(self):
         page = self.client.get(reverse("reminder_cancelled")).content.decode()
-        self.under_the_bubble(page, "已取消 email 重測提醒。")
+        self.under_the_bubble(page, "已取消 email 聽覺困擾重測提醒。")
 
     def test_guest_result_saved(self):
         # Shown by guest-save.js once saved: the box is on the page, hidden until then.

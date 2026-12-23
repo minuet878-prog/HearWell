@@ -70,7 +70,6 @@ def download_my_data(request):
     chapter_titles[GUIDE_PAGE] = "助聽器選配與補助"  # 看過指引頁, by my guide's heading
     chapter_titles[HOSPITAL_SEARCH] = FIND_A_HOSPITAL  # step 2's 查詢醫療院所 opened
     chapter_titles[SUBSIDY_ESTIMATE] = "試算補助"  # worked out to its result, by its card
-    reminder = models.RetestReminder.objects.filter(user=user).first()
     data = {
         "account": {
             "username": user.username,
@@ -162,14 +161,8 @@ def download_my_data(request):
                 for view in user.guide_views.order_by("first_viewed_at")
             ],
         },
-        # Spec #656 acceptance 44: on or off and since when; not the cancel code, which would let
-        # anyone holding the file turn it off.
-        "retest_reminder": {
-            "enabled": bool(reminder and reminder.enabled),
-            "enabled_on": reminder.enabled_on.isoformat()
-            if reminder and reminder.enabled_on
-            else None,
-        },
+        "retest_reminder": _reminder_data(models.RetestReminder, user),
+        "benefit_reminder": _reminder_data(models.BenefitReminder, user),
     }
     filename = f"聽伴-我的資料-{timezone.localdate().isoformat()}.json"
     return HttpResponse(
@@ -177,3 +170,13 @@ def download_my_data(request):
         content_type="application/json",
         headers={"Content-Disposition": content_disposition_header(True, filename)},
     )
+
+
+def _reminder_data(model, user):
+    # Spec #656 acceptance 44: on or off and since when; not the cancel code, which would let
+    # anyone holding the file turn it off.
+    reminder = model.objects.filter(user=user, enabled=True).first()
+    return {
+        "enabled": reminder is not None,
+        "enabled_on": reminder.enabled_on.isoformat() if reminder else None,
+    }

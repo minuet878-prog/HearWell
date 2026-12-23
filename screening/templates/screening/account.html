@@ -58,34 +58,21 @@
     <p class="mt-2 mb-0">{% include "screening/copy_address_button.html" %}</p>{% endif %}
 </section>
 
-{# #659 (spec #656 acceptance 1-6): one button saying what it does, an ordinary form, no JavaScript. Without an email it cannot be turned on. #}
-{# Spec #741 (the owner's pick at acceptance, compare-reminder.html C): in one grey block, the bell beside the title and one short line saying whether it is on; the tick on the bell only repeats that line, so screen readers skip it. What the email is for is in the privacy notice. #}
+{# #659, #855 (the owner's pick 甲, 2026-12-23): both email reminders in one grey block, a row and a switch each. Every switch is an ordinary form, no JavaScript. One can always be turned off; without a confirmed email none can be turned on, and the reason is said once under the rows. What the emails are for is in the privacy notice. #}
 <section id="retest-reminder" class="mt-6" aria-labelledby="retest-reminder-title">
     <div class="reminder-box">
     <div class="reminder-head">
-        <span class="reminder-bell" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>{% if reminder.enabled %}<span class="reminder-tick"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>{% endif %}</span>
-        <div>
-            <h2 id="retest-reminder-title" class="reminder-title">email 重測提醒</h2>
-            {% if reminder.enabled %}<p class="reminder-state reminder-state-on">已打開</p>{% else %}<p class="reminder-state">沒有打開</p>{% endif %}
-        </div>
+        <span class="reminder-bell" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg></span>
+        <h2 id="retest-reminder-title" class="reminder-title">email 提醒</h2>
     </div>
-    {% if reminder.enabled %}
-    <form method="post" action="{% url 'retest_reminder' %}">
-        {% csrf_token %}
-        <input type="hidden" name="enabled" value="0">
-        <button class="btn btn-outline-primary w-full" type="submit">關掉提醒</button>
-    </form>
-    {% elif user.email_confirmed %}
-    <form method="post" action="{% url 'retest_reminder' %}">
-        {% csrf_token %}
-        <input type="hidden" name="enabled" value="1">
-        <button class="btn btn-outline-primary w-full" type="submit">打開提醒</button>
-    </form>
-    {% elif user.email %}
-    <p class="mt-0">您的 email 還沒確認，確認以後才能收提醒。</p>
+    {% url "retest_reminder" as retest_url %}{% url "benefit_reminder" as benefit_url %}
+    {% include "screening/reminder_row.html" with id="retest-switch" name="聽覺困擾重測" on=retest_on action=retest_url %}
+    {% include "screening/reminder_row.html" with id="benefit-switch" name="助聽器效益重測" on=benefit_on action=benefit_url %}
+    {% if not user.email %}
+    <p class="alert alert-warning mt-2 mb-0">您還沒有設定email</p>
+    {% elif not user.email_confirmed %}
+    <p class="mt-2">您的 email 還沒確認，確認以後才能收提醒。</p>
     {% include "screening/email_confirm_resend.html" %}
-    {% else %}
-    <p class="alert alert-warning mt-0 mb-0">您還沒有設定email</p>
     {% endif %}
     </div>
 </section>

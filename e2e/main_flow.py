@@ -2716,7 +2716,7 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
                     self.page.goto(f"{self.live_server_url}{path}")
                     self.assert_fits_a_phone_at_double_text_size(path)
 
-    # #659 (spec #656 acceptance 40): the account settings' email 重測提醒 in each of its states,
+    # #659 (spec #656 acceptance 40): the account settings' email 提醒 in each of its states,
     # a long address included, 320px wide at 200% text.
     def test_account_retest_reminder_fits_a_phone_at_double_text_size(self):
         self.open(320, 640)
@@ -2725,10 +2725,10 @@ class SharedLayoutTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase
             for state, words in (
                 ("no email", "您還沒有設定email"),
                 ("unconfirmed", "重寄確認信"),
-                ("off", "打開提醒"),
-                ("on", "關掉提醒"),
+                ("off", "沒有打開"),
+                ("on", "已打開"),
                 # Spec #741 (the owner at acceptance, 2026-11-21): due, the block asks nothing more.
-                ("on and due", "關掉提醒"),
+                ("on and due", "已打開"),
             ):
                 with self.subTest(state=state):
                     if state == "unconfirmed":
@@ -11255,6 +11255,57 @@ class AnswerHeadFirstScreenTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiv
             self.assertGreater(title.bounding_box()["height"], 10)
 
 
+class BenefitReminderTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTestCase):
+    """#855: the 照顧旅程's step 6 turns the email 助聽器效益重測提醒 on and comes back to itself,
+    unfolded, so 已開啟 is seen; the account settings' switch turns it off."""
+
+    fixtures = ("questions_fixture.json",)
+
+    def setUp(self):
+        call_command("seed_questionnaires", verbosity=0)
+        self.sign_in(consented_user(username="benefit_e2e", birth_year=1950))
+        User.objects.filter(pk=self.user.pk).update(
+            email="wang.daughter.reminder.address@example.com",
+            confirmed_email="wang.daughter.reminder.address@example.com",
+        )
+        submission_with_answers(
+            self.user, "hhie-s", [0] * QUESTION_COUNT, wearing_hearing_aid=False
+        )
+        AidAndSubsidy.objects.create(
+            user=self.user, fitted_on=timezone.localdate() - timedelta(days=10)
+        )
+
+    def test_step_six_turns_it_on_and_the_account_settings_turn_it_off(self):
+        with self.saving_artifacts():
+            self.open("/", (390, 844))
+            self.main().locator(".journey-pills .guide-split-btn").nth(5).click()
+            step = self.main().locator(".journey-step").nth(5)
+            step.get_by_role("button", name="到期時寄 email 提醒我").click()
+            expect(self.page).to_have_url(f"{self.live_server_url}/#benefit-reminder")
+            expect(step.get_by_text("已開啟，到期會寄到")).to_be_in_viewport()
+
+            self.page.goto(f"{self.live_server_url}/account")
+            benefit = self.main().get_by_role("switch", name="助聽器效益重測")
+            retest = self.main().get_by_role("switch", name="聽覺困擾重測")
+            expect(benefit).to_be_checked()
+            expect(retest).not_to_be_checked()
+            self.assertGreaterEqual(benefit.bounding_box()["height"], 44)
+            benefit.press("Space")
+            expect(benefit).not_to_be_checked()
+            expect(retest).not_to_be_checked()
+
+    def test_step_six_fits_a_phone_at_double_text_size(self):
+        with self.saving_artifacts():
+            for state in ("off", "on"):
+                with self.subTest(state):
+                    if state == "on":
+                        self.main().get_by_role("button", name="到期時寄 email 提醒我").click()
+                        expect(self.page).to_have_url(f"{self.live_server_url}/#benefit-reminder")
+                    else:
+                        self.open("/#benefit-reminder", (320, 640))
+                    self.assert_fits_a_phone_at_double_text_size(f"step 6 {state}")
+
+
 class NextScreeningTileTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTestCase):
     """Readability batch 1 (docs/planning/redesign/mockup-readability-batch1.html, the owner's B):
     the home page's 離下次篩檢 tile, the days left big on one line, the day small under them;
@@ -19714,7 +19765,7 @@ class DoneTickTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
     def test_the_done_pages_strip_draws_its_tick(self):
         self.open("/")
         with self.saving_artifacts():
-            for path, words in (("/reminder/cancelled", "已取消 email 重測提醒。"),):
+            for path, words in (("/reminder/cancelled", "已取消 email 聽覺困擾重測提醒。"),):
                 with self.subTest(path):
                     self.page.evaluate("sessionStorage.removeItem('doneTicks')")
                     self.page.goto(f"{self.live_server_url}{path}")

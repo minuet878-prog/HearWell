@@ -255,14 +255,14 @@ class AccountSettingsTests(TestCase):
         self.assertContains(response, "請打開確認信，按「確認信箱」。")
         self.assertContains(response, "您的 email 還沒確認，確認以後才能收提醒。")
         self.assertEqual(response.content.decode().count(">重寄確認信</button>"), 2)
-        self.assertNotContains(response, "打開提醒")
+        self.assertNotContains(response, 'role="switch"')
 
     def test_a_confirmed_email_has_no_tag_or_button(self):
         User.objects.filter(pk=self.user.pk).update(confirmed_email="wang@example.com")
         response = self.client.get(reverse("account_settings"))
         self.assertNotContains(response, "還沒確認")
         self.assertNotContains(response, "重寄確認信")
-        self.assertContains(response, "打開提醒")
+        self.assertContains(response, 'role="switch"', count=2)
 
     def test_three_resends_an_hour(self):
         for _ in range(3):
@@ -335,9 +335,9 @@ class GateTests(TestCase):
         user = unconfirmed_user(username="wang_ming", email="wang@example.com")
         reminder = RetestReminder.objects.create(user=user)
         reminder.turn_on(timezone.localdate() - timedelta(days=400))
-        self.assertNotIn(reminder, send_retest_reminders._sendable())
+        self.assertNotIn(reminder, send_retest_reminders._sendable(RetestReminder))
         User.objects.filter(pk=user.pk).update(confirmed_email="wang@example.com")
-        self.assertIn(reminder, send_retest_reminders._sendable())
+        self.assertIn(reminder, send_retest_reminders._sendable(RetestReminder))
 
 
 class UnconfirmedReminderRunTests(test_retest_reminder_mail.ReminderMailTestCase):

@@ -382,7 +382,7 @@
     background-color: var(--color-masking);
   }
 
-  .audiogram-mask-switch[aria-checked="true"] .audiogram-mask-knob {
+  [aria-checked="true"] .audiogram-mask-knob {
     transform: translateX(1.25rem);
   }
 

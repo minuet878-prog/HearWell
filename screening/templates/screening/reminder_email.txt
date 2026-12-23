@@ -1,0 +1,15 @@
+{% autoescape off %}{# #663 (spec #656 acceptance 27, the #657 mockup's 提醒信 A), #855: the layout of both reminder emails, the 重設密碼信's, the cancel link at the foot; no score or level. #}聽伴
+
+{{ user.username }} 您好：
+
+{% block words %}{% endblock %}
+
+{% block button %}{% endblock %}：
+{{ open_url }}
+
+您在聽伴打開了 email {% block name %}{% endblock %}，所以收到這封信。不想再收到：取消提醒
+{{ cancel_url }}
+
+聽伴 聽力自我照護
+{{ site_url }}
+{% endautoescape %}

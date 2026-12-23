@@ -81,6 +81,8 @@ OPEN_PAGES = {
     "clinic_cards",
     "reminder_cancel",
     "reminder_cancelled",
+    "benefit_reminder_cancel",
+    "benefit_reminder_cancelled",
     "email_confirm",
     "email_confirm_resend",
 }

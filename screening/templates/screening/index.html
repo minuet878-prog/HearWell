@@ -117,7 +117,9 @@
                                 {% include "screening/check_list.html" with items=step.checklist %}
                                 <p class="mb-0"><a class="tap-link" href="{% url 'guide_progress' %}?next=/">更新我的進度</a></p>
                                 {% else %}<p>{{ step.about }}</p>{% endif %}
-                                {% if forloop.last and journey.next_screening and not journey.next_screening.due %}{% include "screening/reminder_switch.html" %}{% endif %}
+                                {# Back to step 6 itself, which the browser opens for the # inside it; so 已開啟 is seen at once. #}
+                                {% if step.benefit_reminder %}{% url "benefit_reminder" as benefit_url %}<div id="benefit-reminder">{% include "screening/reminder_switch.html" with on=benefit_on action=benefit_url back="/#benefit-reminder" %}</div>{% endif %}
+                                {% if forloop.last and journey.next_screening and not journey.next_screening.due %}{% url "retest_reminder" as retest_url %}{% include "screening/reminder_switch.html" with on=retest_on action=retest_url back=request.path %}{% endif %}
                                 {% endif %}
                                 {% if step.entries %}
                                 {% if step.entries_title %}<p class="journey-entries-title">{{ step.entries_title }}</p>{% endif %}

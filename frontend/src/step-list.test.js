@@ -136,7 +136,7 @@ describe("syncSplitStepper", () => {
         <li class="journey-step is-done">
           <details class="journey-about">
             <summary><span class="journey-step-body"><span>填生活影響問卷</span></span></summary>
-            <div class="journey-about-body"><p>第一步內容</p></div>
+            <div class="journey-about-body"><p id="first">第一步內容</p></div>
           </details>
         </li>
         <li class="journey-step is-current">
@@ -156,6 +156,19 @@ describe("syncSplitStepper", () => {
       items: () => [...document.querySelectorAll(".journey-about")],
     };
   }
+
+  it("opens the step the address's # is in, and shows it", () => {
+    const scrolled = [];
+    Element.prototype.scrollIntoView = function () {
+      scrolled.push(this.id);
+    };
+    window.history.replaceState(null, "", "#first");
+    const { items } = setup(false);
+    window.history.replaceState(null, "", "/");
+    delete Element.prototype.scrollIntoView;
+    expect(items().map((d) => d.open)).toEqual([true, false]);
+    expect(scrolled).toEqual(["first"]);
+  });
 
   it("opens the current step and stamps headings on desktop", () => {
     const { items } = setup(true);

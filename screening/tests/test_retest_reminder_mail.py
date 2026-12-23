@@ -52,7 +52,7 @@ BODY = (
     "距離您上次在聽伴做聽力篩檢已經半年了。建議再做一次，看看這半年聽力對生活的影響有沒有變化，"
     "一共 10 題。"
 )
-FOOT = "您在聽伴打開了 email 重測提醒，所以收到這封信。不想再收到："
+FOOT = "您在聽伴打開了 email 聽覺困擾重測提醒，所以收到這封信。不想再收到："
 # Not the settings' own: shows the mail takes DEFAULT_FROM_EMAIL (its 聽伴 <...> form: test_deploy).
 FROM = "聽伴 <reminders@tingpal.test>"
 

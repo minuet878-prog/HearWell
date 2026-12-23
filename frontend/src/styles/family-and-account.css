@@ -392,7 +392,7 @@
     font-weight: 700;
   }
 
-  /* #659 (the #657 mockup's C): the email 重測提醒 once on, a green line with its tick (the
+  /* #659 (the #657 mockup's C): an email reminder once on, a green line with its tick (the
      success green, ADR 0007). */
   .reminder-on {
     display: flex;
@@ -541,7 +541,6 @@
   }
 
   .reminder-bell {
-    position: relative;
     display: flex;
     flex: none;
     align-items: center;
@@ -552,26 +551,38 @@
     background-color: #fff;
   }
 
-  /* While on, a small blue round tick at the bell's bottom right. */
-  .reminder-tick {
-    position: absolute;
-    right: -0.2222rem;
-    bottom: -0.2222rem;
+  /* #855: a reminder's name and state, then its switch: the masking switch's track and knob
+     (#333), but blue while on. */
+  .reminder-row {
     display: flex;
     align-items: center;
-    justify-content: center;
-    width: 1.3333rem;
-    height: 1.3333rem;
-    border: 2px solid #fff;
-    border-radius: 50%;
-    background-color: var(--color-primary);
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0;
   }
 
-  .reminder-bell .reminder-tick svg {
-    width: 0.7778rem;
-    height: 0.7778rem;
-    stroke: #fff;
-    stroke-width: 3.5;
+  .reminder-row + .reminder-row {
+    border-top: 1px solid var(--color-line);
+  }
+
+  .reminder-name {
+    margin: 0;
+    font-size: 1.1111rem;
+  }
+
+  .reminder-switch {
+    display: flex;
+    flex: none;
+    align-items: center;
+    min-height: var(--spacing-touch);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+  }
+
+  .reminder-switch[aria-checked="true"] .audiogram-mask-track {
+    background-color: var(--color-primary);
   }
 
   /* Questionnaire list (spec phase9_ui_refresh_4b_questionnaire_cards.md 4.1); the continue

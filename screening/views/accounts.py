@@ -201,8 +201,6 @@ def account_settings(request):
     # #195: the share status reads only request.user's own live link.
     share = user.report_shares.active().first()
     roc_birth_year = None if user.birth_year is None else user.birth_year - ROC_OFFSET
-    # #659: the email 重測提醒, on or off; spec #741: the home page says when it falls due.
-    reminder = models.RetestReminder.objects.filter(user=user).first()
     return render(
         request,
         "screening/account.html",
@@ -211,7 +209,9 @@ def account_settings(request):
             "share": share,
             "roc_birth_year": roc_birth_year,
             "sign_in_methods": sign_in_methods.group(request),
-            "reminder": reminder,
+            # #659, #855: which email reminders are on; the home page says when each falls due.
+            "retest_on": models.RetestReminder.objects.filter(user=user, enabled=True).exists(),
+            "benefit_on": models.BenefitReminder.objects.filter(user=user, enabled=True).exists(),
         },
     )
 
