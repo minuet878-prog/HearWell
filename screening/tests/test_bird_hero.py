@@ -99,6 +99,7 @@ ONE_LINE = {
     "account_settings",
     "add_to_home",
     "audiogram_compare",
+    "birth_year",
     "confirm_identity",
     "delete_account",
     "family_deadlines",
@@ -189,6 +190,7 @@ class EveryPageTests(TestCase):
             reverse("feedback"),
             reverse("add_to_home"),
             reverse("account_settings"),
+            reverse("birth_year"),
             reverse("delete_account"),
             # 補上 email asks 確認本人 first.
             reverse("confirm_identity") + "?action=add_email",

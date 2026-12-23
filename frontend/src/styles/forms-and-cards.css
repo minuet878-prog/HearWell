@@ -328,6 +328,8 @@
   /* Twice the width of the site's field edge (#272 gave every field its colour). */
   .auth-form .form-control, .auth-form .input-group-text { border-width: 2px; }
   .auth-form .input-group > :not(:first-child) { margin-left: -2px; }
+  /* #854: the usual 0.75rem (13.5px), not growing with larger text: the room goes to the year. */
+  .auth-form .input-group > * { padding-inline: min(0.75rem, 14px); }
   .auth-form .form-control { min-height: 3.25rem; font-size: 1.25rem; }
   .auth-input { position: relative; }
   .auth-input > svg {

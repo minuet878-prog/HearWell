@@ -431,6 +431,27 @@ class AddEmailForm(NoLabelSuffix, forms.Form):
         User.objects.filter(pk=user.pk, email="").update(email=email)
 
 
+class BirthYearForm(NoLabelSuffix, forms.Form):
+    """#854: an account's birth year, filled in, changed or cleared from account settings, with
+    the register form's field and checks."""
+
+    roc_birth_year = RegisterForm.base_fields["roc_birth_year"]
+
+    clean_roc_birth_year = RegisterForm.clean_roc_birth_year
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        field = self.fields["roc_birth_year"]
+        field.label = "民國出生年（選填）"
+        field.widget.attrs["class"] = "form-control"
+        give_birth_year_checks(field)
+
+    def save(self, user):
+        roc = self.cleaned_data["roc_birth_year"]
+        user.birth_year = None if roc is None else roc + ROC_OFFSET
+        user.save(update_fields=["birth_year"])
+
+
 class AnswerForm(NoLabelSuffix, forms.Form):
     score = forms.TypedChoiceField(
         coerce=int,

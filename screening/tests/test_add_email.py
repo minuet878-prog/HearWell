@@ -174,9 +174,7 @@ class ConfirmedTests(TestCase):
 
 
 class AlreadyHasEmailTests(TestCase):
-    """Acceptance 11: with an email, the address changes nothing; writing to us, as before."""
-
-    NOTE = "要修改請寫信到 hearwellweb@gmail.com"
+    """Acceptance 11: with an email, the address changes nothing."""
 
     def setUp(self):
         self.user = consented_user(username="wang_ma", password=PASSWORD, email="ma@example.com")
@@ -191,18 +189,6 @@ class AlreadyHasEmailTests(TestCase):
         self.assertRedirects(response, reverse("account_settings"))
         self.assertEqual(User.objects.get(pk=self.user.pk).email, "ma@example.com")
 
-    def test_account_settings_has_no_way_to_add_one_and_still_says_to_write(self):
-        self.user.birth_year = None
-        self.user.save()
+    def test_account_settings_has_no_way_to_add_one(self):
         page = self.client.get(reverse("account_settings"))
         self.assertNotContains(page, f'href="{ADD_EMAIL}"')
-        self.assertIn(self.NOTE, test_layout._text(page.content.decode()))
-
-    def test_with_both_filled_in_it_does_not_say_to_write(self):
-        # 照舊 is #361 as it was (the owner's call on the cross review, Codex 6): said only
-        # while a detail is blank, not to change one filled in.
-        self.user.birth_year = 1950
-        self.user.save()
-        page = self.client.get(reverse("account_settings"))
-        self.assertNotContains(page, f'href="{ADD_EMAIL}"')
-        self.assertNotIn("要修改請寫信", test_layout._text(page.content.decode()))

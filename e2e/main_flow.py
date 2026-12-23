@@ -9200,22 +9200,14 @@ class WhiteCardRuleTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
             self.assertEqual(self.style(rows.nth(0), "borderBottomWidth"), "1px")
             self.assertEqual(self.style(rows.nth(0), "borderBottomColor"), self.LINE)
             self.assertEqual(self.style(rows.last, "borderBottomWidth"), "0px")
-            # #361: with blank rows, 要修改請寫信到 is said once under them, the address a plain
-            # link.
-            account = self.main().get_by_role("region", name="我的帳號")
-            address = account.get_by_role("link", name="hearwellweb@gmail.com")
-            self.assertEqual(address.count(), 1)
-            self.assert_flat(address)
             # #660: this account has no email, so the email row offers 設定, an outline button
             # rather than a list row.
             add_email = self.main().locator('a[href="/account/email"]')
             self.assertEqual(add_email.count(), 1)
-            links = (
-                self.main()
-                .get_by_role("link")
-                .filter(has_not_text="hearwellweb@gmail.com")
-                .filter(has_not_text="設定")
-            )
+            # #854: so does 出生年's row, 設定 or 修改.
+            birth_year = self.main().locator('a[href="/account/birth-year"]')
+            self.assertEqual(birth_year.count(), 1)
+            links = self.main().get_by_role("link").filter(has_not_text=re.compile("設定|修改"))
             self.assertEqual(
                 [link.get_attribute("href") for link in links.all()],
                 [
@@ -11045,7 +11037,6 @@ class ContentAndContact576Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLive
     })"""
 
     def setUp(self):
-        # Email left blank: the account page then says where to write, with its own button.
         self.user = consented_user(username="content_contact_e2e", password="Fake-pass-2468")
         self.sign_in(self.user)
 
@@ -11165,25 +11156,6 @@ class ContentAndContact576Test(SavesFailureArtifacts, LayoutOnAPhone, StaticLive
             box = self.copy_button(self.page.locator(".site-footer")).bounding_box()
             self.assertGreaterEqual(box["height"], 44)
             self.assertLessEqual(box["x"] + box["width"], 320)
-
-    # #580 (acceptance 20, 22): the account page's own button, under its sentence; pressing it
-    # leaves the footer's as it was.
-    def test_account_page_button_copies_and_leaves_the_footer_one_alone(self):
-        with self.saving_artifacts():
-            self.open("/account", self.PHONE)
-            sentence = self.main().get_by_text("要修改請寫信到")
-            button = self.copy_button(self.main())
-            self.assertGreaterEqual(
-                button.bounding_box()["y"],
-                sentence.bounding_box()["y"] + sentence.bounding_box()["height"] - 0.5,
-            )
-            self.assertGreaterEqual(button.bounding_box()["height"], 44)
-            footer = self.page.locator(".site-footer")
-            button.click()
-            expect(self.main().get_by_role("button", name="已複製")).to_be_visible()
-            expect(self.copy_button(footer)).to_be_visible()
-            expect(footer.get_by_role("button", name="已複製")).to_have_count(0)
-            self.assertEqual(self.page.evaluate("navigator.clipboard.readText()"), self.ADDRESS)
 
 
 class AnswerHeadFirstScreenTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTestCase):
@@ -17352,6 +17324,86 @@ class EmailTypoHintTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCas
             self.assertEqual(self.hint().bounding_box()["height"], 0)
 
 
+class EditBirthYearTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTestCase):
+    """#854: 出生年 filled in, changed and cleared from account settings, in a real browser. What
+    is accepted, saved and refused is in test_edit_birth_year."""
+
+    def setUp(self):
+        self.sign_in(consented_user(username="birth_year_e2e", email="birth_e2e@example.com"))
+
+    def year(self):
+        return self.main().get_by_label("民國出生年（選填）", exact=True)
+
+    def age(self):
+        return self.page.locator("#id_roc_birth_year_age")
+
+    def save(self):
+        self.main().get_by_role("button", name="儲存", exact=True).click()
+        expect(self.page).to_have_url(f"{self.live_server_url}/account")
+        expect(self.main().get_by_role("status").filter(has_text="出生年已更新。")).to_be_visible()
+
+    # Acceptance 1, 2, 5 to 8.
+    def test_set_then_changed_then_cleared(self):
+        with self.saving_artifacts():
+            self.open("/account", self.PHONE)
+            self.main().get_by_role("link", name="設定出生年", exact=True).click()
+            expect(self.age()).to_be_hidden()
+            self.year().fill("44")
+            expect(self.year()).to_have_class(re.compile(r"\bis-right\b"))
+            expect(self.age()).to_have_text(BirthAgeTest.words(44))
+            self.save()
+            expect(self.main().get_by_text("民國 44 年（1955）")).to_be_visible()
+            self.main().get_by_role("link", name="修改出生年", exact=True).click()
+            # Its year is there on arrival, with its age.
+            expect(self.year()).to_have_value("44")
+            expect(self.age()).to_have_text(BirthAgeTest.words(44))
+            self.year().fill("45")
+            self.save()
+            expect(self.main().get_by_text("民國 45 年（1956）")).to_be_visible()
+            self.main().get_by_role("link", name="修改出生年", exact=True).click()
+            self.year().fill("")
+            expect(self.age()).to_be_hidden()
+            self.save()
+            expect(self.main().get_by_text("未填", exact=True)).to_be_visible()
+
+    def test_cancel_goes_back_without_saving(self):
+        with self.saving_artifacts():
+            self.open("/account/birth-year", self.PHONE)
+            self.year().fill("44")
+            self.main().get_by_role("link", name="取消，回帳號設定").click()
+            expect(self.page).to_have_url(f"{self.live_server_url}/account")
+            expect(self.main().get_by_text("未填", exact=True)).to_be_visible()
+
+    # Acceptance 14: 88 is as wide as a right year gets.
+    def test_the_year_is_seen_at_double_text_size(self):
+        with self.saving_artifacts():
+            for width in (320, 390):
+                with self.subTest(width=width):
+                    self.open("/account/birth-year", (width, 844))
+                    BirthAgeTest.assert_year_seen_at_double_text_size(self, width)
+
+    # Acceptance 13: with a year, the longest its row gets.
+    def test_both_pages_fit_a_phone_at_double_text_size(self):
+        self.user.birth_year = 1955
+        self.user.save()
+        with self.saving_artifacts():
+            for width in (320, 390):
+                for path in ("/account", "/account/birth-year"):
+                    with self.subTest(path=path, width=width):
+                        self.open(path, (width, 844))
+                        self.assert_fits_a_phone_at_double_text_size(path, width)
+                        cut = self.page.evaluate(WhiteCardRuleTest.CUT_OFF)
+                        self.assertEqual(cut, [], path)
+                        if path == "/account":
+                            button = self.main().get_by_role("link", name="修改出生年")
+                            box = button.bounding_box()
+                            # On the right of the words.
+                            words = self.main().get_by_text("民國 44 年（1955）").bounding_box()
+                            self.assertGreaterEqual(box["x"], words["x"] + words["width"] - 0.5)
+                            self.assertGreaterEqual(box["height"], 44)
+                            self.assertLessEqual(box["x"] + box["width"], width)
+
+
 @google_on
 @line_on
 class BirthAgeTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
@@ -17458,6 +17510,43 @@ class BirthAgeTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
                     self.year().fill(wrong)
                     expect(self.age()).to_be_hidden()
                     expect(self.year()).not_to_have_class(re.compile(r"\bis-right\b"))
+
+    def assert_year_seen_at_double_text_size(self, width):
+        """#854 acceptance 14: the year's own room holds it all, the tick is in the padding on its
+        right, and 年 is beside the field at 390px (#615) and under it at 320px, never over it."""
+        year = self.page.locator("#id_roc_birth_year")
+        year.fill("88")
+        expect(year).to_have_class(re.compile(r"\bis-right\b"))
+        self.assert_fits_a_phone_at_double_text_size("出生年", width)
+        scroll, client = year.evaluate("el => [el.scrollWidth, el.clientWidth]")
+        self.assertLessEqual(scroll, client)
+        # The tick: 1.25rem wide, 0.75rem from the right.
+        style = "el => (({ backgroundImage, paddingRight }) => [backgroundImage, paddingRight])"
+        image, padding = year.evaluate(f"{style}(getComputedStyle(el))")
+        self.assertNotEqual(image, "none")
+        rem = self.page.evaluate("parseFloat(getComputedStyle(document.documentElement).fontSize)")
+        self.assertGreaterEqual(float(padding.removesuffix("px")), 2 * rem)
+        # Measured in one go: the page may still be scrolling to the field.
+        beside, level, under = year.evaluate(
+            """el => {
+                const field = el.getBoundingClientRect();
+                const after = el.nextElementSibling.getBoundingClientRect();
+                return [after.left - field.right, after.top - field.top, after.top - field.bottom];
+            }"""
+        )
+        if width == 390:
+            # The two borders, 2px each, lie on one another.
+            self.assertGreaterEqual(beside, -2.5)
+            self.assertAlmostEqual(level, 0, delta=0.5)
+        else:
+            self.assertGreaterEqual(under, -0.5)
+
+    def test_the_year_is_seen_at_double_text_size_on_the_three_pages(self):
+        for path in ("/register", "line", "google"):
+            for width in (320, 390):
+                with self.subTest(page=path, width=width):
+                    self.open(path, width)
+                    self.assert_year_seen_at_double_text_size(width)
 
     # Acceptance 21: at 390px and 200% text, no sideways scroll and the 民國 ... 年 row stays one
     # row, the age on the line under it.

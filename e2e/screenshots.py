@@ -233,6 +233,7 @@ class Screenshots(StaticLiveServerTestCase):
             Shot("public", "register", reverse("register"), who="anon"),
             Shot("public", "consent", reverse("consent"), who="new"),
             Shot("public", "account", reverse("account_settings")),
+            Shot("public", "account-birth-year", reverse("birth_year")),
             Shot("public", "account-delete", reverse("delete_account")),
             # Spec #633 (#636): 意見回饋 as from the privacy page's footer, and its sent page.
             Shot(

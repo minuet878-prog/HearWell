@@ -20,6 +20,7 @@ from screening.forms import (
     ROC_OFFSET,
     TOO_MANY_RESETS,
     AddEmailForm,
+    BirthYearForm,
     ForgotPasswordForm,
     PasswordConfirmForm,
     RegisterForm,
@@ -189,25 +190,28 @@ def consent(request):
     return render(request, "screening/consent.html", {"next": next_url, "agree": agree})
 
 
+def roc_birth_year(user):
+    return None if user.birth_year is None else user.birth_year - ROC_OFFSET
+
+
 @login_required
 @require_http_methods(["GET"])
 @health_data_page
 def account_settings(request):
-    # Spec phase9_ui_refresh_3_structure.md 4.1: request.user's own account, to look at only.
+    # Spec phase9_ui_refresh_3_structure.md 4.1: request.user's own account.
     user = request.user
     consent = (
         user.consents.filter(version__gte=models.CONSENT_VERSION).order_by("-agreed_at").first()
     )
     # #195: the share status reads only request.user's own live link.
     share = user.report_shares.active().first()
-    roc_birth_year = None if user.birth_year is None else user.birth_year - ROC_OFFSET
     return render(
         request,
         "screening/account.html",
         {
             "consent": consent,
             "share": share,
-            "roc_birth_year": roc_birth_year,
+            "roc_birth_year": roc_birth_year(user),
             "sign_in_methods": sign_in_methods.group(request),
             # #659, #855: which email reminders are on; the home page says when each falls due.
             "retest_on": models.RetestReminder.objects.filter(user=user, enabled=True).exists(),
@@ -280,3 +284,21 @@ def add_email(request):
             email_confirmation.send(request, request.user)
         return redirect("account_settings")
     return render(request, "screening/add_email.html", {"form": form})
+
+
+@never_cache
+@login_required
+@require_http_methods(["GET", "POST"])
+def birth_year(request):
+    """#854: request.user's own birth year; no 確認本人, as it neither signs in nor gets mail."""
+    form = BirthYearForm(
+        request.POST if request.method == "POST" else None,
+        initial={"roc_birth_year": roc_birth_year(request.user)},
+    )
+    if form.is_valid():
+        form.save(request.user)
+        messages.success(request, "出生年已更新。")
+        return redirect("account_settings")
+    if form.errors:
+        form.fields["roc_birth_year"].widget.attrs["autofocus"] = True
+    return render(request, "screening/birth_year.html", {"form": form})

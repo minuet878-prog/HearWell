@@ -241,10 +241,11 @@ class GroupedAccountSettingsTests(TestCase):
         privacy = re.search(rf'<a [^>]*href="{reverse("privacy")}"[^>]*>(.*?)</a>', main, re.S)
         self.assertIn(test_layout.ARROW, privacy.group(1))
 
-    def test_account_rows_are_not_links(self):
+    def test_account_rows_are_not_links_but_the_birth_years_button(self):
         main = self._main()
         group = main[main.index("我的帳號") : main.index("家人與資料")]
-        self.assertNotIn("<a ", group)
+        # #854: 修改 on 出生年's row; the rows themselves go nowhere.
+        self.assertEqual(re.findall(r'<a [^>]*href="([^"]*)"', group), [reverse("birth_year")])
         for value in ("grouped_a", "a@example.com", "民國 44 年（1955）"):
             self.assertIn(value, test_layout._text(group))
 
@@ -258,81 +259,14 @@ class GroupedAccountSettingsTests(TestCase):
 
 
 class AccountSettingsT361Tests(TestCase):
-    """#361 (spec #354): how to fill in a blank, and 刪除帳號 said once at the end."""
+    """#361 (spec #354): 刪除帳號 said once at the end."""
 
     _main = AccountSettingsTests._main
-    NOTE = "要修改請寫信到 hearwellweb@gmail.com"
 
     def setUp(self):
         self.url = reverse("account_settings")
         self.user = consented_user(username="t361_a", email="a@example.com", birth_year=1955)
         self.client.force_login(self.user)
-
-    def _rows(self):
-        main = self._main()
-        # #659: up to the next section, the email 提醒.
-        group = main[main.index("我的帳號") : main.index('<section id="retest-reminder"')]
-        return {
-            test_layout._text(name): test_layout._text(value)
-            for name, value in re.findall(r"<dt[^>]*>(.*?)</dt>(.*?)</div>", group, re.S)
-        }
-
-    def _group(self):
-        main = self._main()
-        return test_layout._text(
-            main[main.index("我的帳號") : main.index('<section id="retest-reminder"')]
-        )
-
-    def test_a_blank_says_how_to_change_it_once_under_the_details(self):
-        # #660: a blank email is added on the page (設定), so only the birth year says to write.
-        for email, birth_year in (("a@example.com", None), ("", None)):
-            with self.subTest(email=email, birth_year=birth_year):
-                self.user.email = email
-                self.user.birth_year = birth_year
-                self.user.save()
-                rows = self._rows()
-                self.assertNotIn(self.NOTE, "".join(rows.values()))
-                for name, blank in (("email", not email), ("出生年", birth_year is None)):
-                    if blank:
-                        self.assertEqual(rows[name], "未設定 設定" if name == "email" else "未填")
-                group = self._group()
-                self.assertEqual(group.count(self.NOTE), 1)
-                # #580: 複製信箱 follows the sentence, the last thing under the details.
-                self.assertTrue(group.endswith(f"{self.NOTE} 複製信箱"))
-
-    # #580 (spec #576 acceptance 20): the button goes with the sentence, sent hidden like the
-    # footer's; with nothing blank there is neither.
-    COPY = 'data-copy="hearwellweb@gmail.com" hidden>'
-
-    def test_copy_button_comes_with_the_sentence_and_goes_with_it(self):
-        self.assertNotIn(self.NOTE, test_layout._text(self._main()))
-        self.assertEqual(self._main().count(self.COPY), 0)
-        for email, birth_year in (("a@example.com", None), ("", None)):
-            with self.subTest(email=email, birth_year=birth_year):
-                self.user.email = email
-                self.user.birth_year = birth_year
-                self.user.save()
-                main = self._main()
-                self.assertEqual(main.count(self.COPY), 1)
-                self.assertLess(main.index("要修改請寫信到"), main.index(self.COPY))
-                self.assertLess(main.index(self.COPY), main.index("家人與資料"))
-
-    def test_the_address_can_be_tapped(self):
-        self.user.birth_year = None
-        self.user.save()
-        main = self._main()
-        self.assertIn('href="mailto:hearwellweb@gmail.com"', main)
-
-    def test_filled_rows_have_no_note(self):
-        self.assertNotIn(self.NOTE, test_layout._text(self._main()))
-
-    def test_a_blank_email_alone_has_no_note_nor_copy_button(self):
-        # #660 (the #657 mockup's 二): 補上 on its row instead.
-        self.user.email = ""
-        self.user.save()
-        main = self._main()
-        self.assertNotIn(self.NOTE, test_layout._text(main))
-        self.assertEqual(main.count(self.COPY), 0)
 
     def test_delete_account_is_not_said_twice_in_a_row(self):
         text = test_layout._text(self._main())
