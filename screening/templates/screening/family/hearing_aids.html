@@ -4,7 +4,7 @@
 
 {% block main_class %}band-page band-doc-page{% endblock %}
 {% block extra_head %}
-<script defer src="{% static 'screening/pick-explain.js' %}"></script>
+<script type="module" src="{% static 'screening/frontend/pick-explain.js' %}"></script>
 <script type="module" src="{% static 'screening/frontend/wear-motion.js' %}"></script>
 {% include "screening/guide/folds_pending.html" %}
 {% endblock %}

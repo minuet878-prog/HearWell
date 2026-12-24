@@ -36,6 +36,7 @@ export default defineConfig({
         "arrival-count": "src/arrival-count-main.js",
         "door-count": "src/door-count-main.js",
         "card-stack": "src/card-stack-main.js",
+        "pick-explain": "src/pick-explain-main.js",
       },
       output: { entryFileNames: "[name].js", assetFileNames: "[name][extname]" },
     },
