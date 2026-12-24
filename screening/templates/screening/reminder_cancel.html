@@ -21,6 +21,6 @@
     <form method="post" action="{% url kind.cancel_view reminder.cancel_token %}" class="mt-6">
         <button class="btn btn-primary btn-lg w-full" type="submit">取消提醒</button>
     </form>
-    <a class="btn btn-link btn-lg w-full mt-2" href="{% url 'index' %}">不取消，回首頁</a>
+    <a class="btn btn-link btn-lg w-full mt-2" href="{% url 'index' %}" data-return-link>不取消，回首頁</a>
 </div>
 {% endblock %}

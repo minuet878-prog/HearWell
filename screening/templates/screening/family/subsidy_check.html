@@ -67,11 +67,11 @@
 
 {% include "screening/family/sources.html" %}
 
-<p class="my-6 no-print"><a class="btn btn-outline-primary btn-lg w-full" href="{% url 'family_guide' %}">回到家人專區</a></p>
+<p class="my-6 no-print"><a class="btn btn-outline-primary btn-lg w-full" href="{% url 'family_guide' %}" data-return-link>回到家人專區</a></p>
 {% else %}
 </section>
 
-<p class="mb-6 no-print"><a class="btn btn-outline-primary btn-lg w-full" href="{% url 'family_guide' %}">回到家人專區</a></p>
+<p class="mb-6 no-print"><a class="btn btn-outline-primary btn-lg w-full" href="{% url 'family_guide' %}" data-return-link>回到家人專區</a></p>
 
 {% include "screening/family/sources.html" %}
 {% endif %}

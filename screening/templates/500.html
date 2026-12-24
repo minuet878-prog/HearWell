@@ -7,5 +7,5 @@
 {# #471 (mockup #470 group 8): Django's default 500 view renders this with no request and no database, so the layout shows a visitor's tab bar; nothing here may read either. #}
 {% include "screening/bird_dialogue.html" with lead="server_error"|page_lead title="網站出了一點問題" %}
 <p>我們已經收到錯誤通知，會盡快修好，請稍後再試一次。</p>
-<a class="btn btn-primary btn-lg w-full" href="{% url 'index' %}">回首頁</a>
+<a class="btn btn-primary btn-lg w-full" href="{% url 'index' %}" data-return-link>回首頁</a>
 {% endblock %}
