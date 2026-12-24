@@ -1,6 +1,9 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DRAG_THRESHOLD, setUpCardStack } from "./card-stack.js";
+import { keepState } from "./return-place.js";
+
+vi.mock("./return-place.js", () => ({ keepState: vi.fn() }));
 
 // #753 (spec #741 acceptance 46, 56; P3, P4): the stacked cards, as the questionnaires page
 // writes them (questionnaire.html, card_stack_controls.html). jsdom has no layout, so a card's
@@ -192,5 +195,42 @@ describe("setUpCardStack", () => {
     setUpCardStack(page(1), fakeWindow());
     expect(document.querySelector(".card-stack-controls").hidden).toBe(true);
     expect(stack().hasAttribute("data-ready")).toBe(false);
+  });
+});
+
+// Ticket #865: what return-place.js keeps for a return to the page and gives back. A return on the
+// real pages is in e2e/main_flow.py (ReturnsToCards).
+describe("the card over a return", () => {
+  const kept = () => vi.mocked(keepState).mock.lastCall[1];
+  const region = () => document.querySelector(".card-stack-position");
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("is kept by its place", () => {
+    setUpCardStack(page(), fakeWindow());
+    expect(kept().read()).toBe(0);
+    next().click();
+    next().click();
+    expect(kept().read()).toBe(2);
+  });
+
+  it("comes back without being said again or taking the focus, and the next change is said", () => {
+    setUpCardStack(page(), fakeWindow());
+    kept().put(2);
+    expect(shown()).toBe("THI");
+    expect(position()).toBe("第 3 張，共 3 張：THI");
+    expect(next().disabled).toBe(true);
+    expect(document.activeElement).toBe(document.body);
+    expect(region().getAttribute("aria-live")).toBe("off");
+    vi.runAllTimers();
+    expect(region().getAttribute("aria-live")).toBe("polite");
+  });
+
+  it("is the first one when the card left is gone", () => {
+    setUpCardStack(page(2), fakeWindow());
+    kept().put(2);
+    expect(shown()).toBe("HHIE-S");
+    expect(region().getAttribute("aria-live")).toBe("polite");
   });
 });

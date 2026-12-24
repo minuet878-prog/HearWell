@@ -10,6 +10,10 @@
 // A card's own play-once drawing (the learn page's, #754) plays when the card is at the front:
 // write the cards after the first inert, so in-view.js holds their drawings, and each card coming
 // to the front says so with a card-stack-show event.
+// The page opens at the first card; a return to it, at the one left (#865, ADR 0094).
+import { quietly } from "./quietly.js";
+import { keepState } from "./return-place.js";
+
 export const DRAG_THRESHOLD = 50; // px
 const MOVED = 4; // px: past this a press is a drag, not a tap on the card's link
 const PEEK = 2; // cards shown behind the front one on each side
@@ -125,4 +129,18 @@ export function setUpCardStack(root, win = window) {
   root.querySelector(".card-stack-controls").hidden = false;
   root.toggleAttribute("data-ready", true);
   show(0);
+
+  keepState("cards", {
+    read: () => index,
+    put: (left) => {
+      // There may be fewer cards by now: with the one left gone, the first stays.
+      if (left === index || !cards[left]) return;
+      quietly(position, () => show(left));
+      // At once, not sliding there from the first. iPhones before iOS 14 have no getAnimations:
+      // there it may slide.
+      for (const animation of root.getAnimations?.({ subtree: true }) ?? []) {
+        if (animation.transitionProperty) animation.finish();
+      }
+    },
+  });
 }

@@ -1,14 +1,11 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { setUpPickExplain } from "./pick-explain.js";
 import { addMotionButtons } from "./wear-motion.js";
 
 // Spec #519, tickets #521 and #522: 看動作 under the 怎麼戴上、拿下 drawings that carry a motion
 // (wear-motion-review.md's table). The page is what the server sends: pick-explain.html's question
 // with a shape's steps folded away, each step care_step.html's drawing and box.
-const PICK_EXPLAIN = resolve(process.cwd(), "../screening/static/screening/pick-explain.js");
 
 // A drawing as the care_drawings files draw it: an outer scale group whose children are the
 // pieces the motion counts from 0.
@@ -165,7 +162,6 @@ describe("playing a motion", () => {
   });
 });
 
-const runPickExplain = () => new Function(readFileSync(PICK_EXPLAIN, "utf-8"))();
 const live = () => document.querySelector("[data-pick-live]");
 const folded = () => document.querySelector("[data-pick-explanations]");
 
@@ -183,8 +179,8 @@ describe("with 選外型", () => {
   // Acceptance 6 and the spec's 配合「選外型」元件: the shape's steps are copied into the live
   // region; the copy has one working button, the folded original stays still and out of reach.
   for (const [order, run] of [
-    ["the buttons are added first", () => (addMotionButtons(fakeWindow()), runPickExplain())],
-    ["the shape was already shown", () => (runPickExplain(), addMotionButtons(fakeWindow()))],
+    ["the buttons are added first", () => (addMotionButtons(fakeWindow()), setUpPickExplain())],
+    ["the shape was already shown", () => (setUpPickExplain(), addMotionButtons(fakeWindow()))],
   ]) {
     it(`plays a copied step, when ${order}`, () => {
       if (order.includes("already")) document.querySelector("input[type=radio]").checked = true;
@@ -211,7 +207,7 @@ it("plays the steps of a shape picked after another", () => {
   vi.useFakeTimers();
   serverPage();
   addMotionButtons(fakeWindow());
-  runPickExplain();
+  setUpPickExplain();
   const [first, second] = document.querySelectorAll("input[type=radio]");
   first.click();
   buttons(live())[0].click();
