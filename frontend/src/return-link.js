@@ -50,7 +50,6 @@ function rememberPageBefore(win) {
   });
   showing();
   win.addEventListener("pageshow", showing);
-  win.addEventListener("hashchange", showing);
 }
 
 // The referrer too: another site may have been open in between.

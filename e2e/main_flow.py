@@ -3682,9 +3682,8 @@ class HearingAidGuideTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestC
             expect(hospitals.first).to_be_in_viewport()
 
             # #367: the chapter's end leads back too; this is the one at its top.
+            # #864 (spec #861): back where it was left, both folds still open.
             self.main().get_by_role("link", name="回到助聽器選配與補助").first.click()
-            self.main().get_by_text("看聽力圖數值與計算公式", exact=True).click()
-            self.main().get_by_role("region", name="身障鑑定門檻").get_by_text("看完整說明").click()
             self.main().get_by_role("link", name="看九號表的流程").click()
             expect(self.page).to_have_url(f"{self.live_server_url}/guide/form-9")
             expect(self.main().get_by_role("heading", level=1)).to_have_text(
@@ -21450,7 +21449,7 @@ class ReturnsByLink(GoesAndReturns):
             self.assertEqual(self.scroll_y(), 0)
 
             self.scroll_down()
-            self.page.evaluate("window.scrollTo({ top: 0, behavior: 'instant' })")
+            self.go("/about")
             self.page.get_by_role("button", name="帳號選單").click()
             self.page.locator("#header-logout-form button").click()
             expect(self.page.get_by_role("link", name="登入", exact=True)).to_be_visible()
