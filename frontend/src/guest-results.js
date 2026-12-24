@@ -133,15 +133,18 @@ function emptyPage(root) {
 
 // #498 (the #493 mockup's E1): 清除這次結果 opens its question under it, with focus there and its
 // buttons in view; 不要 folds it back to the row, 清除 forgets only this questionnaire's result and
-// goes home (navigate replaces this page in the history, so going back skips it).
+// goes home (navigate replaces this page in the history, so going back skips it). Only a press takes
+// the focus: a return opens the row again too (return-folds.js), and leaves the focus alone.
 function offerClearing(root, navigate, key) {
   const { code, homeUrl } = root.dataset;
   const row = root.querySelector("[data-guest-clear]");
   const no = row.querySelector("[data-guest-clear-no]");
-  row.addEventListener("toggle", () => {
-    if (!row.open) return;
-    row.querySelector("[data-guest-clear-question]").focus();
-    no.scrollIntoView({ block: "nearest" });
+  row.querySelector("summary").addEventListener("click", () => {
+    row.addEventListener("toggle", () => {
+      if (!row.open) return;
+      row.querySelector("[data-guest-clear-question]").focus();
+      no.scrollIntoView({ block: "nearest" });
+    }, { once: true });
   });
   no.addEventListener("click", () => {
     row.open = false;
@@ -205,7 +208,13 @@ export async function showGuestResult({
   }
   const body = response ? await response.json().catch(() => ({})) : {};
   if (response?.ok) {
-    root.querySelector("[data-guest-section]").innerHTML = body.html;
+    const section = root.querySelector("[data-guest-section]");
+    // Read again as the browser brings the whole page back: its folds stay as they were left (#863).
+    const left = [...section.querySelectorAll("details")].map((fold) => fold.open);
+    section.innerHTML = body.html;
+    section.querySelectorAll("details").forEach((fold, i) => {
+      if (i in left) fold.open = left[i];
+    });
     offerClearing(root, navigate, result.key);
     rememberSaveCardPress(root, clock);
     const { justFinishedTitle, reopenedTitle } = root.dataset;
