@@ -20970,6 +20970,217 @@ class ReturnToPlaceSafariTest(ReturnsToPlace, StaticLiveServerTestCase):
     DEVICE = "iPhone 15"
 
 
+# Ticket #863: each fold is as it was left (ReturnFoldsTest and ReturnFoldsSafariTest below).
+class ReturnsToFolds(GoesAndReturns):
+    def folds(self, selector="main details"):
+        """Which of the page's folds are open, in order."""
+        return self.page.locator(selector).evaluate_all("folds => folds.map(fold => fold.open)")
+
+    def press(self, selector, number):
+        """A press on a fold's own line."""
+        self.click_mid_screen(self.page.locator(selector).nth(number).locator(":scope > summary"))
+
+    def record_audiogram(self):
+        audiogram = Audiogram.objects.create(user=self.user, tested_on=date(2026, 9, 28))
+        AudiogramPoint.objects.bulk_create(
+            AudiogramPoint(audiogram=audiogram, ear=ear, conduction="air", frequency=f, db=40)
+            for ear in ("right", "left")
+            for f in (500, 1000, 2000, 4000)
+        )
+        return audiogram
+
+    def assert_open_again(self, selector, number, where):
+        """Opens that fold alone, goes and comes back: it alone is open, at the same place."""
+        self.press(selector, number)
+        left = self.folds(selector)
+        self.assertEqual(left, [i == number for i in range(len(left))], where)
+        self.assertGreater(len(left), 1, where)
+        place = self.scroll_down()
+        self.leave()
+        self.go_back()
+        self.assertEqual(self.folds(selector), left, where)
+        self.assert_at(place, where)
+
+    # Acceptance 9: plain folds, and those the page's own script shuts as it opens (guide.js).
+    def test_the_fold_left_open_is_open_again_and_the_others_shut(self):
+        for path, number in (
+            ("/add_to_home", 1),
+            # 陪伴配戴助聽器, the one of the page's two folds its script shuts.
+            ("/family/hearing-aids", 0),
+            ("/guide/form-9", 1),
+            ("/guide/types-and-prices", 1),
+        ):
+            with self.subTest(path=path):
+                self.open(path)
+                self.assert_open_again("main details", number, path)
+
+    # Acceptance 9 and 10: a graded result's two parts, only one open at a time, the higher one
+    # open at first.
+    def test_a_fold_open_at_first_is_still_shut_and_one_at_a_time_holds(self):
+        self.sign_in()
+        path = f"/submission/{self.submission.pk}"
+        parts = "details.score-impact"
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}{path}")
+            self.assertEqual(self.folds(parts), [True, False])
+            self.assert_open_again(parts, 1, path)
+
+            self.page.goto(f"{self.live_server_url}{path}")
+            self.press(parts, 0)
+            place = self.scroll_down()
+            self.leave()
+            self.go_back()
+            self.assertEqual(self.folds(parts), [False, False])
+            self.assert_at(place)
+
+    # Acceptance 9: folds React draws after the page has opened, beside the page's own.
+    def test_a_fold_drawn_late_is_open_again(self):
+        self.sign_in()
+        with self.saving_artifacts():
+            path = f"/audiograms/{self.record_audiogram().pk}/speech-banana"
+            for number in (0, 1):
+                self.page.goto(f"{self.live_server_url}{path}")
+                expect(self.page.locator("#speech-banana details")).to_be_attached()
+                self.assert_open_again("main details", number, f"{path} {number}")
+
+    # Acceptance 9: marking an audiogram starts over from its first step, which has no folds; they
+    # are as they were left once their step is opened, and from then on as the person sets them.
+    def test_the_folds_of_an_audiogram_s_steps_are_as_left_once_drawn(self):
+        self.sign_in()
+        folds = ".audiogram-app details"
+
+        def next_step():
+            self.click_mid_screen(
+                self.main().get_by_role("button", name=re.compile("下一步|換左耳"))
+            )
+
+        def leave_and_return():
+            self.leave()
+            self.go_back()
+            self.assertEqual(self.folds(folds), [])
+
+        self.page.on("dialog", lambda dialog: dialog.accept())
+        with self.saving_artifacts():
+            edit = f"/audiograms/{self.record_audiogram().pk}/edit"
+            self.page.goto(f"{self.live_server_url}{edit}")
+            next_step()
+            self.press(folds, 1)
+            self.assertEqual(self.folds(folds), [False, True])
+            leave_and_return()
+            next_step()
+            self.assertEqual(self.folds(folds), [False, True])
+            self.press(folds, 1)
+            next_step()
+            self.assertEqual(self.folds(folds), [False, False])
+
+            # A new one: 怎麼標記 is a fold on the second ear only, over 用數值輸入.
+            self.page.goto(f"{self.live_server_url}/audiograms/new")
+            type_audiogram_date(self.main(), "115", "10", "1")
+            next_step()
+            self.assertEqual(self.folds(folds), [False])
+            next_step()
+            self.press(folds, 1)
+            self.assertEqual(self.folds(folds), [False, True])
+            leave_and_return()
+            type_audiogram_date(self.main(), "115", "10", "1")
+            next_step()
+            self.assertEqual(self.folds(folds), [True])
+            next_step()
+            self.assertEqual(self.folds(folds), [False, True])
+
+    # Pressed, or opened by key, while the page's scripts are still on their way: that holds.
+    def test_a_fold_the_person_has_set_meanwhile_is_left_alone(self):
+        def return_and_press(selector, number, key=None):
+            self.scroll_down()
+            self.leave()
+            held = self.hold("**/site-shell*.js")
+            self.page.go_back(wait_until="commit")
+            expect(self.page.locator(".site-footer")).to_be_attached()
+            if key:
+                self.page.locator(selector).nth(number).locator(":scope > summary").press(key)
+            else:
+                self.press(selector, number)
+            self.assertEqual(len(held), 1)
+            held[0].continue_()
+            self.page.unroute("**/site-shell*.js")
+            self.settle()
+
+        self.sign_in()
+        with self.saving_artifacts():
+            for key in (None, "Enter", "Space"):
+                with self.subTest(key=key):
+                    self.page.goto(f"{self.live_server_url}/add_to_home")
+                    self.press("main details", 1)
+                    return_and_press("main details", 0, key)
+                    self.assertEqual(self.folds(), [True, True])
+
+            # Only one at a time: the one left open does not shut the one just opened.
+            parts = "details.score-impact"
+            self.page.goto(f"{self.live_server_url}/submission/{self.submission.pk}")
+            return_and_press(parts, 1)
+            self.assertEqual(self.folds(parts), [False, True])
+
+    # An address that names a part opens the fold there; back on it, the folds are as left.
+    def test_a_named_part_of_the_page_does_not_decide_the_folds(self):
+        self.open("/guide/types-and-prices#where-to-buy-title")
+        with self.saving_artifacts():
+            wait_until(
+                self.page, "!document.documentElement.classList.contains('guide-folds-pending')"
+            )
+            self.assertEqual(self.folds()[:3], [False, False, True])
+            self.press("main details", 2)
+            self.press("main details", 0)
+            place = self.scroll_down()
+            self.leave()
+            self.go_back()
+            self.assertEqual(self.folds()[:3], [True, False, False])
+            self.assert_at(place)
+
+    # Only a return: opened again or reloaded, the page is as it always was.
+    def test_opening_or_reloading_a_page_does_not_open_its_folds(self):
+        self.open("/add_to_home")
+        with self.saving_artifacts():
+            self.press("main details", 1)
+            self.leave()
+            self.page.goto(f"{self.live_server_url}/add_to_home")
+            self.settle()
+            self.assertEqual(self.folds(), [False, False])
+            self.press("main details", 1)
+            self.page.reload()
+            self.settle()
+            self.assertEqual(self.folds(), [False, False])
+
+    # A guest's result, drawn from the server's answer, 清除這次結果 among its folds: opening that
+    # one takes the focus and the page to its question, which a return must not.
+    def test_a_guest_s_result_has_its_folds_as_left(self):
+        self.open("/about")
+        self.keep_a_guest_result()
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/guest/result/hhie-s")
+            expect(self.main().locator("[data-guest-shown]")).to_be_visible()
+            clearing = self.main().locator("[data-guest-clear]")
+            self.click_mid_screen(clearing.locator(":scope > summary"))
+            left = self.folds()
+            self.assertIn(True, left)
+            self.page.wait_for_timeout(300)
+            self.page.evaluate("window.scrollTo({ top: 400, behavior: 'instant' })")
+            self.leave()
+            self.go_back()
+            self.assertEqual(self.folds(), left)
+            self.assert_at(400)
+            expect(self.main().locator("[data-guest-clear-question]")).not_to_be_focused()
+
+
+class ReturnFoldsTest(ReturnsToFolds, StaticLiveServerTestCase):
+    ENGINE = "chromium"
+    DEVICE = "Pixel 7"
+
+
+class ReturnFoldsSafariTest(ReturnsToFolds, StaticLiveServerTestCase):
+    ENGINE = "webkit"
+    DEVICE = "iPhone 15"
+
+
 # Ticket #864: the 「回到…」 and 「回…」 links return to the place left, as the back button does
 # (ReturnLinksTest and ReturnLinksSafariTest below).
 class ReturnsByLink(GoesAndReturns):

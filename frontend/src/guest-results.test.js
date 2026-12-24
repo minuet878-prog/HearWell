@@ -218,6 +218,24 @@ describe("showGuestResult (the guest result page)", () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  // The page kept whole by the browser is read again on the way back (guest-result-main.js), and
+  // was as the person left it (spec #861, ticket #863).
+  it("keeps its folds as they were left when read again on the way back", async () => {
+    const html = "<details><summary>一</summary></details><details open><summary>二</summary></details>";
+    saveGuestResult(guestResult({ finishedAt: Date.now() }));
+    vi.stubGlobal("fetch", reply(200, { ...SCORED, html: html + CLEAR_ROW }));
+    const folds = () => [...root.querySelectorAll("details")];
+    await import("./guest-result-main.js");
+    await vi.waitFor(() => expect(folds()).toHaveLength(3));
+    const [first, second] = folds();
+    first.open = true;
+    second.open = false;
+    window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+    await vi.waitFor(() => expect(first.isConnected).toBe(false));
+    expect(folds().map((fold) => fold.open)).toEqual([true, false, false]);
+    vi.unstubAllGlobals();
+  });
+
   it("goes home when there is none, or it expired", async () => {
     for (const finishedAt of [null, NOW - 8 * DAY]) {
       localStorage.clear();
@@ -553,7 +571,7 @@ describe("清除這次結果 (the guest result page)", () => {
   const row = () => root.querySelector("[data-guest-clear]");
   const opened = async () => {
     const toggled = new Promise((resolve) => row().addEventListener("toggle", resolve, { once: true }));
-    row().open = true;
+    row().querySelector("summary").click();
     await toggled;
   };
 
@@ -563,6 +581,14 @@ describe("清除這次結果 (the guest result page)", () => {
     expect(document.activeElement.textContent).toBe("清除後就找不回來了，確定嗎？");
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
     expect(Element.prototype.scrollIntoView.mock.contexts[0]).toBe(root.querySelector("[data-guest-clear-no]"));
+  });
+
+  it("takes no focus when the page opens it, as a return does", async () => {
+    const toggled = new Promise((resolve) => row().addEventListener("toggle", resolve, { once: true }));
+    row().open = true;
+    await toggled;
+    expect(document.activeElement).toBe(document.body);
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
   });
 
   it("changes nothing on 不要: folded back, focus on the row, both results kept", async () => {

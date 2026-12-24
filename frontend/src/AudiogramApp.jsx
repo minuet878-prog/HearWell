@@ -76,7 +76,7 @@ function levelOptions(conduction) {
 // in sync with the chart.
 function ValueTable({ points, symbols, onSet, onMask }) {
   return (
-    <details className="audiogram-table result-details mb-4">
+    <details id="audiogram-values" className="audiogram-table result-details mb-4">
       <FoldSummary icon="table" title="用數值輸入（鍵盤或螢幕閱讀器）" />
       {symbols.map((symbol) => (
         <fieldset key={symbol.key} className="result-details-body mt-2">
@@ -435,7 +435,7 @@ export default function AudiogramApp({
             {audiogramId == null && step === 2 ? (
               <section className="audiogram-howto-box mb-4">{howTo}</section>
             ) : (
-              <details className="result-details mb-4">
+              <details id="audiogram-howto" className="result-details mb-4">
                 <FoldSummary icon="info" title="怎麼標記" />
                 <div className="result-details-body">{howTo}</div>
               </details>
