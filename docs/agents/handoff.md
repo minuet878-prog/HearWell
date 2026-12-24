@@ -18,17 +18,24 @@
    - 做完了什麼、還沒做什麼（逐條）、下一步具體要做什麼
    - 本人這次已經做的決定（還沒寫回規格的要列出來）
    - 沒 commit 的改動、跑到一半的測試或背景工作、已知問題
-4. 用 `t3_thread_launch` 開一條新對話：provider `antigravity`、model `gemini-4-neon`、資料夾同上，標題寫「交棒：<工作名稱>」。交辦內容：
+4. 開一條 Gemini 新對話，做法看 Claude 在哪裡跑：
+   - **在 T3 Code**（有 `t3_thread_launch` 工具）：用它開，provider `antigravity`、model `gemini-4-neon`、資料夾同上，標題寫「交棒：<工作名稱>」。
+   - **在 Claude 桌面版或終端機**（沒有這個工具）：用 `t3` 指令開在 T3，`t3 thread start /Users/huangweizhe/HearWell - --title '交棒：<工作名稱>' --provider antigravity --model gemini-4-neon < <交辦內容的暫存檔>`。T3 要先開著。不加 `--worktree`（那會另開新的 worktree），資料夾靠交辦內容第二行指定。
+   - T3 開不成時，照本機的 `~/.claude/handoff-to-gemini.md`（不在 repo 裡）操作 Antigravity App。
+   - 都開不成時，回報交接檔路徑和可以直接貼的交辦內容，請本人自己開。
+
+   交辦內容（`<folder>` 換成第 3 步寫的資料夾完整路徑）：
 
    ```
    You are taking over from Claude Code, which ran out of quota.
+   Work only in <folder>. All paths below are relative to it.
    Read AGENTS.md first and follow it; reply to the owner in Traditional Chinese.
    Then read .claude/handoff-<branch>.md and continue from "next step".
    Do not push, open PRs, or merge without asking the owner.
    Steps marked ★ in AGENTS.md can only be started by the owner typing the command; ask the owner when you reach one.
    ```
 
-5. 回報新對話的連結，本人之後在那條對話跟 Gemini 講話。
+5. 回報新對話的連結（沒有連結時寫專案和對話名稱），本人之後在那條對話跟 Gemini 講話。
 
 ## 換回 Claude
 
