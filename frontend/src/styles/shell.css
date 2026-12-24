@@ -930,7 +930,9 @@
 
   /* tab-bar.js marks the bar data-hidden while the page scrolls down: it slides below the screen,
      its shadow too, and back. The one thing that moves without being a card (ADR 0045, an
-     exception to ADR 0006); with reduced motion it never goes. Wide screens keep it in the page. */
+     exception to ADR 0006); with reduced motion it never goes. Wide screens keep it in the page.
+     Safari draws the page under its see-through toolbar, where the bar could still show after going
+     back, so once away it is transparent too. Not visibility: Tab must still reach it. */
   @media (max-width: 47.99em) and (prefers-reduced-motion: no-preference) {
     .site-nav {
       transition: transform 0.25s ease-out;
@@ -938,6 +940,8 @@
 
     .site-nav[data-hidden] {
       transform: translateY(calc(100% + 1.5rem));
+      opacity: 0;
+      transition: transform 0.25s ease-out, opacity 0.25s step-end;
     }
 
     /* Back to top follows the bar down while it is away, so no gap is left under it, and goes
