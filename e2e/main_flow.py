@@ -20533,9 +20533,23 @@ class ReturnsToPlace(SavesFailureArtifacts, OnAPhone):
         self.settle()
 
     def settle(self):
-        """Loaded, and long enough after for a late move to show."""
+        """Loaded, long enough after for a late move to show, and drawn since."""
         self.page.wait_for_load_state("load")
         self.page.wait_for_timeout(300)
+        self.wait_until_drawn()
+
+    def wait_until_drawn(self):
+        """What is drawn late is there, and two frames have been drawn since. return-place.js
+        hears of a new height only as a frame is drawn, and WebKit on CI may take over a second
+        to draw the next one; asked before that, the page says a place nobody is shown."""
+        wait_until(
+            self.page, "!document.querySelector('[data-still-drawing], [data-drawn-later]:empty')"
+        )
+        self.page.evaluate(
+            "() => { window.drawnSince = false; requestAnimationFrame(() =>"
+            " requestAnimationFrame(() => { window.drawnSince = true; })); }"
+        )
+        wait_until(self.page, "window.drawnSince")
 
     def assert_at(self, place, where=None):
         self.assertAlmostEqual(self.scroll_y(), place, delta=self.NEAR, msg=where)
@@ -20648,7 +20662,7 @@ class ReturnsToPlace(SavesFailureArtifacts, OnAPhone):
             # A tap meanwhile, beside the words, moves nothing: the page still goes to the place.
             self.page.touchscreen.tap(3, 300)
             expect(self.main().locator("[data-guest-shown]")).to_be_visible()
-            self.page.wait_for_timeout(300)
+            self.settle()
             self.assert_at(place, "/guest/result/hhie-s")
 
     # Safari before 26.2 and other older browsers do not say which entry of the history a page is.
@@ -20700,7 +20714,9 @@ class ReturnsToPlace(SavesFailureArtifacts, OnAPhone):
                 self.page.goto(f"{self.live_server_url}/family")
                 self.click_mid_screen(self.main().get_by_role("link", name="怎麼跟他說話").first)
                 expect(self.page).to_have_url(f"{self.live_server_url}/family/talk")
-                self.go_back()
+                # Not go_back(): without JavaScript no frame can be waited for.
+                self.page.go_back()
+                self.page.wait_for_timeout(300)
                 expect(self.page).to_have_url(f"{self.live_server_url}/family")
                 expect(self.main().get_by_role("heading", level=1)).to_be_attached()
                 self.page.go_forward()
