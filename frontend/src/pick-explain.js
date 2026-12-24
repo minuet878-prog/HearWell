@@ -30,6 +30,7 @@ export function setUpPickExplain(doc = document) {
     read: () => questions.map(({ radios }) => radios.findIndex((radio) => radio.checked)),
     put: (picks) =>
       questions.forEach(({ live, radios, show }, n) => {
+        if (radios.some((radio) => radio.checked)) return;
         const radio = radios[picks[n]];
         if (!radio) return;
         radio.checked = true;

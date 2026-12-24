@@ -202,4 +202,16 @@ describe("the picks over a return", () => {
     expect(showing(1)).toEqual([]);
     expect(document.querySelector("input:checked")).toBeNull();
   });
+
+  it("leave a question alone when the person has already picked an option before the script ran", () => {
+    document.body.innerHTML = "";
+    serverPage();
+    radio(0, 0).checked = true;
+    setUpPickExplain();
+    kept().put([1, 1]);
+    expect(radio(0, 0).checked).toBe(true);
+    expect(showing(0)).toEqual(["可以試試先關小聲"]);
+    expect(radio(1, 1).checked).toBe(true);
+    expect(showing(1)).toEqual(["他看得到您的臉"]);
+  });
 });
