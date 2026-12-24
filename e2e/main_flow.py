@@ -135,12 +135,17 @@ def type_audiogram_date(main, year, month, day):
 # the scroll rather than the clock and never ends.
 TIMED_ANIMATIONS = "document.getAnimations().filter(a => !(a.timeline instanceof ScrollTimeline))"
 
-# Everything this browser keeps for the site, but where each page was left (#862): a number and
-# nothing else, or it is not left out (ReturnsToPlace checks what those records hold).
+# Everything this browser keeps for the site, but where each page was left (#862) and how its parts
+# were (RETURN_STATES, #861): positions and codes and nothing else, or it is not left out
+# (ReturnsToPlace checks what those records hold). A part is named here with the ticket that keeps
+# it, so anything kept under another name still counts as something left behind.
+RETURN_STATES = ("folds", "cards", "picks")
 STORED = (
     "JSON.stringify([{...localStorage}, Object.entries(sessionStorage)"
     ".filter(([name, value]) => !(name.startsWith('hearwell:return-place:')"
-    r" && /^\{\"y\":[\d.]+\}$/.test(value))).sort()])"
+    r" && /^\{\"y\":[\d.]+(,\"states\":\{[\w\-\".,:[\]{}]*\})?\}$/.test(value)"
+    " && Object.keys(JSON.parse(value).states ?? {})"
+    f".every(part => {list(RETURN_STATES)}.includes(part)))).sort()])"
 )
 
 
@@ -20474,12 +20479,11 @@ class ErrorShakeTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
                 self.assert_still_wrong(self.field(label))
 
 
-# Spec #861 (ticket #862, ADR 0094): the site's and the browser's back button return to the
-# place left.
-# Each test runs on both engines, as Safari's scroll anchoring moved the page after a return
-# (ReturnToPlaceTest and ReturnToPlaceSafariTest below). Playwright turns off the browser's
-# back/forward cache, so every return here loads the page again.
-class ReturnsToPlace(SavesFailureArtifacts, OnAPhone):
+# Going away from a page and back, for the tests of what a return brings back (spec #861, ADR 0094).
+# Each group of them runs on both engines, as Safari's scroll anchoring moved the page after a
+# return. Playwright turns off the browser's back/forward cache, so every return here loads the
+# page again.
+class GoesAndReturns(SavesFailureArtifacts, OnAPhone):
     # "The same place" (the spec): within 30px while the content is the same.
     NEAR = 30
 
@@ -20554,6 +20558,67 @@ class ReturnsToPlace(SavesFailureArtifacts, OnAPhone):
     def assert_at(self, place, where=None):
         self.assertAlmostEqual(self.scroll_y(), place, delta=self.NEAR, msg=where)
 
+    def sign_in(self):
+        """A new account with one record, in a context of its own, on the about page."""
+        self.user = consented_user(username=f"return_e2e_{User.objects.count()}", birth_year=1950)
+        self.user.set_password("pw-e2e-return")
+        self.user.save()
+        self.submission = submission_with_answers(self.user, "hhie-s", [4] * 10)
+        client = Client()
+        client.force_login(self.user)
+        self.open("/about")
+        self.context.add_cookies(
+            [
+                {
+                    "name": settings.SESSION_COOKIE_NAME,
+                    "value": client.cookies[settings.SESSION_COOKIE_NAME].value,
+                    "url": self.live_server_url,
+                }
+            ]
+        )
+
+    def keep_a_guest_result(self):
+        """What the answer page keeps in this browser for a guest (guest-results.js)."""
+        questionnaire = Questionnaire.objects.get(code="hhie-s")
+        self.page.evaluate(
+            "result => localStorage.setItem('hearwell:guest-result:hhie-s',"
+            " JSON.stringify({ ...result, finishedAt: Date.now() }))",
+            {
+                "code": "hhie-s",
+                "questionnaireId": questionnaire.pk,
+                "answers": [
+                    {"question": pk, "score": 4}
+                    for pk in questionnaire.questions.values_list("pk", flat=True)
+                ],
+                "wearing": False,
+                "key": "e2e-return",
+            },
+        )
+
+    def hold(self, address):
+        """Keeps the requests for address waiting; they land in the list given back."""
+        held = []
+        self.page.route(address, lambda route: held.append(route))
+        return held
+
+    def step_to(self, start, end):
+        """Scrolls from start to end, a third of a screen at a time, as a person would."""
+        step = 250 if end > start else -250
+        for y in [*range(int(start), int(end), step), int(end)]:
+            self.page.evaluate("y => window.scrollTo({ top: y, behavior: 'instant' })", y)
+            self.page.wait_for_timeout(60)
+
+    def records(self):
+        return self.page.evaluate(
+            "Object.fromEntries(Object.entries(sessionStorage)"
+            ".filter(([name]) => name.startsWith('hearwell:return-place:'))"
+            ".map(([name, record]) => [name, JSON.parse(record)]))"
+        )
+
+
+# Ticket #862: the site's and the browser's back button return to the place left
+# (ReturnToPlaceTest and ReturnToPlaceSafariTest below).
+class ReturnsToPlace(GoesAndReturns):
     # Acceptance 7: the pages whose own scripts change their height as they open, where Safari
     # landed somewhere else about half of the time.
     def test_every_return_to_a_page_its_scripts_change_lands_in_the_same_place(self):
@@ -20838,7 +20903,8 @@ class ReturnsToPlace(SavesFailureArtifacts, OnAPhone):
             self.leave()
             self.assertEqual(len(self.records()), 1)
 
-    # Acceptance 22: a record is a number under the browser's own name for the page.
+    # Acceptance 22: a record is a number, and numbers and codes for the page's parts, under the
+    # browser's own name for the page.
     def test_a_record_says_nothing_of_the_page(self):
         self.sign_in()
         with self.saving_artifacts():
@@ -20861,8 +20927,11 @@ class ReturnsToPlace(SavesFailureArtifacts, OnAPhone):
             self.assertEqual(len(records), 5)
             for name, record in records.items():
                 self.assertRegex(name, r"^hearwell:return-place:[0-9A-Za-z-]+$")
-                self.assertEqual(list(record), ["y"])
-                self.assertIsInstance(record["y"], int | float)
+                self.assertIsInstance(record.pop("y"), int | float)
+                states = record.pop("states", {})
+                self.assertEqual(record, {})
+                self.assertLessEqual(set(states), set(RETURN_STATES))
+                self.assertRegex(json.dumps(states, ensure_ascii=False), r"^[\x20-\x7e]*$")
 
     # Acceptance 20.
     def test_signing_out_or_deleting_the_account_clears_the_records(self):
@@ -20889,63 +20958,6 @@ class ReturnsToPlace(SavesFailureArtifacts, OnAPhone):
                 expect(self.page.get_by_role("link", name="登入", exact=True)).to_be_visible()
                 self.page.wait_for_load_state("load")
                 self.assertEqual(self.records(), {})
-
-    def sign_in(self):
-        """A new account with one record, in a context of its own, on the about page."""
-        self.user = consented_user(username=f"return_e2e_{User.objects.count()}", birth_year=1950)
-        self.user.set_password("pw-e2e-return")
-        self.user.save()
-        self.submission = submission_with_answers(self.user, "hhie-s", [4] * 10)
-        client = Client()
-        client.force_login(self.user)
-        self.open("/about")
-        self.context.add_cookies(
-            [
-                {
-                    "name": settings.SESSION_COOKIE_NAME,
-                    "value": client.cookies[settings.SESSION_COOKIE_NAME].value,
-                    "url": self.live_server_url,
-                }
-            ]
-        )
-
-    def keep_a_guest_result(self):
-        """What the answer page keeps in this browser for a guest (guest-results.js)."""
-        questionnaire = Questionnaire.objects.get(code="hhie-s")
-        self.page.evaluate(
-            "result => localStorage.setItem('hearwell:guest-result:hhie-s',"
-            " JSON.stringify({ ...result, finishedAt: Date.now() }))",
-            {
-                "code": "hhie-s",
-                "questionnaireId": questionnaire.pk,
-                "answers": [
-                    {"question": pk, "score": 4}
-                    for pk in questionnaire.questions.values_list("pk", flat=True)
-                ],
-                "wearing": False,
-                "key": "e2e-return",
-            },
-        )
-
-    def hold(self, address):
-        """Keeps the requests for address waiting; they land in the list given back."""
-        held = []
-        self.page.route(address, lambda route: held.append(route))
-        return held
-
-    def step_to(self, start, end):
-        """Scrolls from start to end, a third of a screen at a time, as a person would."""
-        step = 250 if end > start else -250
-        for y in [*range(int(start), int(end), step), int(end)]:
-            self.page.evaluate("y => window.scrollTo({ top: y, behavior: 'instant' })", y)
-            self.page.wait_for_timeout(60)
-
-    def records(self):
-        return self.page.evaluate(
-            "Object.fromEntries(Object.entries(sessionStorage)"
-            ".filter(([name]) => name.startsWith('hearwell:return-place:'))"
-            ".map(([name, record]) => [name, JSON.parse(record)]))"
-        )
 
 
 class ReturnToPlaceTest(ReturnsToPlace, StaticLiveServerTestCase):
