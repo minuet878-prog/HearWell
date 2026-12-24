@@ -21254,10 +21254,15 @@ class ReturnsToCards(GoesAndReturns):
             with self.saving_artifacts(), self.subTest(path=path):
                 self.page.goto(f"{self.live_server_url}{path}")
                 link = self.to_card_three(total).get_by_role("link")
-                self.click_mid_screen(link)
+                # Down a little, the card's link still well on screen.
+                self.page.evaluate("window.scrollTo({ top: 150, behavior: 'instant' })")
+                place = self.scroll_y()
+                self.assertEqual(place, 150)
+                link.click()
                 expect(self.page).not_to_have_url(f"{self.live_server_url}{path}")
                 self.page.wait_for_load_state("load")
                 self.go_back()
+                self.assert_at(place)
                 self.card(3, total)
                 self.assert_put_back_quietly()
 
