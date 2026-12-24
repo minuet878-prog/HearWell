@@ -20968,3 +20968,200 @@ class ReturnToPlaceTest(ReturnsToPlace, StaticLiveServerTestCase):
 class ReturnToPlaceSafariTest(ReturnsToPlace, StaticLiveServerTestCase):
     ENGINE = "webkit"
     DEVICE = "iPhone 15"
+
+
+# Ticket #865: the stacked cards and 點選看說明 come back as they were left (ReturnCardsTest and
+# ReturnCardsSafariTest below).
+class ReturnsToCards(GoesAndReturns):
+    # What a return must not do, watched from before the page's own scripts put things back: say
+    # the cards' place or an explanation again (said: a live region's change while it is not off),
+    # slide a card (between: a card seen part of the way there) or play the front card's drawing
+    # (drawn: one seen under way). Looked at in every frame, so no test waits for the right moment.
+    # It listens on the document, ahead of return-place.js there: the style is asked for first, so
+    # a card put in front would slide from where the page opened. A drawing is under way by its
+    # state: WebKit gives some that are over a progress just short of 1.
+    WATCH = """document.addEventListener('DOMContentLoaded', () => {
+        window.said = []; window.between = []; window.drawn = [];
+        const cards = () => [...document.querySelectorAll('.card-stack-card')];
+        cards().forEach(card => getComputedStyle(card).opacity);
+        new MutationObserver(changes => changes.forEach(({ target }) => {
+            const region = target.closest?.('[aria-live]');
+            if (region && region.ariaLive !== 'off') {
+                said.push(region.matches('[data-pick-live]') ? 'explanation' : region.className);
+            }
+        })).observe(document.body, { childList: true, subtree: true });
+        const look = () => {
+            const partly = cards().map(card => getComputedStyle(card).opacity)
+                .filter(opacity => !['0', '1'].includes(opacity));
+            if (partly.length) between.push(partly);
+            document.getAnimations().forEach(({ animationName, effect, playState }) => {
+                if (!animationName?.startsWith('play-once-') || playState !== 'running') return;
+                const card = effect.target.closest('.card-stack-card:not([inert])');
+                if (card && effect.getComputedTiming().progress > 0) drawn.push(card.ariaLabel);
+            });
+            requestAnimationFrame(look);
+        };
+        look();
+    })"""
+
+    def open(self, path, **options):
+        super().open("/about", **options)
+        self.page.add_init_script(self.WATCH)
+        self.page.goto(f"{self.live_server_url}{path}")
+
+    def assert_put_back_quietly(self):
+        self.assertEqual(self.page.evaluate("said"), [])
+        self.assertEqual(self.page.evaluate("between"), [])
+        self.assertTrue(self.page.evaluate("document.activeElement === document.body"))
+
+    def card(self, place, total):
+        """The card at the front, checked to be this one, in the words and in the dots too."""
+        name = re.compile(rf"^第 {place} 張，共 {total} 張：")
+        expect(self.main().locator(".card-stack-position")).to_have_text(name)
+        card = self.main().get_by_role("group", name=name)
+        expect(card).to_have_attribute("data-offset", "0")
+        self.assertEqual(
+            self.main()
+            .locator(".card-stack-dots > span")
+            .evaluate_all("dots => dots.map(dot => dot.hasAttribute('data-current'))"),
+            [n == place for n in range(1, total + 1)],
+        )
+        return card
+
+    def to_card_three(self, total):
+        self.card(1, total)
+        for place in (2, 3):
+            self.main().get_by_role("button", name="下一張").click()
+            card = self.card(place, total)
+        return card
+
+    # Acceptance 15.
+    def test_the_stacked_cards_come_back_to_the_one_left(self):
+        self.sign_in()
+        self.page.add_init_script(self.WATCH)
+        for path, total, tab in (("/learn", 5, "了解"), ("/questionnaire_list", 3, "問卷")):
+            with self.saving_artifacts(), self.subTest(path=path):
+                self.page.goto(f"{self.live_server_url}{path}")
+                link = self.to_card_three(total).get_by_role("link")
+                self.click_mid_screen(link)
+                expect(self.page).not_to_have_url(f"{self.live_server_url}{path}")
+                self.page.wait_for_load_state("load")
+                self.go_back()
+                self.card(3, total)
+                self.assert_put_back_quietly()
+
+                # From there the cards change, and say so, as always.
+                position = self.main().locator(".card-stack-position")
+                expect(position).to_have_attribute("aria-live", "polite")
+                self.main().get_by_role("button", name="上一張").click()
+                self.card(2, total)
+                self.assertIn("card-stack-position", self.page.evaluate("said"))
+
+                # The tab opens the page anew.
+                self.leave()
+                self.page.get_by_role("navigation", name="主要導覽").get_by_role(
+                    "link", name=tab
+                ).click()
+                expect(self.page).to_have_url(f"{self.live_server_url}{path}")
+                self.settle()
+                self.card(1, total)
+
+    # Its drawing is over, as it has been seen; a card not seen yet still draws its own (#754).
+    def test_the_card_come_back_to_does_not_draw_itself_again(self):
+        self.open("/learn")
+        with self.saving_artifacts():
+            self.to_card_three(5)
+            wait_until(self.page, "drawn.some(card => card.startsWith('第 3 張'))")
+            self.leave()
+            self.go_back()
+            card = self.card(3, 5)
+            self.assertEqual(self.page.evaluate("drawn"), [])
+            expect(card.locator("[data-play-in-view]")).to_have_attribute("data-in-view", "")
+            unseen = self.main().locator(".card-stack-card").nth(3).locator("[data-play-in-view]")
+            expect(unseen).not_to_have_attribute("data-in-view", "")
+            self.main().get_by_role("button", name="下一張").click()
+            wait_until(self.page, "drawn.some(card => card.startsWith('第 4 張'))")
+
+    # The cards may be fewer by then: with the one left gone, the first, and no error.
+    def test_a_card_that_is_gone_leaves_the_first_one_in_front(self):
+        self.sign_in()
+        errors = []
+        self.page.on("pageerror", lambda error: errors.append(str(error)))
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/questionnaire_list")
+            self.to_card_three(3)
+            place = self.scroll_down()
+            self.leave()
+            with patch("screening.views.answering.STACK_SIZE", 2):
+                self.go_back()
+                self.card(1, 2)
+            self.assert_at(place)
+            self.assertEqual([e for e in errors if "ResizeObserver loop" not in e], [])
+
+    # Acceptance 16: one explanation picked in each question chosen here, by its place.
+    def test_the_picked_explanation_is_still_there_and_no_tick_is(self):
+        ticks = "input[type=checkbox]:checked"
+        for path, picks in (
+            ("/family/talk", {COMMUNICATION_SCENARIOS[1]: 1}),
+            ("/family/reluctant", {RELUCTANT_SITUATIONS: 2}),
+            (
+                "/family/hearing-aids",
+                {HEARING_AID_PROBLEMS: 0, HEARING_AID_WEAR: 1, HEARING_AID_CARE: 0},
+            ),
+        ):
+            with self.subTest(path=path):
+                self.open(path)
+                questions = self.main().locator("[data-pick-explain]")
+                shown = questions.locator("[data-pick-live]")
+                picked = questions.locator("input[type=radio]:checked")
+                with self.saving_artifacts():
+                    for pick, option in picks.items():
+                        self.main().locator(f"input[name='{pick.code}']").nth(option).check()
+                    if path == "/family/hearing-aids":
+                        for box in shown.get_by_role("checkbox").all():
+                            box.check()
+                        self.assertGreater(self.main().locator(ticks).count(), 0)
+                    words = shown.all_inner_texts()
+                    self.assertEqual(len([said for said in words if said]), len(picks))
+
+                    # With the last explanation on screen.
+                    last = shown.filter(has_text=re.compile(r"\S")).last
+                    last.evaluate(
+                        "el => el.scrollIntoView({ block: 'start', behavior: 'instant' })"
+                    )
+                    place = self.scroll_y()
+                    self.assertGreater(place, 0)
+                    self.leave()
+                    self.go_back()
+                    self.assert_at(place)
+                    expect(last).to_be_in_viewport()
+                    self.assertEqual(shown.all_inner_texts(), words)
+                    expect(picked).to_have_count(len(picks))
+                    for pick, option in picks.items():
+                        expect(
+                            self.main().locator(f"input[name='{pick.code}']").nth(option)
+                        ).to_be_checked()
+                    expect(self.main().locator(ticks)).to_have_count(0)
+                    self.assert_put_back_quietly()
+
+                    # Another pick is said as always.
+                    region = questions.first.locator("[data-pick-live]")
+                    expect(region).to_have_attribute("aria-live", "polite")
+                    questions.first.get_by_role("radio").nth(1).check()
+                    self.assertIn("explanation", self.page.evaluate("said"))
+
+                    # Opened anew, everything is put away.
+                    self.page.goto(f"{self.live_server_url}{path}")
+                    self.settle()
+                    expect(picked).to_have_count(0)
+                    self.assertEqual("".join(shown.all_inner_texts()), "")
+
+
+class ReturnCardsTest(ReturnsToCards, StaticLiveServerTestCase):
+    ENGINE = "chromium"
+    DEVICE = "Pixel 7"
+
+
+class ReturnCardsSafariTest(ReturnsToCards, StaticLiveServerTestCase):
+    ENGINE = "webkit"
+    DEVICE = "iPhone 15"
