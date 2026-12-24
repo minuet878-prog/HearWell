@@ -95,13 +95,13 @@ export function setUpReturnPlace(
     arrival?.type === "back_forward"
       ? attempt(() => JSON.parse(win.sessionStorage.getItem(name)))
       : null;
-  const puttingBack = record
+  const putting = record
     ? putBack(win, record, { startEntrances, endSeenEntrances })
-    : () => false;
+    : { going: () => false, stop: () => {} };
 
   const keep = () => {
     // Left before the return was done: the record is truer than the page.
-    if (puttingBack() || attempt(() => outdated(win))) return;
+    if (putting.going() || attempt(() => outdated(win))) return;
     const kept = { y: win.scrollY };
     if (parts.size > 0) {
       kept.states = Object.fromEntries([...parts].map(([part, { read }]) => [part, attempt(read)]));
@@ -114,17 +114,27 @@ export function setUpReturnPlace(
   win.document.addEventListener(
     "click",
     (event) => {
-      if (event.target.closest?.("a[href^='#']")) keep();
+      if (event.target.closest?.("a[href^='#']")) {
+        keep();
+        putting.stop();
+      } else if (event.target.closest?.(".back-to-top")) {
+        putting.stop();
+      }
     },
     { capture: true },
   );
   win.addEventListener("hashchange", () => {
+    putting.stop();
     name = recordName(win);
   });
   if (!record) startEntrances();
 }
 
-// Puts a return back to its record; gives back a function saying whether it is still at it.
+// How long after the page and its fonts have loaded to keep putting the position back, for a
+// browser that still scrolls to the address's # after load (WebKit on /guide#contents-title).
+const SETTLE_AFTER = 200;
+
+// Puts a return back to its record; gives back whether it is still at it and a way to stop.
 function putBack(win, record, { startEntrances, endSeenEntrances }) {
   const doc = win.document;
   // The browser's own way back would only move the page once more, also after the person has
@@ -132,14 +142,43 @@ function putBack(win, record, { startEntrances, endSeenEntrances }) {
   win.history.scrollRestoration = "manual";
   let going = true;
   let loaded = false;
+  let placedAt = null;
   let sizes;
+  let settleTimer;
+
+  const stop = () => {
+    if (!going) return;
+    going = false;
+    sizes?.disconnect();
+    win.removeEventListener("scroll", onScroll);
+    win.clearTimeout(settleTimer);
+    if (loaded) win.history.scrollRestoration = "auto";
+  };
+
+  const putPosition = () => {
+    win.scrollTo({ top: record.y, behavior: "instant" });
+    placedAt = win.scrollY;
+  };
+
+  const onScroll = () => {
+    if (!going) return;
+    if (win.personMoved) {
+      stop();
+      return;
+    }
+    if (Math.abs(win.scrollY - record.y) > 1 && win.scrollY !== placedAt) {
+      putPosition();
+    }
+  };
+
   const place = () => {
     if (!going) return;
-    if (!win.personMoved) win.scrollTo({ top: record.y, behavior: "instant" });
+    if (!win.personMoved) putPosition();
     endSeenEntrances(record.y);
-    if (win.personMoved || (loaded && !doc.querySelector(STILL_DRAWING))) {
-      going = false;
-      sizes?.disconnect();
+    if (win.personMoved) {
+      stop();
+    } else if (loaded && !doc.querySelector(STILL_DRAWING) && settleTimer === undefined) {
+      settleTimer = win.setTimeout(stop, SETTLE_AFTER);
     }
   };
 
@@ -150,6 +189,8 @@ function putBack(win, record, { startEntrances, endSeenEntrances }) {
     }
     place();
     startEntrances();
+    if (!going) return;
+    win.addEventListener("scroll", onScroll, { passive: true });
     if (win.ResizeObserver) {
       sizes = new win.ResizeObserver(place);
       sizes.observe(doc.body);
@@ -159,7 +200,7 @@ function putBack(win, record, { startEntrances, endSeenEntrances }) {
     await doc.fonts.ready;
     loaded = true;
     place();
-    win.history.scrollRestoration = "auto";
+    if (!going) win.history.scrollRestoration = "auto";
   }, { once: true });
-  return () => going;
+  return { going: () => going, stop };
 }

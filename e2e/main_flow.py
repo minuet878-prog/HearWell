@@ -20823,6 +20823,28 @@ class ReturnsToPlace(GoesAndReturns):
                 self.page.unroute(late)
                 self.settle()
                 self.assertLess(self.scroll_y(), 200)
+        # Pressing the scrollbar edge also marks the page moved by the person before any key/wheel.
+        with self.subTest(move="scrollbar"):
+            self.scroll_down()
+            self.leave()
+            held = self.hold("**/slow.png")
+            self.page.go_back(wait_until="commit")
+            expect(self.page).to_have_url(f"{self.live_server_url}/family/talk")
+            expect(self.page.locator(".site-footer")).to_be_attached()
+            self.page.wait_for_timeout(300)
+            self.assertEqual(len(held), 1)
+            self.assertFalse(self.page.evaluate("Boolean(window.personMoved)"))
+            edge = self.page.evaluate("innerWidth - 4")
+            self.page.mouse.move(edge, 100)
+            self.page.mouse.down()
+            self.page.mouse.up()
+            self.assertTrue(self.page.evaluate("Boolean(window.personMoved)"))
+            self.page.keyboard.press("Home")
+            wait_until(self.page, "scrollY < 200")
+            held[0].abort()
+            self.page.unroute("**/slow.png")
+            self.settle()
+            self.assertLess(self.scroll_y(), 200)
 
     # Acceptance 27: no scrolling on the way there, and no entrance animation again for what was
     # on screen or above it when the page was left; what was never reached still has its own.

@@ -59,11 +59,17 @@
             document.fonts.ready.then(() => document.documentElement.classList.add("smooth-scroll"));
         });
     </script>
-    {# #862: once the person has scrolled or pressed a key, a return no longer moves it to the place left (return-place.js); noted from here, as they may do so before that file has loaded. #863: a fold they have pressed (by key too, which clicks it) is theirs, and a return leaves it alone (return-folds.js). #}
+    {# #862: once the person has scrolled (by hand, scrollbar or key), a return no longer moves it to the place left (return-place.js); noted from here, as they may do so before that file has loaded. #863: a fold they have pressed (by key too, which clicks it) is theirs, and a return leaves it alone (return-folds.js). #}
     <script nonce="{{ request.csp_nonce }}">
         ["touchmove", "wheel", "keydown"].forEach((type) => {
             addEventListener(type, () => { window.personMoved = true; }, { once: true, capture: true, passive: true });
         });
+        addEventListener("pointerdown", (event) => {
+            const root = document.documentElement;
+            const onBar = event.clientX >= root.clientWidth || event.clientY >= root.clientHeight;
+            const onEdge = event.pointerType === "mouse" && (event.clientX >= innerWidth - 16 || event.clientY >= innerHeight - 16);
+            if (onBar || onEdge) window.personMoved = true;
+        }, { capture: true, passive: true });
         addEventListener("click", ({ target }) => {
             const fold = target.closest?.("summary")?.parentElement;
             if (fold) fold.personSet = true;

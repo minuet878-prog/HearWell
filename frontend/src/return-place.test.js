@@ -22,18 +22,25 @@ afterEach(() => vi.restoreAllMocks());
 
 // jsdom's own window, at the history entry called "here", with the way the page was come to.
 function pageWindow() {
-  const listeners = [];
+  let listeners = [];
   const win = {
     document,
     sessionStorage,
     history,
     scrollY: 640,
-    scrollTo: vi.fn(),
+    scrollTo: vi.fn(({ top }) => {
+      win.scrollY = top;
+    }),
     navigation: { currentEntry: { key: "here" } },
     performance: { getEntriesByType: () => [{ type: arrival }] },
     addEventListener: (type, listener) => listeners.push([type, listener]),
+    removeEventListener: (type, listener) => {
+      listeners = listeners.filter(([name, fn]) => name !== type || fn !== listener);
+    },
+    setTimeout: (...args) => setTimeout(...args),
+    clearTimeout: (...args) => clearTimeout(...args),
     fire: (type, event) =>
-      listeners.filter(([name]) => name === type).forEach(([, run]) => run(event)),
+      [...listeners].filter(([name]) => name === type).forEach(([, run]) => run(event)),
   };
   return win;
 }
@@ -165,6 +172,105 @@ describe("setUpReturnPlace", () => {
     module.setUpReturnPlace(win);
     win.fire("pagehide");
     expect(records()).toEqual([]);
+  });
+
+  // Ticket #866: WebKit can still scroll to the URL's # fragment during load or shortly after
+  // load + fonts.ready. Put the position back unless the person moved the page themselves.
+  describe("guarding against a browser's late scroll to #", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      sessionStorage.setItem(`${PREFIX}here`, '{"y":640}');
+      arrival = "back_forward";
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("puts the position back when the browser moves it during load or shortly after load", async () => {
+      const win = pageWindow();
+      win.scrollY = 0;
+      module.setUpReturnPlace(win);
+      document.dispatchEvent(new Event("DOMContentLoaded"));
+      expect(win.scrollY).toBe(640);
+
+      // Browser jumps to a # target before load.
+      win.scrollY = 267;
+      win.fire("scroll");
+      expect(win.scrollY).toBe(640);
+
+      win.fire("load");
+      await Promise.resolve();
+      expect(win.scrollY).toBe(640);
+
+      // Browser jumps again ~50ms after load + fonts.ready (observed in WebKit on /guide#contents-title).
+      vi.advanceTimersByTime(60);
+      win.scrollY = 304;
+      win.fire("scroll");
+      expect(win.scrollY).toBe(640);
+
+      // Once the short guard window ends, later scrolls are left alone.
+      vi.advanceTimersByTime(300);
+      win.scrollTo.mockClear();
+      win.scrollY = 120;
+      win.fire("scroll");
+      expect(win.scrollTo).not.toHaveBeenCalled();
+      expect(win.scrollY).toBe(120);
+    });
+
+    it("stops immediately once the person moves the page", async () => {
+      const win = pageWindow();
+      win.scrollY = 0;
+      module.setUpReturnPlace(win);
+      document.dispatchEvent(new Event("DOMContentLoaded"));
+      win.fire("load");
+      await Promise.resolve();
+
+      win.scrollTo.mockClear();
+      win.personMoved = true;
+      win.scrollY = 100;
+      win.fire("scroll");
+      expect(win.scrollTo).not.toHaveBeenCalled();
+
+      // Leaving now keeps the person's own position, not the old record.
+      win.fire("pagehide");
+      expect(JSON.parse(sessionStorage.getItem(`${PREFIX}here`))).toEqual({ y: 100 });
+    });
+
+    it("does not re-scroll when the page is shorter than the recorded position", () => {
+      const win = pageWindow();
+      win.scrollY = 0;
+      win.scrollTo = vi.fn(({ top }) => {
+        win.scrollY = Math.min(top, 400);
+      });
+      module.setUpReturnPlace(win);
+      document.dispatchEvent(new Event("DOMContentLoaded"));
+      expect(win.scrollY).toBe(400);
+
+      win.scrollTo.mockClear();
+      win.fire("scroll");
+      expect(win.scrollTo).not.toHaveBeenCalled();
+    });
+
+    it("stops guarding when the person clicks an in-page # link or back-to-top", async () => {
+      const win = pageWindow();
+      win.scrollY = 0;
+      module.setUpReturnPlace(win);
+      document.dispatchEvent(new Event("DOMContentLoaded"));
+      win.fire("load");
+      await Promise.resolve();
+
+      const button = document.createElement("button");
+      button.className = "back-to-top";
+      document.body.append(button);
+      button.click();
+      button.remove();
+
+      win.scrollTo.mockClear();
+      win.scrollY = 0;
+      win.fire("scroll");
+      expect(win.scrollTo).not.toHaveBeenCalled();
+    });
   });
 });
 
