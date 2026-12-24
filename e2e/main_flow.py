@@ -14686,7 +14686,8 @@ class WearMotionTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTest
 
 class PickExplainBackTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTestCase):
     """The browser puts a radio back only after the script has looked, and says nothing, so a choice
-    that comes back on 上一頁 would sit there with no explanation. It should not come back."""
+    restored by the browser alone would sit there with no explanation. Since #865 (spec #861), a
+    return brings the choice back with its explanation; a reload still leaves both empty."""
 
     def test_back_shows_no_choice_without_its_explanation(self):
         with self.saving_artifacts():
@@ -14701,6 +14702,14 @@ class PickExplainBackTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServe
                     self.page.goto(f"{self.live_server_url}/privacy")
                     self.page.go_back()
                     expect(self.page).to_have_url(f"{self.live_server_url}{path}")
+                    self.page.wait_for_load_state("load")
+                    radios = question.get_by_role("radio").all()
+                    expect(radios[0]).to_be_checked()
+                    for radio in radios[1:]:
+                        expect(radio).not_to_be_checked()
+                    expect(live).not_to_be_empty()
+
+                    self.page.reload()
                     self.page.wait_for_load_state("load")
                     for radio in question.get_by_role("radio").all():
                         expect(radio).not_to_be_checked()
