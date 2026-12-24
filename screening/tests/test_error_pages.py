@@ -14,7 +14,7 @@ NOT_FOUND_MAIL = "一直找不到的話，請寫信到"
 ERROR_TITLE = "網站出了一點問題"
 ERROR_TEXT = "我們已經收到錯誤通知，會盡快修好，請稍後再試一次。"
 ERROR_MAIL = "一直出現這個畫面的話，請寫信到"
-HOME_BUTTON = '<a class="btn btn-primary btn-lg w-full" href="/">回首頁</a>'
+HOME_BUTTON = '<a class="btn btn-primary btn-lg w-full" href="/" data-return-link>回首頁</a>'
 # Wording review 2026-12-07: 回上一頁, which goes home when there is no page before (back-link.js).
 BACK_BUTTON = '<a class="btn btn-primary btn-lg w-full" href="/" data-back-link>回上一頁</a>'
 

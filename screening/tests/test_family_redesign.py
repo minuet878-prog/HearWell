@@ -98,7 +98,8 @@ class FamilyTalkPageTests(TestCase):
     def test_disclaimer_back_button_then_sources_folded_with_the_date_outside(self):
         main = _main(self._page())
         back = re.search(
-            r'<a class="btn btn-outline-primary btn-lg w-full" href="/family">回到家人專區</a>',
+            r'<a class="btn btn-outline-primary btn-lg w-full" href="/family"'
+            r" data-return-link>回到家人專區</a>",
             main,
         )
         self.assertIsNotNone(back)

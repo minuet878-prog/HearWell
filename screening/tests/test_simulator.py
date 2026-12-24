@@ -128,7 +128,7 @@ class SimulatorPageTests(test_family_zone.SignsInWithARecord, TestCase):
             [(href, title) for href, _, title, _ in rows],
             [(reverse("family_talk"), "怎麼跟他說話"), (reverse("guide"), "了解助聽器選配與補助")],
         )
-        self.assertIn(f'<a href="{reverse("learn")}">回到了解</a>', main)
+        self.assertIn(f'<a href="{reverse("learn")}" data-return-link>回到了解</a>', main)
 
 
 class SimulatorDegreeTests(TestCase):

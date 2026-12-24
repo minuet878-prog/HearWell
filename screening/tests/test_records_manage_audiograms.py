@@ -33,7 +33,7 @@ FROM_AUDIOGRAMS = f"{MANAGE}?from=audiograms"
 
 def done(page):
     """Where the 管理紀錄 page's 「完成，回我的紀錄」 goes."""
-    return re.search(r'href="([^"]+)">完成，回我的紀錄</a>', page).group(1)
+    return re.search(r'href="([^"]+)" data-return-link>完成，回我的紀錄</a>', page).group(1)
 
 
 class RecordsManageAudiogramTests(TestCase):

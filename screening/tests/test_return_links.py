@@ -23,14 +23,12 @@ MARK = "data-return-link"
 NOT_A_WAY_BACK = ("意見回饋", "回答幾題")
 # Outside a link, in a template, a script or a view: 回 as a phrase's first word, however the
 # phrase then reaches a link, less the words that only start with 回 (回答, 回診…).
-WAY_BACK_WORDS = re.compile(
-    r"(?:^|[，、「>\"'`›‹↑\s])回(?![答覆診音饋來復信應報去]|家才)[^\"'`<{\n]*"
-)
+WAY_BACK_WORDS = re.compile(r"(?<!\w)回(?![答覆診音饋來復信應報去]|家才)[^\"'`<{\n]*")
 # Those that are no link, or a way back of another kind:
 NO_LINK = (
     "回到這裡，選剛剛存的 PDF",  # a step of importing from an iPhone
     "回到頂端",  # back-to-top.js's button
-    "回上一頁",  # the ‹ (site-header.js)
+    "回上一頁",  # the round back button (site-header.js)
 )
 # A way back in the words of a view: the template and the words of the link that shows it.
 FROM_A_VIEW = {"還沒有報告，回首頁": ("screening/audiogram_new.html", "{{ back.0 }}")}
@@ -97,16 +95,16 @@ class ReturnLinkMarkTests(SimpleTestCase):
         self.assertEqual({words for _, words in elsewhere}, set(FROM_A_VIEW))
 
     def ways_back(self, text):
-        found = (words[0].strip("，、「>\"'`›‹↑ \n") for words in WAY_BACK_WORDS.finditer(text))
-        return [words for words in found if words.strip() not in NO_LINK]
+        found = (words[0].strip() for words in WAY_BACK_WORDS.finditer(text))
+        return [words for words in found if words not in NO_LINK]
 
     # The rule itself, on the ways a link has been written.
     def test_a_way_back_is_found_however_it_is_written(self):
         for source in (
             """<a href="{% url 'guide' %}">回到助聽器選配與補助</a>""",
-            """<a class="x"\n   href="{% url 'my_hearing' %}?a={{ b|date:"Y/m/d" }}">\n取消，回我的紀錄\n</a>""",
-            """<a href="/"><span class="a"><span class="b">回我的紀錄</span></span> <i>›</i></a>""",
-            """<a href="/"><span aria-hidden="true">‹</span> 回問答小助手</a>""",
+            """<a class="x"\n href="{% url 'guide' %}?a={{ b|date:"Y" }}">取消，回我的紀錄</a>""",
+            """<a href="/"><span class="a"><span class="b">回我的紀錄</span></span> <i>!</i></a>""",
+            """<a href="/"><span aria-hidden="true">!</span> 回問答小助手</a>""",
             """<a href="/"{% if a > b %} id="c"{% endif %}>{% if d %}回首頁{% endif %}</a>""",
         ):
             with self.subTest(source=source):

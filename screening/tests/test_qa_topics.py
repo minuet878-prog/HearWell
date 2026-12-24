@@ -86,7 +86,7 @@ class QaTopicPageTests(TestCase):
 
     def test_leads_back_to_the_assistant_home(self):
         main = main_of(self.client.get(reverse("qa_topic", args=["questionnaires"])))
-        back = f'<a href="{reverse("qa_home")}">{BACK}回問答小助手</a>'
+        back = f'<a href="{reverse("qa_home")}" data-return-link>{BACK}回問答小助手</a>'
         self.assertIn(back, main[: main.index("<h1")])
 
     def test_headings_do_not_skip_a_level(self):
@@ -160,7 +160,8 @@ class QaAnswerWayOnTests(TestCase):
         main = main_of(self.client.get(reverse("qa_answer", args=["my-results"])))
         heading = main.index(">沒回答到您的問題？</h2>")
         self.assertRegex(
-            main[heading:], rf'<a class="[^"]*" href="{reverse("qa_home")}">回問答小助手首頁</a>'
+            main[heading:],
+            rf'<a class="[^"]*" href="{reverse("qa_home")}" data-return-link>回問答小助手首頁</a>',
         )
         self.assertLess(main.index("以上是一般說明"), heading)
 

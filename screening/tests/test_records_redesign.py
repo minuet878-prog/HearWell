@@ -322,7 +322,9 @@ class SpeechBananaTests(Audiograms):
         audiogram = self.make((40, 40, 45, 40), (30, 35, 35, 35))
         main = self.banana(audiogram)
         back = reverse("audiogram_detail", args=[audiogram.id])
-        self.assertIn(f'<p class="quiet-links"><a href="{back}">回這張聽力圖</a></p>', main)
+        self.assertIn(
+            f'<p class="quiet-links"><a href="{back}" data-return-link>回這張聽力圖</a></p>', main
+        )
 
 
 class AudiogramInputTabBarTests(Records):
@@ -364,7 +366,10 @@ class WearingComparisonTests(Records):
         self.assertEqual(solid_buttons(main), ["查看比較"])
         self.assertIsNone(fold_titled(main, "換別的兩筆"))
         back = f"{reverse('my_hearing')}?questionnaire={hhie_s.CODE}"
-        self.assertIn(f'<p class="quiet-links mt-6"><a href="{back}">回我的紀錄</a></p>', main)
+        self.assertIn(
+            f'<p class="quiet-links mt-6"><a href="{back}" data-return-link>回我的紀錄</a></p>',
+            main,
+        )
 
     def test_looking_at_a_new_pair_puts_it_first_and_folds_the_rest(self):
         ReportComparison.objects.create(
@@ -426,7 +431,8 @@ class AudiogramCompareTests(Audiograms):
         )
         self.assertIn('data-section="pta"', fold_titled(main, "看每個頻率的數字"))
         self.assertIn(
-            f'<p class="quiet-links"><a href="{reverse("audiogram_list")}">回聽力圖清單</a></p>',
+            f'<p class="quiet-links"><a href="{reverse("audiogram_list")}"'
+            " data-return-link>回聽力圖清單</a></p>",
             main,
         )
         self.assertNotIn('class="tip-box"', main)

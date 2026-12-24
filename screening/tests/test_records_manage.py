@@ -172,7 +172,8 @@ class RecordsManageQuestionnaireTests(TestCase):
         self.hhie(2026, 11, 28, 10, 0)
         page = main(self.client.get(MANAGE))
         self.assertIn(
-            f'<a class="btn btn-outline-primary btn-lg w-full" href="{reverse("my_hearing")}">'
+            f'<a class="btn btn-outline-primary btn-lg w-full" href="{reverse("my_hearing")}"'
+            " data-return-link>"
             "完成，回我的紀錄</a>",
             page,
         )
