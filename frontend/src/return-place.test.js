@@ -168,9 +168,8 @@ describe("setUpReturnPlace", () => {
   });
 });
 
-// Safari gives a tapped link's focus to the nearest thing around it that takes one, <main>, and
-// scrolls to what has the focus as it brings a whole page back. jsdom neither keeps a page whole
-// nor scrolls: the returns themselves are in docs/verification/return-focus-on-main.md.
+// jsdom neither keeps a page whole nor scrolls to the focus: the returns themselves are in
+// docs/verification/return-focus-on-main.md.
 describe("the focus as the browser brings a whole page back", () => {
   beforeEach(() => {
     document.body.innerHTML =
