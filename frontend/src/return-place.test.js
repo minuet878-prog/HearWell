@@ -32,7 +32,8 @@ function pageWindow() {
     navigation: { currentEntry: { key: "here" } },
     performance: { getEntriesByType: () => [{ type: arrival }] },
     addEventListener: (type, listener) => listeners.push([type, listener]),
-    fire: (type) => listeners.filter(([name]) => name === type).forEach(([, run]) => run()),
+    fire: (type, event) =>
+      listeners.filter(([name]) => name === type).forEach(([, run]) => run(event)),
   };
   return win;
 }
@@ -164,5 +165,46 @@ describe("setUpReturnPlace", () => {
     module.setUpReturnPlace(win);
     win.fire("pagehide");
     expect(records()).toEqual([]);
+  });
+});
+
+// Safari gives a tapped link's focus to the nearest thing around it that takes one, <main>, and
+// scrolls to what has the focus as it brings a whole page back. jsdom neither keeps a page whole
+// nor scrolls: the returns themselves are in docs/verification/return-focus-on-main.md.
+describe("the focus as the browser brings a whole page back", () => {
+  beforeEach(() => {
+    document.body.innerHTML =
+      '<main id="main-content" tabindex="-1"><a href="/family/visits">visits</a></main>';
+  });
+  afterEach(() => document.body.replaceChildren());
+
+  it.each([
+    ["a page that keeps its place", false],
+    ["a page with no record", true],
+  ])("lets go of the page's main part on %s", (_case, noReturnPlace) => {
+    document.documentElement.toggleAttribute("data-no-return-place", noReturnPlace);
+    const win = pageWindow();
+    module.setUpReturnPlace(win);
+    document.getElementById("main-content").focus();
+    win.fire("pageshow", { persisted: true });
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("stays on a link inside it, for a keyboard", () => {
+    const win = pageWindow();
+    module.setUpReturnPlace(win);
+    const link = document.querySelector("a");
+    link.focus();
+    win.fire("pageshow", { persisted: true });
+    expect(document.activeElement).toBe(link);
+  });
+
+  it("stays on the main part as a page is first shown", () => {
+    const win = pageWindow();
+    module.setUpReturnPlace(win);
+    const main = document.getElementById("main-content");
+    main.focus();
+    win.fire("pageshow", { persisted: false });
+    expect(document.activeElement).toBe(main);
   });
 });

@@ -66,6 +66,14 @@ function outdated(win) {
   return signedIn && win.sessionStorage.getItem(SIGNED_IN) !== signedIn;
 }
 
+// Safari gives a tapped link's focus to the nearest thing around it that can take one: <main>, there
+// for "跳到主要內容" to land on. Bringing back a page it kept whole, it scrolls to what has the focus,
+// just after pageshow, so the page showed its top. It lets no focus change from pagehide on, so
+// pageshow is the first chance. Only <main> itself: a link reached by keyboard keeps its focus.
+function letGoOfMain({ document: doc }, { persisted }) {
+  if (persisted && doc.activeElement?.id === "main-content") doc.activeElement.blur();
+}
+
 // startEntrances: starts the page's entrance animations, at once or, on a return, once the page
 // is at its place. endSeenEntrances: ends those already seen down to the place, each time a return
 // moves the page.
@@ -73,6 +81,7 @@ export function setUpReturnPlace(
   win = window,
   { startEntrances = () => {}, endSeenEntrances = () => {} } = {},
 ) {
+  win.addEventListener("pageshow", (event) => letGoOfMain(win, event));
   attempt(() => clearAfterSigningInOrOut(win));
   if ("noReturnPlace" in win.document.documentElement.dataset) {
     // It may stand in for another page in the history (location.replace), whose record goes.
