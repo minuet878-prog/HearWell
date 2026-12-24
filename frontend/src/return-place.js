@@ -17,7 +17,7 @@ export const RETURN_PREFIX = "hearwell:return-place:";
 // Whether this tab's last page was a signed-in one: records never outlive a change.
 const SIGNED_IN = "hearwell:signed-in";
 
-function attempt(action) {
+export function attempt(action) {
   try {
     return action();
   } catch {

@@ -10,7 +10,7 @@ const SENDING = "送出中…";
 
 // Links the browser opens as a new page in this tab: not downloads, other sites or jumps within
 // this page, which leave the page where it is.
-function opensPage(event, link, win) {
+export function opensPage(event, link, win) {
   if (event.defaultPrevented || event.button !== 0) return false;
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
   if (link.hasAttribute("download") || (link.target && link.target !== "_self")) return false;

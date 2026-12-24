@@ -34,5 +34,5 @@
     <input type="hidden" name="reading" value="{{ reading }}">
     <button type="submit" class="btn btn-primary btn-lg w-full">存下來</button>
 </form>
-<p class="quiet-links mt-4"><a href="{% url 'audiogram_list' %}">不存了，回聽力圖清單</a></p>
+<p class="quiet-links mt-4"><a href="{% url 'audiogram_list' %}" data-return-link>不存了，回聽力圖清單</a></p>
 {% endblock %}

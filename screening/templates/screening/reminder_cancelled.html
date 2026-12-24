@@ -14,6 +14,6 @@
     {% include "screening/success_strip.html" with text=cancelled %}
     {# The owner's words after cancelling, settled on 2026-11-17 (#658) and 2026-12-23 (#855). #}
     <p>之後不會再寄{{ kind.name }}信給這個帳號。想再收到，可以登入後到帳號設定打開。</p>
-    <a class="btn btn-outline-primary btn-lg w-full" href="{% url 'index' %}">回首頁</a>
+    <a class="btn btn-outline-primary btn-lg w-full" href="{% url 'index' %}" data-return-link>回首頁</a>
 </div>
 {% endblock %}

@@ -29,5 +29,5 @@
     <input type="file" name="pdf" accept="application/pdf" id="import-pdf" class="form-control" required>
     <button type="submit" class="btn btn-primary btn-lg w-full mt-3">讀取這份 PDF</button>
 </form>
-<p class="quiet-links mt-4"><a href="{% url 'audiogram_list' %}">不匯入了，回聽力圖清單</a></p>
+<p class="quiet-links mt-4"><a href="{% url 'audiogram_list' %}" data-return-link>不匯入了，回聽力圖清單</a></p>
 {% endblock %}

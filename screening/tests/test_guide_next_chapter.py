@@ -200,7 +200,8 @@ class NextChapterTests(TestCase):
     def test_signed_out_the_row_is_before_the_way_back_and_the_sources(self):
         main = self.main("assessment")
         self.assertIn(
-            f'<p class="mt-4 mb-0"><a class="inline-link" href="/guide">{test_guide.BACK}</a></p>',
+            f'<p class="mt-4 mb-0"><a class="inline-link" href="/guide"'
+            f" data-return-link>{test_guide.BACK}</a></p>",
             main,
         )
         self.assertLess(main.index("</article>"), self.row_at(main))

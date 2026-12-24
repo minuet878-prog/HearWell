@@ -114,7 +114,9 @@ class SendFeedbackTests(TestCase):
                 self.assertNotContains(response, 'href="https://evil')
                 self.assertNotContains(response, 'href="//evil')
                 self.assertContains(
-                    response, f'<a class="btn btn-primary btn-lg w-full" href="{reverse("index")}">'
+                    response,
+                    f'<a class="btn btn-primary btn-lg w-full" href="{reverse("index")}"'
+                    " data-return-link>",
                 )
                 self.assertContains(response, "回到首頁")
 
@@ -666,7 +668,9 @@ class FormDetailsTests(TestCase):
             with self.subTest(next_url):
                 response = self.client.get(reverse("feedback_sent"), {"next": next_url})
                 self.assertContains(
-                    response, f'<a class="btn btn-primary btn-lg w-full" href="{reverse("index")}">'
+                    response,
+                    f'<a class="btn btn-primary btn-lg w-full" href="{reverse("index")}"'
+                    " data-return-link>",
                 )
                 self.assertNotContains(response, "回到剛才那一頁")
 

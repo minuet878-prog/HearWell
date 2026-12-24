@@ -89,7 +89,7 @@ class BirthYearPageTests(test_birth_age.BirthAgePlace, TestCase):
         self.assertRegex(main, r"<h1[^>]*>出生年</h1>")
         self.assertIn('<label for="id_roc_birth_year">民國出生年（選填）</label>', main)
         self.assertRegex(main, r'<button type="submit"[^>]*>儲存</button>')
-        self.assertRegex(main, rf'<a [^>]*href="{ACCOUNT}">取消，回帳號設定</a>')
+        self.assertRegex(main, rf'<a [^>]*href="{ACCOUNT}" data-return-link>取消，回帳號設定</a>')
         self.assertEqual(self._value(response), "")
         self.assertNotIn("<select", main)
 
