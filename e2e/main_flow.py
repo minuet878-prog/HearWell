@@ -21193,15 +21193,17 @@ class ReturnsByLink(GoesAndReturns):
         return self.main().get_by_role("link", name=name).first
 
     def follow(self, link):
-        """Presses the link where it shows; gives back where the page was."""
-        link.evaluate("el => el.scrollIntoView({ block: 'center', behavior: 'instant' })")
-        self.wait_until_drawn()
-        place = self.scroll_y()
+        """Presses the link in the screen's middle; gives back where the page was as it was
+        pressed, as Playwright may scroll once more before that."""
+        link.evaluate(
+            "el => el.addEventListener('click',"
+            " () => sessionStorage.setItem('e2e-pressed-at', Math.round(scrollY)))"
+        )
         url = self.page.url
-        link.click()
+        self.click_mid_screen(link)
         expect(self.page).not_to_have_url(url)
         self.page.wait_for_load_state("load")
-        return place
+        return int(self.page.evaluate("sessionStorage.getItem('e2e-pressed-at')"))
 
     def return_by(self, name, path):
         """Presses the 「回…」 link called name, which leads to path."""
@@ -21226,7 +21228,7 @@ class ReturnsByLink(GoesAndReturns):
         self.open("/family")
         with self.saving_artifacts():
             place = self.follow(self.link("怎麼跟他說話"))
-            self.assertGreater(place, 300)
+            self.assertGreater(place, 3 * self.NEAR)
             self.return_by("回到家人專區", "/family")
             self.assert_at(place)
 
@@ -21236,7 +21238,7 @@ class ReturnsByLink(GoesAndReturns):
         with self.saving_artifacts():
             self.go("/guide")
             place = self.follow(self.main().locator(".chapter-tile").first)
-            self.assertGreater(place, 300)
+            self.assertGreater(place, 3 * self.NEAR)
             for _ in range(3):
                 self.follow(self.link("下一章"))
             self.return_by("回到助聽器選配與補助", "/guide")
@@ -21278,7 +21280,7 @@ class ReturnsByLink(GoesAndReturns):
             self.wait_until_drawn()
             self.main().get_by_text("配戴狀態比較").click()
             place = self.follow(self.link("比較戴與不戴助聽器"))
-            self.assertGreater(place, 300)
+            self.assertGreater(place, 3 * self.NEAR)
             # The link's own address names it too: another one shows which of the two it went by.
             self.link("回我的紀錄").evaluate("el => { el.href = '/my_hearing?questionnaire=thi'; }")
             self.return_by("回我的紀錄", "/my_hearing")
@@ -21377,7 +21379,10 @@ class ReturnsByLink(GoesAndReturns):
         with self.saving_artifacts():
             self.scroll_down()
             self.go("/family/talk")
-            for way in ({"modifiers": ["ControlOrMeta"]}, {"button": "middle"}):
+            ways = [{"modifiers": ["ControlOrMeta"]}]
+            if self.ENGINE == "chromium":  # Playwright's WebKit opens no link by the middle button
+                ways.append({"button": "middle"})
+            for way in ways:
                 with self.subTest(way=way):
                     with self.context.expect_page() as opened:
                         self.click_mid_screen(self.link("回到家人專區"), **way)
