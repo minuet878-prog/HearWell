@@ -151,7 +151,8 @@ class FamilyPageChecks:
         self.assertIn(CLOSING, text(self.main))
         self.assertRegex(
             self.main,
-            r'<a class="btn btn-outline-primary btn-lg w-full" href="/family">回到家人專區</a>',
+            r'<a class="btn btn-outline-primary btn-lg w-full" href="/family"'
+            r" data-return-link>回到家人專區</a>",
         )
         self.assertIn(f'<li><a href="{SOURCE[1]}">{SOURCE[0]}</a></li>', self.main)
         self.assertIn(CHECKED, self.main)

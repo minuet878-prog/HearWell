@@ -1,11 +1,15 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Spec #426 acceptance 6-8, ticket #428: 點選看說明. A plain static file (not a Vite entry), so the
-// test runs it as the page does, on what screening/family/pick_explain.html sends.
-const SCRIPT = resolve(process.cwd(), "../screening/static/screening/pick-explain.js");
+import { setUpPickExplain } from "./pick-explain.js";
+import { keepState } from "./return-place.js";
+
+vi.mock("./return-place.js", () => ({ keepState: vi.fn() }));
+
+// Spec #426 acceptance 6-8, ticket #428: 點選看說明, on what screening/family/pick_explain.html
+// sends.
 
 function question(code, prompt, options) {
   return `
@@ -33,8 +37,6 @@ const serverPage = () => {
     ]);
 };
 
-const runScript = () => new Function(readFileSync(SCRIPT, "utf-8"))();
-
 const group = (i) => document.querySelectorAll("[data-pick-explain]")[i];
 const radio = (i, option) => group(i).querySelectorAll("input")[option];
 const live = (i) => group(i).querySelector('[aria-live="polite"]');
@@ -58,21 +60,21 @@ describe("pick to explain", () => {
   });
 
   it("folds the explanations away once it runs, with nothing chosen", () => {
-    runScript();
+    setUpPickExplain();
     expect(showing(0)).toEqual([]);
     expect(showing(1)).toEqual([]);
     expect(live(0).textContent).toBe("");
   });
 
   it("shows only the chosen option's explanation, in the live region", () => {
-    runScript();
+    setUpPickExplain();
     radio(0, 1).click();
     expect(showing(0)).toEqual(["這樣有幫助"]);
     expect(live(0).textContent).toBe("這樣有幫助");
   });
 
   it("swaps the explanation when the choice changes", () => {
-    runScript();
+    setUpPickExplain();
     radio(0, 1).click();
     radio(0, 0).click();
     expect(showing(0)).toEqual(["可以試試先關小聲"]);
@@ -80,7 +82,7 @@ describe("pick to explain", () => {
   });
 
   it("keeps each question to itself", () => {
-    runScript();
+    setUpPickExplain();
     radio(0, 0).click();
     radio(1, 1).click();
     expect(showing(0)).toEqual(["可以試試先關小聲"]);
@@ -90,7 +92,7 @@ describe("pick to explain", () => {
   // A browser may bring a choice back before this runs: it must not sit there unexplained.
   it("shows the explanation of a choice the browser brought back", () => {
     radio(1, 0).checked = true;
-    runScript();
+    setUpPickExplain();
     expect(showing(1)).toEqual(["可以試試走過去"]);
     expect(showing(0)).toEqual([]);
   });
@@ -102,7 +104,7 @@ describe("pick to explain", () => {
       "beforeend",
       '<h3>可以試的說法</h3><ul><li>「我陪您去」</li></ul><a href="/guide">看選配指引</a>',
     );
-    runScript();
+    setUpPickExplain();
     radio(0, 0).click();
     expect(live(0).querySelector("h3").textContent).toBe("可以試的說法");
     expect(live(0).querySelector("ul li").textContent).toBe("「我陪您去」");
@@ -126,7 +128,7 @@ describe("pick to explain", () => {
         '<ol><li><svg aria-hidden="true" focusable="false"></svg>' +
           '<label><input type="checkbox" autocomplete="off"><span>擦乾淨</span></label></li></ol>',
       );
-      runScript();
+      setUpPickExplain();
     });
 
     it("copies them with their drawings, and ticking one leaves what is folded alone", () => {
@@ -151,11 +153,65 @@ describe("pick to explain", () => {
     });
   });
 
-  it("keeps nothing and sends nothing", () => {
-    runScript();
+  it("stores nothing and sends nothing itself", () => {
+    setUpPickExplain();
     radio(0, 1).click();
     expect(window.localStorage.length).toBe(0);
     expect(window.sessionStorage.length).toBe(0);
-    expect(readFileSync(SCRIPT, "utf-8")).not.toMatch(/localStorage|sessionStorage|fetch|XMLHttp/);
+    const source = readFileSync(resolve(process.cwd(), "src/pick-explain.js"), "utf-8");
+    expect(source).not.toMatch(/localStorage|sessionStorage|fetch|XMLHttp/);
+  });
+});
+
+// Ticket #865: what return-place.js keeps for a return to the page and gives back. A return on the
+// real pages is in e2e/main_flow.py (ReturnsToCards).
+describe("the picks over a return", () => {
+  const kept = () => vi.mocked(keepState).mock.lastCall[1];
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    serverPage();
+    setUpPickExplain();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    document.body.innerHTML = "";
+  });
+
+  it("are kept as each question's option by its place", () => {
+    expect(kept().read()).toEqual([-1, -1]);
+    radio(1, 0).click();
+    expect(kept().read()).toEqual([-1, 0]);
+  });
+
+  it("come back chosen, with their explanation, which is not said again", () => {
+    kept().put([-1, 1]);
+    expect(radio(1, 1).checked).toBe(true);
+    expect(showing(1)).toEqual(["他看得到您的臉"]);
+    expect(showing(0)).toEqual([]);
+    expect(document.activeElement).toBe(document.body);
+    expect(group(1).querySelector("[data-pick-live]").getAttribute("aria-live")).toBe("off");
+    vi.runAllTimers();
+    expect(live(1).textContent).toBe("他看得到您的臉");
+  });
+
+  it("leave a question alone when the option or its place is gone", () => {
+    kept().put([5]);
+    expect(showing(0)).toEqual([]);
+    expect(showing(1)).toEqual([]);
+    expect(document.querySelector("input:checked")).toBeNull();
+  });
+
+  it("leave a question alone when the person has already picked an option before the script ran", () => {
+    document.body.innerHTML = "";
+    serverPage();
+    radio(0, 0).checked = true;
+    setUpPickExplain();
+    kept().put([1, 1]);
+    expect(radio(0, 0).checked).toBe(true);
+    expect(showing(0)).toEqual(["可以試試先關小聲"]);
+    expect(radio(1, 1).checked).toBe(true);
+    expect(showing(1)).toEqual(["他看得到您的臉"]);
   });
 });

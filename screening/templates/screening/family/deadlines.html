@@ -49,7 +49,7 @@
     <button class="btn {% if results %}btn-outline-primary{% else %}btn-primary{% endif %} btn-lg w-full">{{ submit_label }}</button>
 </form>
 
-<p class="mb-6 no-print"><a class="btn btn-outline-primary btn-lg w-full" href="{% url 'family_guide' %}">回到家人專區</a></p>
+<p class="mb-6 no-print"><a class="btn btn-outline-primary btn-lg w-full" href="{% url 'family_guide' %}" data-return-link>回到家人專區</a></p>
 
 {% include "screening/family/sources.html" %}
 </article>

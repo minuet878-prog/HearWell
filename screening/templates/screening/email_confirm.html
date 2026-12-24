@@ -11,7 +11,7 @@
     {% if confirmed %}
     {% include "screening/bird_dialogue.html" with lead="email_confirmed"|page_lead title="信箱確認好了" %}
     <p class="wrap-anywhere">忘記密碼時，我們會把重設密碼信寄到 {{ user_to_confirm.email }}。</p>
-    <a class="btn btn-primary btn-lg w-full" href="{% url 'index' %}">回首頁</a>
+    <a class="btn btn-primary btn-lg w-full" href="{% url 'index' %}" data-return-link>回首頁</a>
     {% elif user_to_confirm %}
     {% include "screening/bird_dialogue.html" with lead="email_confirm"|page_lead title="確認信箱" %}
     <p class="wrap-anywhere">要確認 <strong>{{ user_to_confirm.email }}</strong> 是 {{ user_to_confirm.username }} 的信箱嗎？</p>

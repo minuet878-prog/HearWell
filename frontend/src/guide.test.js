@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { openFoldsForJump, setUpGuideSplit } from "./guide.js";
+import { keepState } from "./return-place.js";
+
+vi.mock("./return-place.js", () => ({ keepState: vi.fn() }));
 
 // #467: the chapters' folds (H2), which open where a jump lands. #779: my guide's 選配路線
 // entrance went with the route.
@@ -116,5 +119,38 @@ describe("setUpGuideSplit", () => {
     const row = document.querySelector(".guide-cards");
     setUpGuideSplit(row);
     expect([...row.querySelectorAll(".guide-card")].map((c) => c.hidden)).toEqual([true, false, true]);
+  });
+
+  // Ticket #866: what return-place.js keeps for a return to the page and gives back. A return on
+  // the real page is in e2e/main_flow.py (ReturnsToSteps).
+  describe("the card over a return", () => {
+    const kept = () => vi.mocked(keepState).mock.lastCall[1];
+    const shown = () =>
+      [...document.querySelectorAll(".guide-card")].filter((c) => !c.hidden).map((c) => c.dataset.card);
+    const current = () =>
+      [...document.querySelectorAll(".guide-split-btn")].map((b) => b.getAttribute("aria-current"));
+
+    beforeEach(() => {
+      window.history.replaceState(null, "", "/guide");
+      setUpGuideSplit(document.querySelector(".guide-cards"));
+    });
+
+    it("is kept by its code, and comes back without taking the focus or sliding up", () => {
+      document.querySelectorAll(".guide-split-btn")[2].click();
+      expect(kept().read()).toBe("three");
+
+      document.querySelector(".guide-cards").removeAttribute("data-in-view");
+      kept().put("one");
+      expect(shown()).toEqual(["one"]);
+      expect(current()).toEqual(["step", null, null]);
+      expect(document.activeElement).toBe(document.body);
+      expect(document.querySelector("[data-in-view]")).toBeNull();
+    });
+
+    it("is the current one when the card left is gone", () => {
+      kept().put("four");
+      expect(shown()).toEqual(["two"]);
+      expect(current()).toEqual([null, "step", null]);
+    });
   });
 });

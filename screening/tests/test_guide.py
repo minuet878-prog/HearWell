@@ -187,7 +187,7 @@ class GuideChapterTests(TestCase):
     def test_footer_has_the_check_date_and_official_sources(self):
         response = self.client.get(self.url)
         assert_footer(self, response, "2026/10/22", BEFORE_YOU_GO_SOURCES)
-        self.assertContains(response, f'href="{reverse("guide")}">{BACK}</a>')
+        self.assertContains(response, f'href="{reverse("guide")}" data-return-link>{BACK}</a>')
 
     def test_user_without_consent_can_read_it(self):
         self.client.force_login(User.objects.create_user(username="guide_old"))
@@ -214,7 +214,10 @@ class GuideChapterTests(TestCase):
 class ChapterTidyT367Tests(TestCase):
     """#367 (spec #354): the chapters' way back to the guide and their own small fixes."""
 
-    BACK_BUTTON = f'<a class="btn btn-outline-primary btn-lg w-full" href="/guide">{BACK}</a>'
+    BACK_BUTTON = (
+        f'<a class="btn btn-outline-primary btn-lg w-full" href="/guide"'
+        f" data-return-link>{BACK}</a>"
+    )
 
     def chapter(self, slug, **query):
         return self.client.get(reverse("guide_chapter", args=[slug]), query).content.decode()

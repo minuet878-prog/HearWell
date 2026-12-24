@@ -10,6 +10,8 @@ import { setUpJumpHighlight } from "./jump-highlight.js";
 import { setUpPageGlow } from "./page-glow.js";
 import { setUpPageLoading } from "./page-loading.js";
 import { setUpPwaNav } from "./pwa-nav.js";
+import { setUpReturnFolds } from "./return-folds.js";
+import { setUpReturnLinks } from "./return-link.js";
 import { setUpReturnPlace } from "./return-place.js";
 import { setUpSaveBuzz } from "./save-buzz.js";
 import { setUpScrollHint } from "./scroll-hint.js";
@@ -24,9 +26,12 @@ const helpers = [
   // Marks the fields with errors for play-in-view, so it has to come before it.
   () => markFieldErrors(document),
   () => setUpReturnPlace(window, { startEntrances: setUpPlayInView, endSeenEntrances }),
+  () => setUpReturnFolds(document),
   setUpPwaNav,
   () => setUpPageGlow(window),
   () => setUpPageLoading(window),
+  // After page-loading, which passes over a click already taken over.
+  () => setUpReturnLinks(window),
   () => setUpSwitchSlide(window),
   setUpBackToTop,
   () => setUpBackLink(document, window),

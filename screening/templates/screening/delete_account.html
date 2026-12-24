@@ -6,7 +6,7 @@
 {% include "screening/bird_dialogue.html" with title="刪除帳號" %}
 {% if is_admin %}
 <p>管理員帳號請先在後台移除管理員權限，再回來刪除。</p>
-<a class="btn btn-outline-primary btn-lg" href="{% url 'account_settings' %}">回帳號設定</a>
+<a class="btn btn-outline-primary btn-lg" href="{% url 'account_settings' %}" data-return-link>回帳號設定</a>
 {% else %}
 <div class="max-w-form mx-auto">
 <p class="text-center text-balance">刪除後，下面這些資料會全部消失，<strong>無法復原</strong>：</p>

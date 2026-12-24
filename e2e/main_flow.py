@@ -135,12 +135,17 @@ def type_audiogram_date(main, year, month, day):
 # the scroll rather than the clock and never ends.
 TIMED_ANIMATIONS = "document.getAnimations().filter(a => !(a.timeline instanceof ScrollTimeline))"
 
-# Everything this browser keeps for the site, but where each page was left (#862): a number and
-# nothing else, or it is not left out (ReturnsToPlace checks what those records hold).
+# Everything this browser keeps for the site, but where each page was left (#862) and how its parts
+# were (RETURN_STATES, #861): positions and codes and nothing else, or it is not left out
+# (ReturnsToPlace checks what those records hold). A part is named here with the ticket that keeps
+# it, so anything kept under another name still counts as something left behind.
+RETURN_STATES = ("folds", "cards", "picks", "guide", "journey")
 STORED = (
     "JSON.stringify([{...localStorage}, Object.entries(sessionStorage)"
     ".filter(([name, value]) => !(name.startsWith('hearwell:return-place:')"
-    r" && /^\{\"y\":[\d.]+\}$/.test(value))).sort()])"
+    r" && /^\{\"y\":[\d.]+(,\"states\":\{[\w\-\".,:[\]{}]*\})?\}$/.test(value)"
+    " && Object.keys(JSON.parse(value).states ?? {})"
+    f".every(part => {list(RETURN_STATES)}.includes(part)))).sort()])"
 )
 
 
@@ -3677,9 +3682,8 @@ class HearingAidGuideTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestC
             expect(hospitals.first).to_be_in_viewport()
 
             # #367: the chapter's end leads back too; this is the one at its top.
+            # #864 (spec #861): back where it was left, both folds still open.
             self.main().get_by_role("link", name="回到助聽器選配與補助").first.click()
-            self.main().get_by_text("看聽力圖數值與計算公式", exact=True).click()
-            self.main().get_by_role("region", name="身障鑑定門檻").get_by_text("看完整說明").click()
             self.main().get_by_role("link", name="看九號表的流程").click()
             expect(self.page).to_have_url(f"{self.live_server_url}/guide/form-9")
             expect(self.main().get_by_role("heading", level=1)).to_have_text(
@@ -14682,7 +14686,8 @@ class WearMotionTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTest
 
 class PickExplainBackTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServerTestCase):
     """The browser puts a radio back only after the script has looked, and says nothing, so a choice
-    that comes back on 上一頁 would sit there with no explanation. It should not come back."""
+    restored by the browser alone would sit there with no explanation. Since #865 (spec #861), a
+    return brings the choice back with its explanation; a reload still leaves both empty."""
 
     def test_back_shows_no_choice_without_its_explanation(self):
         with self.saving_artifacts():
@@ -14697,6 +14702,14 @@ class PickExplainBackTest(SavesFailureArtifacts, LayoutOnAPhone, StaticLiveServe
                     self.page.goto(f"{self.live_server_url}/privacy")
                     self.page.go_back()
                     expect(self.page).to_have_url(f"{self.live_server_url}{path}")
+                    self.page.wait_for_load_state("load")
+                    radios = question.get_by_role("radio").all()
+                    expect(radios[0]).to_be_checked()
+                    for radio in radios[1:]:
+                        expect(radio).not_to_be_checked()
+                    expect(live).not_to_be_empty()
+
+                    self.page.reload()
                     self.page.wait_for_load_state("load")
                     for radio in question.get_by_role("radio").all():
                         expect(radio).not_to_be_checked()
@@ -20474,12 +20487,11 @@ class ErrorShakeTest(SavesFailureArtifacts, OnAPhone, StaticLiveServerTestCase):
                 self.assert_still_wrong(self.field(label))
 
 
-# Spec #861 (ticket #862, ADR 0094): the site's and the browser's back button return to the
-# place left.
-# Each test runs on both engines, as Safari's scroll anchoring moved the page after a return
-# (ReturnToPlaceTest and ReturnToPlaceSafariTest below). Playwright turns off the browser's
-# back/forward cache, so every return here loads the page again.
-class ReturnsToPlace(SavesFailureArtifacts, OnAPhone):
+# Going away from a page and back, for the tests of what a return brings back (spec #861, ADR 0094).
+# Each group of them runs on both engines, as Safari's scroll anchoring moved the page after a
+# return. Playwright turns off the browser's back/forward cache, so every return here loads the
+# page again.
+class GoesAndReturns(SavesFailureArtifacts, OnAPhone):
     # "The same place" (the spec): within 30px while the content is the same.
     NEAR = 30
 
@@ -20554,6 +20566,67 @@ class ReturnsToPlace(SavesFailureArtifacts, OnAPhone):
     def assert_at(self, place, where=None):
         self.assertAlmostEqual(self.scroll_y(), place, delta=self.NEAR, msg=where)
 
+    def sign_in(self):
+        """A new account with one record, in a context of its own, on the about page."""
+        self.user = consented_user(username=f"return_e2e_{User.objects.count()}", birth_year=1950)
+        self.user.set_password("pw-e2e-return")
+        self.user.save()
+        self.submission = submission_with_answers(self.user, "hhie-s", [4] * 10)
+        client = Client()
+        client.force_login(self.user)
+        self.open("/about")
+        self.context.add_cookies(
+            [
+                {
+                    "name": settings.SESSION_COOKIE_NAME,
+                    "value": client.cookies[settings.SESSION_COOKIE_NAME].value,
+                    "url": self.live_server_url,
+                }
+            ]
+        )
+
+    def keep_a_guest_result(self):
+        """What the answer page keeps in this browser for a guest (guest-results.js)."""
+        questionnaire = Questionnaire.objects.get(code="hhie-s")
+        self.page.evaluate(
+            "result => localStorage.setItem('hearwell:guest-result:hhie-s',"
+            " JSON.stringify({ ...result, finishedAt: Date.now() }))",
+            {
+                "code": "hhie-s",
+                "questionnaireId": questionnaire.pk,
+                "answers": [
+                    {"question": pk, "score": 4}
+                    for pk in questionnaire.questions.values_list("pk", flat=True)
+                ],
+                "wearing": False,
+                "key": "e2e-return",
+            },
+        )
+
+    def hold(self, address):
+        """Keeps the requests for address waiting; they land in the list given back."""
+        held = []
+        self.page.route(address, lambda route: held.append(route))
+        return held
+
+    def step_to(self, start, end):
+        """Scrolls from start to end, a third of a screen at a time, as a person would."""
+        step = 250 if end > start else -250
+        for y in [*range(int(start), int(end), step), int(end)]:
+            self.page.evaluate("y => window.scrollTo({ top: y, behavior: 'instant' })", y)
+            self.page.wait_for_timeout(60)
+
+    def records(self):
+        return self.page.evaluate(
+            "Object.fromEntries(Object.entries(sessionStorage)"
+            ".filter(([name]) => name.startsWith('hearwell:return-place:'))"
+            ".map(([name, record]) => [name, JSON.parse(record)]))"
+        )
+
+
+# Ticket #862: the site's and the browser's back button return to the place left
+# (ReturnToPlaceTest and ReturnToPlaceSafariTest below).
+class ReturnsToPlace(GoesAndReturns):
     # Acceptance 7: the pages whose own scripts change their height as they open, where Safari
     # landed somewhere else about half of the time.
     def test_every_return_to_a_page_its_scripts_change_lands_in_the_same_place(self):
@@ -20759,6 +20832,28 @@ class ReturnsToPlace(SavesFailureArtifacts, OnAPhone):
                 self.page.unroute(late)
                 self.settle()
                 self.assertLess(self.scroll_y(), 200)
+        # Pressing the scrollbar edge also marks the page moved by the person before any key/wheel.
+        with self.subTest(move="scrollbar"):
+            self.scroll_down()
+            self.leave()
+            held = self.hold("**/slow.png")
+            self.page.go_back(wait_until="commit")
+            expect(self.page).to_have_url(f"{self.live_server_url}/family/talk")
+            expect(self.page.locator(".site-footer")).to_be_attached()
+            self.page.wait_for_timeout(300)
+            self.assertEqual(len(held), 1)
+            self.assertFalse(self.page.evaluate("Boolean(window.personMoved)"))
+            edge = self.page.evaluate("innerWidth - 4")
+            self.page.mouse.move(edge, 100)
+            self.page.mouse.down()
+            self.page.mouse.up()
+            self.assertTrue(self.page.evaluate("Boolean(window.personMoved)"))
+            self.page.keyboard.press("Home")
+            wait_until(self.page, "scrollY < 200")
+            held[0].abort()
+            self.page.unroute("**/slow.png")
+            self.settle()
+            self.assertLess(self.scroll_y(), 200)
 
     # Acceptance 27: no scrolling on the way there, and no entrance animation again for what was
     # on screen or above it when the page was left; what was never reached still has its own.
@@ -20838,12 +20933,15 @@ class ReturnsToPlace(SavesFailureArtifacts, OnAPhone):
             self.leave()
             self.assertEqual(len(self.records()), 1)
 
-    # Acceptance 22: a record is a number under the browser's own name for the page.
+    # Acceptance 22: a record is a number, and numbers and codes for the page's parts, under the
+    # browser's own name for the page.
     def test_a_record_says_nothing_of_the_page(self):
         self.sign_in()
         with self.saving_artifacts():
             share = ReportShare.objects.create(user=self.user)
             for path in (
+                "/",
+                "/guide",
                 f"/submission/{self.submission.pk}",
                 f"/shared/{share.token}/report",
                 "/family/visits/deadlines",
@@ -20858,11 +20956,14 @@ class ReturnsToPlace(SavesFailureArtifacts, OnAPhone):
             expect(self.page).to_have_url(f"{self.live_server_url}/qa/results")
             self.leave()
             records = self.records()
-            self.assertEqual(len(records), 5)
+            self.assertEqual(len(records), 7)
             for name, record in records.items():
                 self.assertRegex(name, r"^hearwell:return-place:[0-9A-Za-z-]+$")
-                self.assertEqual(list(record), ["y"])
-                self.assertIsInstance(record["y"], int | float)
+                self.assertIsInstance(record.pop("y"), int | float)
+                states = record.pop("states", {})
+                self.assertEqual(record, {})
+                self.assertLessEqual(set(states), set(RETURN_STATES))
+                self.assertRegex(json.dumps(states, ensure_ascii=False), r"^[\x20-\x7e]*$")
 
     # Acceptance 20.
     def test_signing_out_or_deleting_the_account_clears_the_records(self):
@@ -20890,63 +20991,6 @@ class ReturnsToPlace(SavesFailureArtifacts, OnAPhone):
                 self.page.wait_for_load_state("load")
                 self.assertEqual(self.records(), {})
 
-    def sign_in(self):
-        """A new account with one record, in a context of its own, on the about page."""
-        self.user = consented_user(username=f"return_e2e_{User.objects.count()}", birth_year=1950)
-        self.user.set_password("pw-e2e-return")
-        self.user.save()
-        self.submission = submission_with_answers(self.user, "hhie-s", [4] * 10)
-        client = Client()
-        client.force_login(self.user)
-        self.open("/about")
-        self.context.add_cookies(
-            [
-                {
-                    "name": settings.SESSION_COOKIE_NAME,
-                    "value": client.cookies[settings.SESSION_COOKIE_NAME].value,
-                    "url": self.live_server_url,
-                }
-            ]
-        )
-
-    def keep_a_guest_result(self):
-        """What the answer page keeps in this browser for a guest (guest-results.js)."""
-        questionnaire = Questionnaire.objects.get(code="hhie-s")
-        self.page.evaluate(
-            "result => localStorage.setItem('hearwell:guest-result:hhie-s',"
-            " JSON.stringify({ ...result, finishedAt: Date.now() }))",
-            {
-                "code": "hhie-s",
-                "questionnaireId": questionnaire.pk,
-                "answers": [
-                    {"question": pk, "score": 4}
-                    for pk in questionnaire.questions.values_list("pk", flat=True)
-                ],
-                "wearing": False,
-                "key": "e2e-return",
-            },
-        )
-
-    def hold(self, address):
-        """Keeps the requests for address waiting; they land in the list given back."""
-        held = []
-        self.page.route(address, lambda route: held.append(route))
-        return held
-
-    def step_to(self, start, end):
-        """Scrolls from start to end, a third of a screen at a time, as a person would."""
-        step = 250 if end > start else -250
-        for y in [*range(int(start), int(end), step), int(end)]:
-            self.page.evaluate("y => window.scrollTo({ top: y, behavior: 'instant' })", y)
-            self.page.wait_for_timeout(60)
-
-    def records(self):
-        return self.page.evaluate(
-            "Object.fromEntries(Object.entries(sessionStorage)"
-            ".filter(([name]) => name.startsWith('hearwell:return-place:'))"
-            ".map(([name, record]) => [name, JSON.parse(record)]))"
-        )
-
 
 class ReturnToPlaceTest(ReturnsToPlace, StaticLiveServerTestCase):
     ENGINE = "chromium"
@@ -20954,5 +20998,1060 @@ class ReturnToPlaceTest(ReturnsToPlace, StaticLiveServerTestCase):
 
 
 class ReturnToPlaceSafariTest(ReturnsToPlace, StaticLiveServerTestCase):
+    ENGINE = "webkit"
+    DEVICE = "iPhone 15"
+
+
+# Ticket #863: each fold is as it was left (ReturnFoldsTest and ReturnFoldsSafariTest below).
+class ReturnsToFolds(GoesAndReturns):
+    def folds(self, selector="main details"):
+        """Which of the page's folds are open, in order."""
+        return self.page.locator(selector).evaluate_all("folds => folds.map(fold => fold.open)")
+
+    def press(self, selector, number):
+        """A press on a fold's own line."""
+        self.click_mid_screen(self.page.locator(selector).nth(number).locator(":scope > summary"))
+
+    def record_audiogram(self):
+        audiogram = Audiogram.objects.create(user=self.user, tested_on=date(2026, 9, 28))
+        AudiogramPoint.objects.bulk_create(
+            AudiogramPoint(audiogram=audiogram, ear=ear, conduction="air", frequency=f, db=40)
+            for ear in ("right", "left")
+            for f in (500, 1000, 2000, 4000)
+        )
+        return audiogram
+
+    def assert_open_again(self, selector, number, where):
+        """Opens that fold alone, goes and comes back: it alone is open, at the same place."""
+        self.press(selector, number)
+        left = self.folds(selector)
+        self.assertEqual(left, [i == number for i in range(len(left))], where)
+        self.assertGreater(len(left), 1, where)
+        place = self.scroll_down()
+        self.leave()
+        self.go_back()
+        self.assertEqual(self.folds(selector), left, where)
+        self.assert_at(place, where)
+
+    # Acceptance 9: plain folds, and those the page's own script shuts as it opens (guide.js).
+    def test_the_fold_left_open_is_open_again_and_the_others_shut(self):
+        for path, number in (
+            ("/add_to_home", 1),
+            # 陪伴配戴助聽器, the one of the page's two folds its script shuts.
+            ("/family/hearing-aids", 0),
+            ("/guide/form-9", 1),
+            ("/guide/types-and-prices", 1),
+        ):
+            with self.subTest(path=path):
+                self.open(path)
+                self.assert_open_again("main details", number, path)
+
+    # Acceptance 9 and 10: a graded result's two parts, only one open at a time, the higher one
+    # open at first.
+    def test_a_fold_open_at_first_is_still_shut_and_one_at_a_time_holds(self):
+        self.sign_in()
+        path = f"/submission/{self.submission.pk}"
+        parts = "details.score-impact"
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}{path}")
+            self.assertEqual(self.folds(parts), [True, False])
+            self.assert_open_again(parts, 1, path)
+
+            self.page.goto(f"{self.live_server_url}{path}")
+            self.press(parts, 0)
+            place = self.scroll_down()
+            self.leave()
+            self.go_back()
+            self.assertEqual(self.folds(parts), [False, False])
+            self.assert_at(place)
+
+    # Acceptance 9: folds React draws after the page has opened, beside the page's own.
+    def test_a_fold_drawn_late_is_open_again(self):
+        self.sign_in()
+        with self.saving_artifacts():
+            path = f"/audiograms/{self.record_audiogram().pk}/speech-banana"
+            for number in (0, 1):
+                self.page.goto(f"{self.live_server_url}{path}")
+                expect(self.page.locator("#speech-banana details")).to_be_attached()
+                self.assert_open_again("main details", number, f"{path} {number}")
+
+    # Acceptance 9: marking an audiogram starts over from its first step, which has no folds; they
+    # are as they were left once their step is opened, and from then on as the person sets them.
+    def test_the_folds_of_an_audiogram_s_steps_are_as_left_once_drawn(self):
+        self.sign_in()
+        folds = ".audiogram-app details"
+
+        def next_step():
+            self.click_mid_screen(
+                self.main().get_by_role("button", name=re.compile("下一步|換左耳"))
+            )
+
+        def leave_and_return():
+            self.leave()
+            self.go_back()
+            self.assertEqual(self.folds(folds), [])
+
+        self.page.on("dialog", lambda dialog: dialog.accept())
+        with self.saving_artifacts():
+            edit = f"/audiograms/{self.record_audiogram().pk}/edit"
+            self.page.goto(f"{self.live_server_url}{edit}")
+            next_step()
+            self.press(folds, 1)
+            self.assertEqual(self.folds(folds), [False, True])
+            leave_and_return()
+            next_step()
+            self.assertEqual(self.folds(folds), [False, True])
+            self.press(folds, 1)
+            next_step()
+            self.assertEqual(self.folds(folds), [False, False])
+
+            # A new one: 怎麼標記 is a fold on the second ear only, over 用數值輸入.
+            self.page.goto(f"{self.live_server_url}/audiograms/new")
+            type_audiogram_date(self.main(), "115", "10", "1")
+            next_step()
+            self.assertEqual(self.folds(folds), [False])
+            next_step()
+            self.press(folds, 1)
+            self.assertEqual(self.folds(folds), [False, True])
+            leave_and_return()
+            type_audiogram_date(self.main(), "115", "10", "1")
+            next_step()
+            self.assertEqual(self.folds(folds), [True])
+            next_step()
+            self.assertEqual(self.folds(folds), [False, True])
+
+    # Pressed, or opened by key, while the page's scripts are still on their way: that holds.
+    def test_a_fold_the_person_has_set_meanwhile_is_left_alone(self):
+        def return_and_press(selector, number, key=None):
+            self.scroll_down()
+            self.leave()
+            held = self.hold("**/site-shell*.js")
+            self.page.go_back(wait_until="commit")
+            expect(self.page.locator(".site-footer")).to_be_attached()
+            if key:
+                self.page.locator(selector).nth(number).locator(":scope > summary").press(key)
+            else:
+                self.press(selector, number)
+            self.assertEqual(len(held), 1)
+            held[0].continue_()
+            self.page.unroute("**/site-shell*.js")
+            self.settle()
+
+        self.sign_in()
+        with self.saving_artifacts():
+            for key in (None, "Enter", "Space"):
+                with self.subTest(key=key):
+                    self.page.goto(f"{self.live_server_url}/add_to_home")
+                    self.press("main details", 1)
+                    return_and_press("main details", 0, key)
+                    self.assertEqual(self.folds(), [True, True])
+
+            # Only one at a time: the one left open does not shut the one just opened.
+            parts = "details.score-impact"
+            self.page.goto(f"{self.live_server_url}/submission/{self.submission.pk}")
+            return_and_press(parts, 1)
+            self.assertEqual(self.folds(parts), [False, True])
+
+    # An address that names a part opens the fold there; back on it, the folds are as left.
+    def test_a_named_part_of_the_page_does_not_decide_the_folds(self):
+        self.open("/guide/types-and-prices#where-to-buy-title")
+        with self.saving_artifacts():
+            wait_until(
+                self.page, "!document.documentElement.classList.contains('guide-folds-pending')"
+            )
+            self.assertEqual(self.folds()[:3], [False, False, True])
+            self.press("main details", 2)
+            self.press("main details", 0)
+            place = self.scroll_down()
+            self.leave()
+            self.go_back()
+            self.assertEqual(self.folds()[:3], [True, False, False])
+            self.assert_at(place)
+
+    # Only a return: opened again or reloaded, the page is as it always was.
+    def test_opening_or_reloading_a_page_does_not_open_its_folds(self):
+        self.open("/add_to_home")
+        with self.saving_artifacts():
+            self.press("main details", 1)
+            self.leave()
+            self.page.goto(f"{self.live_server_url}/add_to_home")
+            self.settle()
+            self.assertEqual(self.folds(), [False, False])
+            self.press("main details", 1)
+            self.page.reload()
+            self.settle()
+            self.assertEqual(self.folds(), [False, False])
+
+    # A guest's result, drawn from the server's answer, 清除這次結果 among its folds: opening that
+    # one takes the focus and the page to its question, which a return must not.
+    def test_a_guest_s_result_has_its_folds_as_left(self):
+        self.open("/about")
+        self.keep_a_guest_result()
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/guest/result/hhie-s")
+            expect(self.main().locator("[data-guest-shown]")).to_be_visible()
+            clearing = self.main().locator("[data-guest-clear]")
+            self.click_mid_screen(clearing.locator(":scope > summary"))
+            left = self.folds()
+            self.assertIn(True, left)
+            self.page.wait_for_timeout(300)
+            self.page.evaluate("window.scrollTo({ top: 400, behavior: 'instant' })")
+            self.leave()
+            self.go_back()
+            self.assertEqual(self.folds(), left)
+            self.assert_at(400)
+            expect(self.main().locator("[data-guest-clear-question]")).not_to_be_focused()
+
+
+class ReturnFoldsTest(ReturnsToFolds, StaticLiveServerTestCase):
+    ENGINE = "chromium"
+    DEVICE = "Pixel 7"
+
+
+class ReturnFoldsSafariTest(ReturnsToFolds, StaticLiveServerTestCase):
+    ENGINE = "webkit"
+    DEVICE = "iPhone 15"
+
+
+# Ticket #865: the stacked cards and 點選看說明 come back as they were left (ReturnCardsTest and
+# ReturnCardsSafariTest below).
+class ReturnsToCards(GoesAndReturns):
+    # What a return must not do, watched from before the page's own scripts put things back: say
+    # the cards' place or an explanation again (said: a live region's change while it is not off),
+    # slide a card (between: a card seen part of the way there) or play the front card's drawing
+    # (drawn: one seen under way). Looked at in every frame, so no test waits for the right moment.
+    # It listens on the document, ahead of return-place.js there: the style is asked for first, so
+    # a card put in front would slide from where the page opened. A drawing is under way by its
+    # state: WebKit gives some that are over a progress just short of 1.
+    WATCH = """document.addEventListener('DOMContentLoaded', () => {
+        window.said = []; window.between = []; window.drawn = [];
+        const cards = () => [...document.querySelectorAll('.card-stack-card')];
+        cards().forEach(card => getComputedStyle(card).opacity);
+        new MutationObserver(changes => changes.forEach(({ target }) => {
+            const region = target.closest?.('[aria-live]');
+            if (region && region.ariaLive !== 'off') {
+                said.push(region.matches('[data-pick-live]') ? 'explanation' : region.className);
+            }
+        })).observe(document.body, { childList: true, subtree: true });
+        const look = () => {
+            const partly = cards().map(card => getComputedStyle(card).opacity)
+                .filter(opacity => !['0', '1'].includes(opacity));
+            if (partly.length) between.push(partly);
+            document.getAnimations().forEach(({ animationName, effect, playState }) => {
+                if (!animationName?.startsWith('play-once-') || playState !== 'running') return;
+                const card = effect.target.closest('.card-stack-card:not([inert])');
+                if (card && effect.getComputedTiming().progress > 0) drawn.push(card.ariaLabel);
+            });
+            requestAnimationFrame(look);
+        };
+        look();
+    })"""
+
+    def open(self, path, **options):
+        super().open("/about", **options)
+        self.page.add_init_script(self.WATCH)
+        self.page.goto(f"{self.live_server_url}{path}")
+
+    def assert_put_back_quietly(self):
+        self.assertEqual(self.page.evaluate("said"), [])
+        self.assertEqual(self.page.evaluate("between"), [])
+        self.assertTrue(self.page.evaluate("document.activeElement === document.body"))
+
+    def card(self, place, total):
+        """The card at the front, checked to be this one, in the words and in the dots too."""
+        name = re.compile(rf"^第 {place} 張，共 {total} 張：")
+        expect(self.main().locator(".card-stack-position")).to_have_text(name)
+        card = self.main().get_by_role("group", name=name)
+        expect(card).to_have_attribute("data-offset", "0")
+        self.assertEqual(
+            self.main()
+            .locator(".card-stack-dots > span")
+            .evaluate_all("dots => dots.map(dot => dot.hasAttribute('data-current'))"),
+            [n == place for n in range(1, total + 1)],
+        )
+        return card
+
+    def to_card_three(self, total):
+        self.card(1, total)
+        for place in (2, 3):
+            self.main().get_by_role("button", name="下一張").click()
+            card = self.card(place, total)
+        return card
+
+    # Acceptance 15.
+    def test_the_stacked_cards_come_back_to_the_one_left(self):
+        self.sign_in()
+        self.page.add_init_script(self.WATCH)
+        for path, total, tab in (("/learn", 5, "了解"), ("/questionnaire_list", 3, "問卷")):
+            with self.saving_artifacts(), self.subTest(path=path):
+                self.page.goto(f"{self.live_server_url}{path}")
+                link = self.to_card_three(total).get_by_role("link")
+                # Down a little, the card's link still well on screen.
+                self.page.evaluate("window.scrollTo({ top: 150, behavior: 'instant' })")
+                place = self.scroll_y()
+                self.assertEqual(place, 150)
+                link.click()
+                expect(self.page).not_to_have_url(f"{self.live_server_url}{path}")
+                self.page.wait_for_load_state("load")
+                self.go_back()
+                self.assert_at(place)
+                self.card(3, total)
+                self.assert_put_back_quietly()
+
+                # From there the cards change, and say so, as always.
+                position = self.main().locator(".card-stack-position")
+                expect(position).to_have_attribute("aria-live", "polite")
+                self.main().get_by_role("button", name="上一張").click()
+                self.card(2, total)
+                self.assertIn("card-stack-position", self.page.evaluate("said"))
+
+                # The tab opens the page anew.
+                self.leave()
+                self.page.get_by_role("navigation", name="主要導覽").get_by_role(
+                    "link", name=tab
+                ).click()
+                expect(self.page).to_have_url(f"{self.live_server_url}{path}")
+                self.settle()
+                self.card(1, total)
+
+    # Its drawing is over, as it has been seen; a card not seen yet still draws its own (#754).
+    def test_the_card_come_back_to_does_not_draw_itself_again(self):
+        self.open("/learn")
+        with self.saving_artifacts():
+            self.to_card_three(5)
+            wait_until(self.page, "drawn.some(card => card.startsWith('第 3 張'))")
+            self.leave()
+            self.go_back()
+            card = self.card(3, 5)
+            self.assertEqual(self.page.evaluate("drawn"), [])
+            expect(card.locator("[data-play-in-view]")).to_have_attribute("data-in-view", "")
+            unseen = self.main().locator(".card-stack-card").nth(3).locator("[data-play-in-view]")
+            expect(unseen).not_to_have_attribute("data-in-view", "")
+            self.main().get_by_role("button", name="下一張").click()
+            wait_until(self.page, "drawn.some(card => card.startsWith('第 4 張'))")
+
+    # The cards may be fewer by then: with the one left gone, the first, and no error.
+    def test_a_card_that_is_gone_leaves_the_first_one_in_front(self):
+        self.sign_in()
+        errors = []
+        self.page.on("pageerror", lambda error: errors.append(str(error)))
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/questionnaire_list")
+            self.to_card_three(3)
+            place = self.scroll_down()
+            self.leave()
+            with patch("screening.views.answering.STACK_SIZE", 2):
+                self.go_back()
+                self.card(1, 2)
+            self.assert_at(place)
+            self.assertEqual([e for e in errors if "ResizeObserver loop" not in e], [])
+
+    # Acceptance 16: one explanation picked in each question chosen here, by its place.
+    def test_the_picked_explanation_is_still_there_and_no_tick_is(self):
+        ticks = "input[type=checkbox]:checked"
+        for path, picks in (
+            ("/family/talk", {COMMUNICATION_SCENARIOS[1]: 1}),
+            ("/family/reluctant", {RELUCTANT_SITUATIONS: 2}),
+            (
+                "/family/hearing-aids",
+                {HEARING_AID_PROBLEMS: 0, HEARING_AID_WEAR: 1, HEARING_AID_CARE: 0},
+            ),
+        ):
+            with self.subTest(path=path):
+                self.open(path)
+                questions = self.main().locator("[data-pick-explain]")
+                shown = questions.locator("[data-pick-live]")
+                picked = questions.locator("input[type=radio]:checked")
+                with self.saving_artifacts():
+                    for pick, option in picks.items():
+                        self.main().locator(f"input[name='{pick.code}']").nth(option).check()
+                    if path == "/family/hearing-aids":
+                        for box in shown.get_by_role("checkbox").all():
+                            box.check()
+                        self.assertGreater(self.main().locator(ticks).count(), 0)
+                    words = shown.all_inner_texts()
+                    self.assertEqual(len([said for said in words if said]), len(picks))
+
+                    # With the last explanation on screen.
+                    last = shown.filter(has_text=re.compile(r"\S")).last
+                    last.evaluate(
+                        "el => el.scrollIntoView({ block: 'start', behavior: 'instant' })"
+                    )
+                    place = self.scroll_y()
+                    self.assertGreater(place, 0)
+                    self.leave()
+                    self.go_back()
+                    self.assert_at(place)
+                    expect(last).to_be_in_viewport()
+                    self.assertEqual(shown.all_inner_texts(), words)
+                    expect(picked).to_have_count(len(picks))
+                    for pick, option in picks.items():
+                        expect(
+                            self.main().locator(f"input[name='{pick.code}']").nth(option)
+                        ).to_be_checked()
+                    expect(self.main().locator(ticks)).to_have_count(0)
+                    self.assert_put_back_quietly()
+
+                    # Another pick is said as always.
+                    region = questions.first.locator("[data-pick-live]")
+                    expect(region).to_have_attribute("aria-live", "polite")
+                    questions.first.get_by_role("radio").nth(1).check()
+                    self.assertIn("explanation", self.page.evaluate("said"))
+
+                    # Opened anew, everything is put away.
+                    self.page.goto(f"{self.live_server_url}{path}")
+                    self.settle()
+                    expect(picked).to_have_count(0)
+                    self.assertEqual("".join(shown.all_inner_texts()), "")
+
+
+class ReturnCardsTest(ReturnsToCards, StaticLiveServerTestCase):
+    ENGINE = "chromium"
+    DEVICE = "Pixel 7"
+
+
+class ReturnCardsSafariTest(ReturnsToCards, StaticLiveServerTestCase):
+    ENGINE = "webkit"
+    DEVICE = "iPhone 15"
+
+
+# Ticket #866: my guide's 引導卡 and the home page's 照顧旅程 are at the step left (ReturnStepsTest
+# and ReturnStepsSafariTest below).
+class ReturnsToSteps(GoesAndReturns):
+    # What a return must not do, watched in every frame from before the page's own scripts put
+    # the step back: play a card sliding up or a stamp pressing down (one seen under way). Its
+    # state tells a finished one: Safari gives a stamp at its end a progress just under 1.
+    WATCH = """addEventListener('DOMContentLoaded', () => {
+        window.played = [];
+        const look = () => {
+            document.getAnimations().forEach(({ animationName, effect, playState }) => {
+                if (animationName?.startsWith('play-once-') && playState !== 'finished'
+                    && effect.getComputedTiming().progress > 0
+                    && effect.target.closest('.guide-cards, .journey-steps')) {
+                    played.push(animationName);
+                }
+            });
+            requestAnimationFrame(look);
+        };
+        look();
+    })"""
+
+    def sign_in(self):
+        super().sign_in()
+        self.page.add_init_script(self.WATCH)
+        self.errors = []
+        self.page.on("pageerror", lambda error: self.errors.append(str(error)))
+
+    def assert_put_back_quietly(self):
+        self.assertEqual(self.page.evaluate("played"), [])
+        self.assertTrue(self.page.evaluate("document.activeElement === document.body"))
+        # Safari's notice that a resize is handled a frame later, there before #862 too.
+        self.assertEqual([e for e in self.errors if "ResizeObserver loop" not in e], [])
+
+    def press_where_it_is(self, link):
+        """Presses the link in the screen's middle: gives back the place the page is left at. Not
+        click(), which may scroll the page once more."""
+        url = self.page.url
+        place = link.evaluate(
+            "el => { el.scrollIntoView({ block: 'center', behavior: 'instant' });"
+            " el.click(); return scrollY; }"
+        )
+        expect(self.page).not_to_have_url(url)
+        self.page.wait_for_load_state("load")
+        return place
+
+    def assert_card(self, title):
+        """This 引導卡 alone is shown, and the list of steps says so."""
+        shown = self.main().locator(".guide-card:not([hidden])")
+        expect(shown.locator(".guide-card-title")).to_have_text([title])
+        current = self.main().locator(".guide-split-btn[aria-current]")
+        expect(current.locator(".guide-split-label")).to_have_text([title])
+        return shown
+
+    def pick_card(self, title):
+        """From the list of steps, which only a wide screen has."""
+        self.click_mid_screen(self.main().locator(".guide-split-btn").filter(has_text=title))
+        return self.assert_card(title)
+
+    def assert_step(self, number):
+        """This step of the 照顧旅程 alone is open, and the row of steps says so."""
+        for selector, there in (
+            (".journey-about", "all => all.map(step => step.open)"),
+            (".journey-pills button", "all => all.map(b => b.hasAttribute('aria-current'))"),
+        ):
+            self.assertEqual(
+                self.main().locator(selector).evaluate_all(there),
+                [n == number for n in range(1, 8)],
+                selector,
+            )
+        return self.main().locator(".journey-step").nth(number - 1)
+
+    def pick_step(self, number):
+        self.click_mid_screen(self.main().locator(".journey-pills button").nth(number - 1))
+        return self.assert_step(number)
+
+    def press_the_home_tab(self):
+        tabs = self.page.get_by_role("navigation", name="主要導覽")
+        tabs.get_by_role("link", name="首頁").click()
+        expect(self.page).to_have_url(f"{self.live_server_url}/")
+        self.settle()
+
+    # Acceptance 11 and 12.
+    def test_the_guide_comes_back_to_the_card_left_with_its_stamp(self):
+        guide = f"{self.live_server_url}/guide"
+        left, now = "去找助聽器公司之前", "助聽器的種類與價格"
+        for button in ("the page's", "the browser's"):
+            with self.subTest(button=button), self.saving_artifacts():
+                self.sign_in()
+                AidAndSubsidy.objects.create(
+                    user=self.user, certificate="yes", form_9_done=True, notice_received=True
+                )
+                self.page.goto(guide)
+                card = self.assert_card(left)
+                expect(card.locator(".done-stamp")).to_have_count(0)
+                place = self.press_where_it_is(card.get_by_role("link"))
+                expect(self.page).to_have_url(f"{guide}/before-you-go")
+                if button == "the page's":
+                    self.page.get_by_role("link", name="回上一頁").click()
+                    expect(self.page).to_have_url(guide)
+                    self.settle()
+                else:
+                    self.go_back()
+                expect(self.assert_card(left).locator(".done-stamp")).to_be_in_viewport()
+                self.assert_at(place)
+                self.assert_put_back_quietly()
+
+                # Opened again from the home page, or reloaded, it is at the step to do now.
+                self.press_the_home_tab()
+                self.click_mid_screen(self.main().locator("a.home-door[href='/guide']"))
+                expect(self.page).to_have_url(guide)
+                self.settle()
+                self.assert_card(now)
+                self.page.go_back()
+                self.go_back()
+                self.assert_card(left)
+                self.page.reload()
+                self.assert_card(now)
+
+    # Acceptance 14: the certificate's answer changed meanwhile, so that card is there no more.
+    def test_a_card_that_is_gone_leaves_the_guide_at_the_step_to_do_now(self):
+        self.sign_in()
+        AidAndSubsidy.objects.create(user=self.user, certificate="yes", form_9_done=True)
+        guide = f"{self.live_server_url}/guide"
+        with self.saving_artifacts():
+            self.page.goto(guide)
+            self.assert_card("收到核定公文")
+            place = self.press_where_it_is(self.main().locator("a[href='/guide/progress']").first)
+            self.main().get_by_role("radio", name="還沒開始辦").check()
+            self.click_mid_screen(self.main().get_by_role("button", name="儲存"))
+            expect(self.page).to_have_url(guide)
+            self.page.go_back()
+            expect(self.page).to_have_url(f"{guide}/progress")
+            self.go_back()
+            expect(self.page).to_have_url(guide)
+            gone = self.main().locator(".guide-card-title").filter(has_text="收到核定公文")
+            expect(gone).to_have_count(0)
+            self.assert_card("記錄聽力圖")
+            self.assert_at(place)
+            self.assert_put_back_quietly()
+
+    # 已收到 still goes on to the next card by itself; back on that page, the card left counts.
+    def test_received_goes_on_as_before_and_a_return_does_not_play_it_again(self):
+        self.sign_in()
+        AidAndSubsidy.objects.create(user=self.user, certificate="yes", form_9_done=True)
+        # Wide enough for the list of steps, to leave from another card than the one to do now.
+        self.page.set_viewport_size({"width": 1280, "height": 800})
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/guide")
+            self.click_mid_screen(self.main().get_by_role("button", name="已收到"))
+            self.assert_card("去找助聽器公司之前")
+            self.pick_card("九號表")
+            place = self.scroll_y()
+            self.leave()
+            self.go_back()
+            self.assert_card("九號表")
+            self.assert_at(place)
+            # Longer than the stamped card is shown for before the page goes on.
+            self.page.wait_for_timeout(1700)
+            self.assert_card("九號表")
+            self.assert_put_back_quietly()
+
+    # Acceptance 13.
+    def test_the_care_journey_comes_back_to_the_step_left(self):
+        self.sign_in()
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/")
+            self.assert_step(2)
+            place = self.press_where_it_is(
+                self.pick_step(5).get_by_role("link", name=re.compile("身障證明"))
+            )
+            self.go_back()
+            self.assert_step(5)
+            self.assert_at(place)
+            self.assert_put_back_quietly()
+
+            self.press_the_home_tab()
+            self.assert_step(2)
+
+            # A done step's stamp, seen pressed down once, is simply there.
+            stamp = self.pick_step(1).locator(".done-stamp")
+            stamp.evaluate("el => el.scrollIntoView({ block: 'center', behavior: 'instant' })")
+            wait_until(self.page, "played.includes('play-once-stamp')")
+            self.leave()
+            self.go_back()
+            expect(self.assert_step(1).locator(".done-stamp")).to_be_in_viewport()
+            self.assert_put_back_quietly()
+            self.page.reload()
+            self.settle()
+            self.assert_step(2)
+
+    # The reminder's button still comes back to its own step, named in the address; back on that
+    # page later, the step left counts and not the address.
+    def test_the_address_does_not_decide_the_step_on_a_return(self):
+        self.sign_in()
+        User.objects.filter(pk=self.user.pk).update(
+            email="return@example.com", confirmed_email="return@example.com"
+        )
+        AidAndSubsidy.objects.create(
+            user=self.user, fitted_on=timezone.localdate() - timedelta(days=10)
+        )
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/")
+            reminder = self.pick_step(6).get_by_role("button", name="到期時寄 email 提醒我")
+            self.click_mid_screen(reminder)
+            expect(self.page).to_have_url(f"{self.live_server_url}/#benefit-reminder")
+            self.settle()
+            self.assert_step(6)
+            self.pick_step(3)
+            place = self.scroll_y()
+            self.leave()
+            self.go_back()
+            self.assert_step(3)
+            self.assert_at(place)
+
+    # Pressed while the page's scripts are still on their way: that step holds.
+    def test_a_step_the_person_has_opened_meanwhile_is_left_alone(self):
+        self.sign_in()
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/")
+            self.pick_step(5)
+            self.leave()
+            held = self.hold("**/care-journey*.js")
+            self.page.go_back(wait_until="commit")
+            expect(self.page.locator(".site-footer")).to_be_attached()
+            self.click_mid_screen(self.main().locator(".journey-about > summary").nth(2))
+            self.assertEqual(len(held), 1)
+            held[0].continue_()
+            self.page.unroute("**/care-journey*.js")
+            self.settle()
+            self.assert_step(3)
+
+
+class ReturnStepsTest(ReturnsToSteps, StaticLiveServerTestCase):
+    ENGINE = "chromium"
+    DEVICE = "Pixel 7"
+
+
+class ReturnStepsSafariTest(ReturnsToSteps, StaticLiveServerTestCase):
+    ENGINE = "webkit"
+    DEVICE = "iPhone 15"
+
+
+# Ticket #864: the 「回到…」 and 「回…」 links return to the place left, as the back button does
+# (ReturnLinksTest and ReturnLinksSafariTest below).
+class ReturnsByLink(GoesAndReturns):
+    NO_NAVIGATION = "Object.defineProperty(window, 'navigation', { value: null })"
+
+    def go(self, path):
+        self.page.goto(f"{self.live_server_url}{path}")
+
+    def link(self, name):
+        return self.main().get_by_role("link", name=name).first
+
+    def follow(self, link):
+        """Presses the link in the screen's middle; gives back where the page was as it was
+        pressed, as Playwright may scroll once more before that."""
+        link.evaluate(
+            "el => el.addEventListener('click',"
+            " () => sessionStorage.setItem('e2e-pressed-at', Math.round(scrollY)))"
+        )
+        url = self.page.url
+        self.click_mid_screen(link)
+        expect(self.page).not_to_have_url(url)
+        self.page.wait_for_load_state("load")
+        return int(self.page.evaluate("sessionStorage.getItem('e2e-pressed-at')"))
+
+    def return_by(self, name, path):
+        """Presses the 「回…」 link called name, which leads to path."""
+        self.follow(self.link(name))
+        self.assertEqual(urlparse(self.page.url).path, path)
+        self.settle()
+
+    def place_down(self):
+        """scroll_down, on a page that may be too short for it: then in a lower window."""
+        self.page.wait_for_load_state("load")
+        self.wait_until_drawn()
+        self.page.evaluate(
+            "window.scrollTo({ top: (document.documentElement.scrollHeight - innerHeight) * 0.7,"
+            " behavior: 'instant' })"
+        )
+        place = self.scroll_y()
+        self.assertGreater(place, 3 * self.NEAR, self.page.url)
+        return place
+
+    # Acceptance 1.
+    def test_back_to_the_family_zone_lands_where_it_was_left(self):
+        self.open("/family")
+        with self.saving_artifacts():
+            place = self.follow(self.link("怎麼跟他說話"))
+            self.assertGreater(place, 3 * self.NEAR)
+            self.return_by("回到家人專區", "/family")
+            self.assert_at(place)
+
+    # Acceptance 3.
+    def test_back_to_the_guide_skips_the_chapters_read_since(self):
+        self.open("/about")
+        with self.saving_artifacts():
+            self.go("/guide")
+            place = self.follow(self.main().locator(".chapter-tile").first)
+            self.assertGreater(place, 3 * self.NEAR)
+            for _ in range(3):
+                self.follow(self.link("下一章"))
+            self.return_by("回到助聽器選配與補助", "/guide")
+            self.assert_at(place)
+            self.page.get_by_role("link", name="回上一頁").click()
+            expect(self.page).to_have_url(f"{self.live_server_url}/about")
+
+    # Acceptance 4.
+    def test_a_page_seen_more_than_once_returns_to_the_last_place(self):
+        self.open("/family")
+        with self.saving_artifacts():
+            first = self.follow(self.link("怎麼跟他說話"))
+            self.go("/family")
+            last = self.scroll_down()
+            self.assertGreater(abs(last - first), 3 * self.NEAR)
+            self.go("/family/reluctant")
+            self.return_by("回到家人專區", "/family")
+            self.assert_at(last)
+
+    # Acceptance 5, with a page before that is another one too.
+    def test_a_page_not_seen_yet_opens_at_its_top(self):
+        for before in ("/family/talk", "/about"):
+            with self.subTest(before=before):
+                self.open(before)
+                if before != "/family/talk":
+                    self.scroll_down()
+                    self.go("/family/talk")
+                self.return_by("回到家人專區", "/family")
+                self.assertEqual(self.scroll_y(), 0)
+
+    # Acceptance 8.
+    def test_back_to_my_records_keeps_the_questionnaire_and_the_place(self):
+        self.sign_in()
+        for wearing in (True, False):
+            submission_with_answers(self.user, "hhie-s", [2] * 10, wearing_hearing_aid=wearing)
+        tab = "/my_hearing?questionnaire=hhie-s"
+        with self.saving_artifacts():
+            self.go(tab)
+            self.wait_until_drawn()
+            self.main().get_by_text("配戴狀態比較").click()
+            place = self.follow(self.link("比較戴與不戴助聽器"))
+            self.assertGreater(place, 3 * self.NEAR)
+            # The link's own address names it too: another one shows which of the two it went by.
+            self.link("回我的紀錄").evaluate("el => { el.href = '/my_hearing?questionnaire=thi'; }")
+            self.return_by("回我的紀錄", "/my_hearing")
+            expect(self.page).to_have_url(f"{self.live_server_url}{tab}")
+            self.assert_at(place)
+
+    # Acceptance 17: each kind of page they lead to, from each kind of page they are on.
+    def assert_returns(self, ways):
+        for path, source, name in ways:
+            with self.subTest(source=source), self.saving_artifacts():
+                self.go(path)
+                place = self.place_down()
+                self.go(source)
+                self.return_by(name, urlparse(path).path)
+                self.assert_at(place, source)
+
+    def test_every_way_back_returns_to_the_place_left(self):
+        self.open("/about")
+        family = [
+            ("/family", f"/family/{page}", "回到家人專區")
+            for page in (
+                "talk",
+                "reluctant",
+                "signs",
+                "hearing-aids",
+                "visits",
+                "visits/subsidy",
+                "visits/deadlines",
+            )
+        ]
+        self.assert_returns(
+            [
+                *family,
+                ("/guide", "/guide/form-9", "回到助聽器選配與補助"),
+                ("/learn", "/learn/simulator", "回到了解"),
+                ("/qa", "/qa/topic/hearing-aids", "回問答小助手"),
+                ("/qa", "/qa/brands-and-shops", "回問答小助手首頁"),
+                ("/", "/shared/no-such-share", "回首頁"),
+                ("/", "/reminder/cancelled", "回首頁"),
+            ]
+        )
+        # Too short a page to be scrolled on a phone held upright.
+        self.page.set_viewport_size({"width": 390, "height": 420})
+        self.assert_returns(
+            [
+                ("/login", "/forgot_password", "回到登入"),
+                ("/login", "/forgot_password/sent", "回到登入"),
+            ]
+        )
+
+    def test_every_way_back_signed_in_returns_to_the_place_left(self):
+        self.sign_in()
+        for tested_on in (date(2026, 9, 28), date(2026, 10, 5)):
+            audiogram = Audiogram.objects.create(user=self.user, tested_on=tested_on)
+            AudiogramPoint.objects.bulk_create(
+                AudiogramPoint(audiogram=audiogram, ear=ear, conduction="air", frequency=f, db=40)
+                for ear in ("right", "left")
+                for f in (500, 1000, 2000, 4000)
+            )
+        reminder = RetestReminder.objects.create(
+            user=self.user, enabled=True, enabled_on=date(2026, 11, 16)
+        )
+        hhie_s = self.submission.questionnaire_id
+        records, own = "/my_hearing?questionnaire=hhie-s", f"/audiograms/{audiogram.pk}"
+        self.assert_returns(
+            [
+                (records, "/my_hearing/manage", "完成，回我的紀錄"),
+                (records, f"/comparisons/{hhie_s}", "回我的紀錄"),
+                (records, "/report", "回我的紀錄"),
+                ("/audiograms", "/my_hearing/manage?from=audiograms", "完成，回我的紀錄"),
+                ("/audiograms", own, "回聽力圖清單"),
+                ("/audiograms", "/audiograms/compare", "回聽力圖清單"),
+                ("/audiograms", "/audiograms/import", "不匯入了，回聽力圖清單"),
+                ("/audiograms", "/audiograms/new", "不新增了，回聽力圖清單"),
+                (own, f"{own}/speech-banana", "回這張聽力圖"),
+                (own, f"{own}/edit", "不修改了，回到這張聽力圖"),
+                ("/account", "/account/birth-year", "取消，回帳號設定"),
+                ("/", "/audiograms/new?next=/", "還沒有報告，回首頁"),
+                ("/", f"/reminder/cancel/{reminder.cancel_token}", "不取消，回首頁"),
+            ]
+        )
+        # 新增 email asks for the password first, on a page of its own.
+        with self.saving_artifacts():
+            self.go("/account")
+            place = self.place_down()
+            self.go("/account/email")
+            self.main().get_by_label("密碼", exact=True).fill("pw-e2e-return")
+            self.main().get_by_role("button", name="確認", exact=True).click()
+            expect(self.page).to_have_url(f"{self.live_server_url}/account/email")
+            self.return_by("取消，回帳號設定", "/account")
+            self.assert_at(place)
+
+    # Acceptance 18.
+    def test_a_new_tab_is_still_a_new_tab(self):
+        self.open("/family")
+        with self.saving_artifacts():
+            self.scroll_down()
+            self.go("/family/talk")
+            ways = [{"modifiers": ["ControlOrMeta"]}]
+            if self.ENGINE == "chromium":  # Playwright's WebKit opens no link by the middle button
+                ways.append({"button": "middle"})
+            for way in ways:
+                with self.subTest(way=way):
+                    with self.context.expect_page() as opened:
+                        self.click_mid_screen(self.link("回到家人專區"), **way)
+                    expect(opened.value).to_have_url(f"{self.live_server_url}/family")
+                    self.page.wait_for_timeout(300)
+                    expect(self.page).to_have_url(f"{self.live_server_url}/family/talk")
+                    opened.value.close()
+
+    # Acceptance 19, and the same on browsers without the Navigation API, where the page before
+    # may itself be what a sent form was answered with.
+    def test_no_form_is_sent_again(self):
+        for case in ("Navigation API", "older browser"):
+            with self.subTest(case=case):
+                self.open("/about")
+                if case == "older browser":
+                    self.page.add_init_script(self.NO_NAVIGATION)
+                sent = []
+                self.page.on(
+                    "request",
+                    lambda request, sent=sent: (
+                        sent.append(urlparse(request.url).path)
+                        if request.method == "POST"
+                        else None
+                    ),
+                )
+                self.go("/family/visits/deadlines")
+                self.main().get_by_label("收到核定通知日期").fill("2026-06-01")
+                self.main().get_by_role("button", name="試算", exact=True).click()
+                expect(self.main().get_by_text("試算結果")).to_be_visible()
+                self.follow(self.page.locator(".site-footer").get_by_role("link", name="意見回饋"))
+                self.main().locator("textarea").fill("字很清楚")
+                self.main().get_by_role("button", name="送出", exact=True).click()
+                self.return_by("回到剛才那一頁", "/family/visits/deadlines")
+                expect(self.main().get_by_role("button", name="試算", exact=True)).to_be_visible()
+                expect(self.main().get_by_text("試算結果")).to_have_count(0)
+                self.assertEqual(sent, ["/family/visits/deadlines", "/feedback"])
+
+                sent.clear()
+                self.go("/login")
+                self.main().get_by_label("使用者名稱").fill("nobody-here")
+                self.main().get_by_label("密碼", exact=True).fill("not-a-password")
+                self.main().get_by_role("button", name="登入", exact=True).click()
+                expect(self.main().get_by_role("alert").first).to_be_visible()
+                self.follow(self.link("忘記密碼"))
+                self.return_by("回到登入", "/login")
+                expect(self.main().get_by_role("alert")).to_have_count(0)
+                self.assertEqual(sent, ["/login"])
+
+    # Acceptance 21.
+    def test_signing_in_or_out_leaves_no_way_back_to_the_page_before_it(self):
+        signed_in = "document.documentElement.dataset.signedIn"
+        self.sign_in()
+        self.context.clear_cookies()
+        with self.saving_artifacts():
+            self.go("/learn")
+            self.assertEqual(self.page.evaluate(signed_in), "no")
+            self.scroll_down()
+            self.go("/login?next=/learn/simulator")
+            self.main().get_by_label("使用者名稱").fill(self.user.username)
+            self.main().get_by_label("密碼", exact=True).fill("pw-e2e-return")
+            self.main().get_by_role("button", name="登入", exact=True).click()
+            expect(self.page).to_have_url(f"{self.live_server_url}/learn/simulator")
+            self.return_by("回到了解", "/learn")
+            self.assertEqual(self.page.evaluate(signed_in), "yes")
+            self.assertEqual(self.scroll_y(), 0)
+
+            self.scroll_down()
+            self.go("/about")
+            self.page.get_by_role("button", name="帳號選單").click()
+            self.page.locator("#header-logout-form button").click()
+            expect(self.page.get_by_role("link", name="登入", exact=True)).to_be_visible()
+            self.go("/learn/simulator")
+            self.return_by("回到了解", "/learn")
+            self.assertEqual(self.page.evaluate(signed_in), "no")
+            self.assertEqual(self.scroll_y(), 0)
+
+    # Acceptance 25: Safari before 26.2 and other older browsers.
+    def test_an_older_browser_returns_from_the_next_page_only(self):
+        self.open("/about")
+        self.page.add_init_script(self.NO_NAVIGATION)
+        with self.saving_artifacts():
+            self.go("/guide")
+            place = self.follow(self.main().locator(".chapter-tile").first)
+            self.return_by("回到助聽器選配與補助", "/guide")
+            self.assert_at(place)
+            self.page.go_back()
+            expect(self.page).to_have_url(f"{self.live_server_url}/about")
+
+            self.go("/guide")
+            self.follow(self.main().locator(".chapter-tile").first)
+            self.follow(self.link("下一章"))
+            self.return_by("回到助聽器選配與補助", "/guide")
+            self.assertEqual(self.scroll_y(), 0)
+
+            # Come back to by the browser, its page before is still the one it was opened from.
+            self.go("/family")
+            place = self.follow(self.link("怎麼跟他說話"))
+            self.leave()
+            self.go_back()
+            self.return_by("回到家人專區", "/family")
+            self.assert_at(place)
+
+            # A jump within the page is an entry of its own: one back is still this page.
+            self.go("/family")
+            self.follow(self.link("怎麼跟他說話"))
+            self.page.evaluate("location.hash = 'main-content'")
+            self.return_by("回到家人專區", "/family")
+            self.assertEqual(self.scroll_y(), 0)
+
+    # Acceptance 26.
+    def test_without_javascript_or_storage_the_links_still_work(self):
+        blocked = (
+            "Object.defineProperty(window, 'sessionStorage', { get() { throw Error('no'); } })"
+        )
+        for case, options, scripts in (
+            ("no JavaScript", {"java_script_enabled": False}, ()),
+            ("no storage", {}, (blocked,)),
+            ("no storage, older browser", {}, (blocked, self.NO_NAVIGATION)),
+        ):
+            with self.subTest(case=case):
+                self.open("/about", **options)
+                errors = []
+                self.page.on("pageerror", lambda error, errors=errors: errors.append(str(error)))
+                self.page.on(
+                    "console",
+                    lambda message, errors=errors: (
+                        errors.append(message.text) if message.type == "error" else None
+                    ),
+                )
+                for script in scripts:
+                    self.page.add_init_script(script)
+                self.go("/family")
+                self.click_mid_screen(self.link("怎麼跟他說話"))
+                expect(self.page).to_have_url(f"{self.live_server_url}/family/talk")
+                self.click_mid_screen(self.link("回到家人專區"))
+                expect(self.page).to_have_url(f"{self.live_server_url}/family")
+                expect(self.main().get_by_role("heading", level=1)).to_be_attached()
+                self.page.wait_for_load_state("load")
+                self.assertEqual([e for e in errors if "ResizeObserver loop" not in e], [])
+
+    # The bar and 載入中… while the page left is on its way, as for any other link. A page being
+    # left cannot be read, so it writes down what it shows itself.
+    def test_a_slow_return_says_it_is_loading(self):
+        self.open("/family")
+        with self.saving_artifacts():
+            place = self.scroll_down()
+            self.go("/family/talk")
+            self.page.evaluate(
+                """() => {
+                    const status = document.getElementById("page-loading-status");
+                    const bar = document.documentElement.classList;
+                    new MutationObserver(() => {
+                        if (bar.contains("page-loading") && status.textContent)
+                            sessionStorage.setItem("e2e-shown", status.textContent);
+                    }).observe(status, { childList: true });
+                }"""
+            )
+            held = self.hold("**/family")
+            self.click_mid_screen(self.link("回到家人專區"), no_wait_after=True)
+            self.page.wait_for_timeout(1000)
+            self.assertEqual(len(held), 1)
+            held[0].continue_()
+            expect(self.page).to_have_url(f"{self.live_server_url}/family")
+            self.settle()
+            self.assertEqual(self.page.evaluate("sessionStorage.getItem('e2e-shown')"), "載入中…")
+            self.assert_at(place)
+
+    # A second press while the first is on its way: WebKit would drop both, Chromium refuses it.
+    def test_pressing_twice_returns_once(self):
+        for case in ("Navigation API", "older browser"):
+            with self.subTest(case=case):
+                self.open("/about")
+                if case == "older browser":
+                    self.page.add_init_script(self.NO_NAVIGATION)
+                self.go("/family")
+                place = self.follow(self.link("怎麼跟他說話"))
+                held = self.hold("**/family")
+                self.link("回到家人專區").evaluate(
+                    "el => { el.click(); setTimeout(() => el.click(), 300); }"
+                )
+                self.page.wait_for_timeout(1000)
+                for route in held:
+                    route.continue_()
+                expect(self.page).to_have_url(f"{self.live_server_url}/family")
+                self.settle()
+                self.assert_at(place)
+
+
+class ReturnLinksTest(ReturnsByLink, StaticLiveServerTestCase):
+    ENGINE = "chromium"
+    DEVICE = "Pixel 7"
+
+
+class ReturnLinksSafariTest(ReturnsByLink, StaticLiveServerTestCase):
     ENGINE = "webkit"
     DEVICE = "iPhone 15"

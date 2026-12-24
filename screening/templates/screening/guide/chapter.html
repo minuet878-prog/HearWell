@@ -6,7 +6,7 @@
 {% endblock %}
 {% block body %}
 {# Every chapter's wording is finalised in #220; change it only after review (ADR 0013). #}
-<p class="mt-4 mb-0"><a class="inline-link" href="{% url 'guide' %}">回到助聽器選配與補助</a></p>
+<p class="mt-4 mb-0"><a class="inline-link" href="{% url 'guide' %}" data-return-link>回到助聽器選配與補助</a></p>
 <article class="guide-chapter wrap-anywhere">
 {% include "screening/bird_dialogue.html" with title=chapter.title %}
 {% block chapter %}{% endblock %}
@@ -27,7 +27,7 @@
 </div>
 {% endif %}
 {# #367 (spec #354): the chapter's end leads back to the guide too. #}
-<p class="mt-6 mb-0"><a class="btn btn-outline-primary btn-lg w-full" href="{% url 'guide' %}">回到助聽器選配與補助</a></p>
+<p class="mt-6 mb-0"><a class="btn btn-outline-primary btn-lg w-full" href="{% url 'guide' %}" data-return-link>回到助聽器選配與補助</a></p>
 {# Sources behind a dropdown box (text-heavy pages tidy-up); the links are unchanged (#218 Q7). #}
 <footer class="mt-6 wrap-anywhere guide-sources" aria-label="資料查核與來源">
     <details class="dropdown-box mb-2">

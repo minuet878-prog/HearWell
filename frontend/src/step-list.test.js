@@ -1,6 +1,9 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { keepState } from "./return-place.js";
 import { openOneAtATime, playOnceATab, playOnceOpened, syncSplitStepper } from "./step-list.js";
+
+vi.mock("./return-place.js", () => ({ keepState: vi.fn() }));
 
 // Steps on a line: the home page's 照顧旅程 (#459) and my guide's 選配路線 (#467), the owner's
 // pick I1 + I2 on the step interactions page (ADR 0028's 2026-11-12 exception).
@@ -198,5 +201,27 @@ describe("syncSplitStepper", () => {
     pills[0].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
     expect(items().map((d) => d.open)).toEqual([false, true]);
     expect(pills[1].getAttribute("aria-current")).toBe("step");
+  });
+
+  // Ticket #866: what return-place.js keeps for a return to the page and gives back. A return on
+  // the real page is in e2e/main_flow.py (ReturnsToSteps).
+  describe("the step over a return", () => {
+    const kept = () => vi.mocked(keepState).mock.lastCall[1];
+
+    it("is kept by its place, and comes back without taking the focus", () => {
+      const { items } = setup(false);
+      expect(kept().read()).toBe(1);
+      kept().put(0);
+      expect(items().map((d) => d.open)).toEqual([true, false]);
+      expect(document.querySelector("[aria-current]").textContent).toBe("✓填生活影響問卷");
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it("is the one the person has opened meanwhile", () => {
+      const { items } = setup(false);
+      items()[1].personSet = true;
+      kept().put(0);
+      expect(items().map((d) => d.open)).toEqual([false, true]);
+    });
   });
 });

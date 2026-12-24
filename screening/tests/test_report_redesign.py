@@ -174,7 +174,8 @@ class ShareInvalidTests(TestCase):
 
         self.assertContains(
             response,
-            f'<a class="btn btn-primary btn-lg w-full mt-3" href="{reverse("index")}">回首頁</a>',
+            f'<a class="btn btn-primary btn-lg w-full mt-3" href="{reverse("index")}"'
+            " data-return-link>回首頁</a>",
             html=True,
             status_code=404,
         )

@@ -47,6 +47,10 @@ URGENT = (
     "頭部受傷後聽力改變。",
     "如果同時出現臉歪嘴斜、單側手腳無力、說話不清楚，可能是中風，請立刻撥打 119。",
 )
+# 點選看說明's script, a Vite entry since #865.
+PICK_EXPLAIN_SCRIPT = (
+    r'<script type="module" src="[^"]*screening/frontend/pick-explain\.[^"]*js"></script>'
+)
 AID_NOTE = "剛開始不習慣、回診和保養時可以怎麼陪"
 # (href, icon or nothing, title, the line under it or nothing) of each of the zone's entries.
 ENTRY = re.compile(
@@ -395,8 +399,8 @@ class FamilyScenarioTests(TestCase):
             self.assertRegex(fieldset, r'<div [^>]*aria-live="polite"[^>]*></div>')
             self.assertEqual(fieldset.count("aria-live"), 1)
 
-    def test_script_loads_deferred(self):
-        self.assertRegex(self.content, r'<script defer src="[^"]*screening/pick-explain\.js')
+    def test_script_loads_as_a_module(self):
+        self.assertRegex(self.content, PICK_EXPLAIN_SCRIPT)
 
     # Today's scenarios have no subheads; one that did would be a bold label, not a section title
     # (#469, the #468 mockup).
@@ -497,7 +501,7 @@ class FamilyReluctantTests(SignsInWithARecord, TestCase):
         situations = self.main[: self.main.index('<section class="send-to-him mt-8"')]
         self.assertNotRegex(situations, r"\shidden[\s>]")
         self.assertEqual(situations.count('aria-live="polite"'), 1)
-        self.assertRegex(self.content, r'<script defer src="[^"]*screening/pick-explain\.js')
+        self.assertRegex(self.content, PICK_EXPLAIN_SCRIPT)
         items = self._items()
         self.assertEqual(len(items), 3)
         for item, option in zip(items, RELUCTANT_SITUATIONS.options, strict=True):

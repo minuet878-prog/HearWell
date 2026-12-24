@@ -201,7 +201,8 @@ class QaLookTests(TestCase):
             main,
             r'<section class="mt-6" aria-labelledby="qa-more-title">\s*'
             r'<h2 id="qa-more-title" class="h4">沒回答到您的問題？</h2>\s*'
-            rf'<a class="btn btn-outline-primary btn-lg w-full" href="{reverse("qa_home")}">'
+            rf'<a class="btn btn-outline-primary btn-lg w-full" href="{reverse("qa_home")}"'
+            r" data-return-link>"
             r"回問答小助手首頁</a>\s*</section>",
         )
 

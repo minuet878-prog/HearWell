@@ -1,5 +1,6 @@
 // Steps on a line: the home page's 照顧旅程 (#459) and my guide's 選配路線 (#467), the owner's
 // pick I1 + I2 on the step interactions page.
+import { keepState } from "./return-place.js";
 
 // I2 (ADR 0028's 2026-11-12 exception): the ticks, the blue line and the ring play on the tab's
 // first visit only (its own key, played, for each list), as the header wave does: the class
@@ -137,5 +138,14 @@ export function syncSplitStepper(win, doc, list, item, query = "(min-width: 52em
     if (landed >= 0) select(landed);
     ensureOneOpen();
     wide.addEventListener?.("change", ensureOneOpen);
+
+    // A return is at the step left (#866, ADR 0094), whatever the address's # names, but for one
+    // the person has opened since, before this ran (layout.html notes it).
+    keepState("journey", {
+      read: () => items.findIndex((details) => details.open),
+      put: (left) => {
+        if (items[left] && !items.some((details) => details.personSet)) select(left);
+      },
+    });
   }
 }
