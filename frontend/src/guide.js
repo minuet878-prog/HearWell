@@ -1,5 +1,6 @@
 // #467: the guide chapters' folds (H2). #779: my guide no longer draws the 選配路線, so its
 // entrance went with it.
+import { keepState } from "./return-place.js";
 
 // H2: a chapter's folds come open in the page, so without JavaScript every part shows in full.
 // Here they fold away, all but the one a jump lands on (from the route, 補助檢核 or the
@@ -116,4 +117,14 @@ export function setUpGuideSplit(row, win = window) {
   }
   controls.insertBefore(nav, row);
   controls.setAttribute("data-guide-split", "");
+
+  // A return is at the card left (#866, ADR 0094), known by its code, as the cards come and go with
+  // the user's answers: with it gone, the current one stays.
+  keepState("guide", {
+    read: () => cards.find((card) => !card.hidden).dataset.card,
+    put: (left) => {
+      const index = cards.findIndex((card) => card.dataset.card === left);
+      if (index >= 0) select(index);
+    },
+  });
 }

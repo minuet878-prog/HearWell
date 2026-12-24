@@ -139,7 +139,7 @@ TIMED_ANIMATIONS = "document.getAnimations().filter(a => !(a.timeline instanceof
 # were (RETURN_STATES, #861): positions and codes and nothing else, or it is not left out
 # (ReturnsToPlace checks what those records hold). A part is named here with the ticket that keeps
 # it, so anything kept under another name still counts as something left behind.
-RETURN_STATES = ("folds", "cards", "picks")
+RETURN_STATES = ("folds", "cards", "picks", "guide", "journey")
 STORED = (
     "JSON.stringify([{...localStorage}, Object.entries(sessionStorage)"
     ".filter(([name, value]) => !(name.startsWith('hearwell:return-place:')"
@@ -20910,6 +20910,8 @@ class ReturnsToPlace(GoesAndReturns):
         with self.saving_artifacts():
             share = ReportShare.objects.create(user=self.user)
             for path in (
+                "/",
+                "/guide",
                 f"/submission/{self.submission.pk}",
                 f"/shared/{share.token}/report",
                 "/family/visits/deadlines",
@@ -20924,7 +20926,7 @@ class ReturnsToPlace(GoesAndReturns):
             expect(self.page).to_have_url(f"{self.live_server_url}/qa/results")
             self.leave()
             records = self.records()
-            self.assertEqual(len(records), 5)
+            self.assertEqual(len(records), 7)
             for name, record in records.items():
                 self.assertRegex(name, r"^hearwell:return-place:[0-9A-Za-z-]+$")
                 self.assertIsInstance(record.pop("y"), int | float)
@@ -21177,5 +21179,247 @@ class ReturnFoldsTest(ReturnsToFolds, StaticLiveServerTestCase):
 
 
 class ReturnFoldsSafariTest(ReturnsToFolds, StaticLiveServerTestCase):
+    ENGINE = "webkit"
+    DEVICE = "iPhone 15"
+
+
+# Ticket #866: my guide's 引導卡 and the home page's 照顧旅程 are at the step left (ReturnStepsTest
+# and ReturnStepsSafariTest below).
+class ReturnsToSteps(GoesAndReturns):
+    # What a return must not do, watched in every frame from before the page's own scripts put
+    # the step back: play a card sliding up or a stamp pressing down (one seen under way). Its
+    # state tells a finished one: Safari gives a stamp at its end a progress just under 1.
+    WATCH = """addEventListener('DOMContentLoaded', () => {
+        window.played = [];
+        const look = () => {
+            document.getAnimations().forEach(({ animationName, effect, playState }) => {
+                if (animationName?.startsWith('play-once-') && playState !== 'finished'
+                    && effect.getComputedTiming().progress > 0
+                    && effect.target.closest('.guide-cards, .journey-steps')) {
+                    played.push(animationName);
+                }
+            });
+            requestAnimationFrame(look);
+        };
+        look();
+    })"""
+
+    def sign_in(self):
+        super().sign_in()
+        self.page.add_init_script(self.WATCH)
+        self.errors = []
+        self.page.on("pageerror", lambda error: self.errors.append(str(error)))
+
+    def assert_put_back_quietly(self):
+        self.assertEqual(self.page.evaluate("played"), [])
+        self.assertTrue(self.page.evaluate("document.activeElement === document.body"))
+        # Safari's notice that a resize is handled a frame later, there before #862 too.
+        self.assertEqual([e for e in self.errors if "ResizeObserver loop" not in e], [])
+
+    def press_where_it_is(self, link):
+        """Presses the link in the screen's middle: gives back the place the page is left at. Not
+        click(), which may scroll the page once more."""
+        url = self.page.url
+        place = link.evaluate(
+            "el => { el.scrollIntoView({ block: 'center', behavior: 'instant' });"
+            " el.click(); return scrollY; }"
+        )
+        expect(self.page).not_to_have_url(url)
+        self.page.wait_for_load_state("load")
+        return place
+
+    def assert_card(self, title):
+        """This 引導卡 alone is shown, and the list of steps says so."""
+        shown = self.main().locator(".guide-card:not([hidden])")
+        expect(shown.locator(".guide-card-title")).to_have_text([title])
+        current = self.main().locator(".guide-split-btn[aria-current]")
+        expect(current.locator(".guide-split-label")).to_have_text([title])
+        return shown
+
+    def pick_card(self, title):
+        """From the list of steps, which only a wide screen has."""
+        self.click_mid_screen(self.main().locator(".guide-split-btn").filter(has_text=title))
+        return self.assert_card(title)
+
+    def assert_step(self, number):
+        """This step of the 照顧旅程 alone is open, and the row of steps says so."""
+        for selector, there in (
+            (".journey-about", "all => all.map(step => step.open)"),
+            (".journey-pills button", "all => all.map(b => b.hasAttribute('aria-current'))"),
+        ):
+            self.assertEqual(
+                self.main().locator(selector).evaluate_all(there),
+                [n == number for n in range(1, 8)],
+                selector,
+            )
+        return self.main().locator(".journey-step").nth(number - 1)
+
+    def pick_step(self, number):
+        self.click_mid_screen(self.main().locator(".journey-pills button").nth(number - 1))
+        return self.assert_step(number)
+
+    def press_the_home_tab(self):
+        tabs = self.page.get_by_role("navigation", name="主要導覽")
+        tabs.get_by_role("link", name="首頁").click()
+        expect(self.page).to_have_url(f"{self.live_server_url}/")
+        self.settle()
+
+    # Acceptance 11 and 12.
+    def test_the_guide_comes_back_to_the_card_left_with_its_stamp(self):
+        guide = f"{self.live_server_url}/guide"
+        left, now = "去找助聽器公司之前", "助聽器的種類與價格"
+        for button in ("the page's", "the browser's"):
+            with self.subTest(button=button), self.saving_artifacts():
+                self.sign_in()
+                AidAndSubsidy.objects.create(
+                    user=self.user, certificate="yes", form_9_done=True, notice_received=True
+                )
+                self.page.goto(guide)
+                card = self.assert_card(left)
+                expect(card.locator(".done-stamp")).to_have_count(0)
+                place = self.press_where_it_is(card.get_by_role("link"))
+                expect(self.page).to_have_url(f"{guide}/before-you-go")
+                if button == "the page's":
+                    self.page.get_by_role("link", name="回上一頁").click()
+                    expect(self.page).to_have_url(guide)
+                    self.settle()
+                else:
+                    self.go_back()
+                expect(self.assert_card(left).locator(".done-stamp")).to_be_in_viewport()
+                self.assert_at(place)
+                self.assert_put_back_quietly()
+
+                # Opened again from the home page, or reloaded, it is at the step to do now.
+                self.press_the_home_tab()
+                self.click_mid_screen(self.main().locator("a.home-door[href='/guide']"))
+                expect(self.page).to_have_url(guide)
+                self.settle()
+                self.assert_card(now)
+                self.page.go_back()
+                self.go_back()
+                self.assert_card(left)
+                self.page.reload()
+                self.assert_card(now)
+
+    # Acceptance 14: the certificate's answer changed meanwhile, so that card is there no more.
+    def test_a_card_that_is_gone_leaves_the_guide_at_the_step_to_do_now(self):
+        self.sign_in()
+        AidAndSubsidy.objects.create(user=self.user, certificate="yes", form_9_done=True)
+        guide = f"{self.live_server_url}/guide"
+        with self.saving_artifacts():
+            self.page.goto(guide)
+            self.assert_card("收到核定公文")
+            place = self.press_where_it_is(self.main().locator("a[href='/guide/progress']").first)
+            self.main().get_by_role("radio", name="還沒開始辦").check()
+            self.click_mid_screen(self.main().get_by_role("button", name="儲存"))
+            expect(self.page).to_have_url(guide)
+            self.page.go_back()
+            expect(self.page).to_have_url(f"{guide}/progress")
+            self.go_back()
+            expect(self.page).to_have_url(guide)
+            gone = self.main().locator(".guide-card-title").filter(has_text="收到核定公文")
+            expect(gone).to_have_count(0)
+            self.assert_card("記錄聽力圖")
+            self.assert_at(place)
+            self.assert_put_back_quietly()
+
+    # 已收到 still goes on to the next card by itself; back on that page, the card left counts.
+    def test_received_goes_on_as_before_and_a_return_does_not_play_it_again(self):
+        self.sign_in()
+        AidAndSubsidy.objects.create(user=self.user, certificate="yes", form_9_done=True)
+        # Wide enough for the list of steps, to leave from another card than the one to do now.
+        self.page.set_viewport_size({"width": 1280, "height": 800})
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/guide")
+            self.click_mid_screen(self.main().get_by_role("button", name="已收到"))
+            self.assert_card("去找助聽器公司之前")
+            self.pick_card("九號表")
+            place = self.scroll_y()
+            self.leave()
+            self.go_back()
+            self.assert_card("九號表")
+            self.assert_at(place)
+            # Longer than the stamped card is shown for before the page goes on.
+            self.page.wait_for_timeout(1700)
+            self.assert_card("九號表")
+            self.assert_put_back_quietly()
+
+    # Acceptance 13.
+    def test_the_care_journey_comes_back_to_the_step_left(self):
+        self.sign_in()
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/")
+            self.assert_step(2)
+            place = self.press_where_it_is(
+                self.pick_step(5).get_by_role("link", name=re.compile("身障證明"))
+            )
+            self.go_back()
+            self.assert_step(5)
+            self.assert_at(place)
+            self.assert_put_back_quietly()
+
+            self.press_the_home_tab()
+            self.assert_step(2)
+
+            # A done step's stamp, seen pressed down once, is simply there.
+            stamp = self.pick_step(1).locator(".done-stamp")
+            stamp.evaluate("el => el.scrollIntoView({ block: 'center', behavior: 'instant' })")
+            wait_until(self.page, "played.includes('play-once-stamp')")
+            self.leave()
+            self.go_back()
+            expect(self.assert_step(1).locator(".done-stamp")).to_be_in_viewport()
+            self.assert_put_back_quietly()
+            self.page.reload()
+            self.settle()
+            self.assert_step(2)
+
+    # The reminder's button still comes back to its own step, named in the address; back on that
+    # page later, the step left counts and not the address.
+    def test_the_address_does_not_decide_the_step_on_a_return(self):
+        self.sign_in()
+        User.objects.filter(pk=self.user.pk).update(
+            email="return@example.com", confirmed_email="return@example.com"
+        )
+        AidAndSubsidy.objects.create(
+            user=self.user, fitted_on=timezone.localdate() - timedelta(days=10)
+        )
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/")
+            reminder = self.pick_step(6).get_by_role("button", name="到期時寄 email 提醒我")
+            self.click_mid_screen(reminder)
+            expect(self.page).to_have_url(f"{self.live_server_url}/#benefit-reminder")
+            self.settle()
+            self.assert_step(6)
+            self.pick_step(3)
+            place = self.scroll_y()
+            self.leave()
+            self.go_back()
+            self.assert_step(3)
+            self.assert_at(place)
+
+    # Pressed while the page's scripts are still on their way: that step holds.
+    def test_a_step_the_person_has_opened_meanwhile_is_left_alone(self):
+        self.sign_in()
+        with self.saving_artifacts():
+            self.page.goto(f"{self.live_server_url}/")
+            self.pick_step(5)
+            self.leave()
+            held = self.hold("**/care-journey*.js")
+            self.page.go_back(wait_until="commit")
+            expect(self.page.locator(".site-footer")).to_be_attached()
+            self.click_mid_screen(self.main().locator(".journey-about > summary").nth(2))
+            self.assertEqual(len(held), 1)
+            held[0].continue_()
+            self.page.unroute("**/care-journey*.js")
+            self.settle()
+            self.assert_step(3)
+
+
+class ReturnStepsTest(ReturnsToSteps, StaticLiveServerTestCase):
+    ENGINE = "chromium"
+    DEVICE = "Pixel 7"
+
+
+class ReturnStepsSafariTest(ReturnsToSteps, StaticLiveServerTestCase):
     ENGINE = "webkit"
     DEVICE = "iPhone 15"
